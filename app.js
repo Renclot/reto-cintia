@@ -563,3 +563,26 @@ function guardarBlob(b, nombre) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nombre; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+// ---------- contador de visitas (GoatCounter, sin cookies ni datos personales) ----------
+// Cuenta las visitas y, como «eventos», lo que se pulsa: descargas, tarjetas, short del día y redes.
+if (CONFIG.contador) {
+  const sc = document.createElement("script");
+  sc.async = true; sc.src = "https://gc.zgo.at/count.js"; sc.dataset.goatcounter = CONFIG.contador;
+  document.head.appendChild(sc);
+}
+function contar(evento) {
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: evento, title: evento, event: true }); } catch (e) {}
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a, button");
+  if (!a) return;
+  const h = a.getAttribute("href") || "";
+  if (h.endsWith("RetoCintia.zip")) contar("descargar-lanzador");
+  else if (a.id === "bajar") contar("descargar-partida-" + modo());
+  else if (a.id === "tarjeta-bajar") contar("tarjeta-descargar");
+  else if (a.id === "tarjeta-compartir") contar("tarjeta-compartir");
+  else if (a.id === "mi-short") contar("short-del-dia");
+  else if (a.classList.contains("video")) contar("video-youtube");
+  else for (const red of ["tiktok", "instagram", "youtube", "twitch"]) if (a.classList.contains(red)) { contar("red-" + red); break; }
+}, true);
