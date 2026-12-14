@@ -157,6 +157,7 @@ async function verMarcador() {
       <span><b>${derrotas}</b> barridos</span><span><b>${v}</b> victorias${gan.tope.size ? ` (${gan.tope.size} en modo Renclot)` : ""}${gan.aleatorio.size ? ` (${gan.aleatorio.size} en Aleatorio)` : ""}</span>`;
     $("marcador").hidden = false;
     verRanking(filas, cF, cM, cE, cJ);
+    verMisNumeros(filas, cF, cM, cE, cJ);
     RESULTADOS = new Map();
     for (const f of filas) {
       if (!RESULTADOS.has(f[cF])) RESULTADOS.set(f[cF], { intentos: 0, ganadores: new Map() });
@@ -189,12 +190,13 @@ function verRanking(filas, cF, cM, cE, cJ) {
       if (!r.gan.has(k)) { r.gan.add(k); r[f[cM]]++; }
     }
   }
+  for (const r of tabla.values()) r.racha = mejorRacha([...r.gan].map((k) => k.split("|")[0]));
   const lista = [...tabla.values()].filter((r) => r.gan.size || r.intentos)
     .sort((a, b) => b.gan.size - a.gan.size || b.tope - a.tope || a.intentos - b.intentos).slice(0, 20);
   if (!lista.length) return;
   const medalla = ["masterball", "ultraball", "superball"];
   $("ranking-filas").innerHTML = lista.map((r, n) => `<tr><td>${n < 3 ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.gan.size}</b></td>
-    <td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.intentos}</td></tr>`).join("");
+    <td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.intentos}</td><td>${r.racha ? r.racha + (r.racha === 1 ? " día" : " días") : "—"}</td></tr>`).join("");
   $("ranking").hidden = false;
 }
 
@@ -377,6 +379,39 @@ async function verVideos() {
 }
 
 // Equipos de los días ya jugados (nunca el de hoy: sería destriparlo).
+// ---------- rachas ----------
+// Se cuentan por días del reto (dias/indice.json), no por días del calendario: si un día no hay vídeo, no rompe la racha.
+// Los registros llevan la fecha del día del reto, así que fecha -> número de día con el índice.
+function numDia(fecha) { const d = INDICE.find((x) => x.fecha === fecha); return d ? d.dia : null; }
+function mejorRacha(fechas) {
+  const n = [...new Set(fechas.map(numDia).filter((x) => x))].sort((a, b) => a - b);
+  let mejor = 0, act = 0;
+  n.forEach((x, i) => { act = i && x === n[i - 1] + 1 ? act + 1 : 1; mejor = Math.max(mejor, act); });
+  return mejor;
+}
+function rachaActual(fechas) {
+  const n = new Set(fechas.map(numDia).filter((x) => x));
+  let d = n.has(DIA.dia) ? DIA.dia : DIA.dia - 1, c = 0;   // si hoy aún no ha jugado, la racha de ayer sigue viva
+  while (n.has(d)) { c++; d--; }
+  return c;
+}
+const etiquetaDe = (j) => { const i = j.lastIndexOf("#"); return i > 0 ? j.slice(i + 1) : j.slice(0, 4); };
+function verMisNumeros(filas, cF, cM, cE, cJ) {
+  const yo = idJugador().slice(0, 4);
+  const mias = filas.filter((f) => f[cJ] && etiquetaDe(f[cJ]) === yo);
+  if (!mias.length) return;
+  const jugados = mias.map((f) => f[cF]);
+  const ganados = mias.filter((f) => f[cE] === "victoria").map((f) => f[cF]);
+  const racha = rachaActual(jugados), mejor = mejorRacha(ganados);
+  const victorias = new Set(mias.filter((f) => f[cE] === "victoria").map((f) => f[cF] + "|" + f[cM])).size;
+  const dias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
+  const frase = racha >= 7 ? "Esto ya es una adicción. Qué barbaridad." : racha >= 3 ? "Mucha calma, que vas lanzado." :
+    racha ? "No la sueltes." : "Hoy toca volver, que se te enfría la racha.";
+  $("mis-numeros").innerHTML = `<b>Tus números</b><span>Racha: <b>${dias(racha)}</b> seguidos jugando</span>
+    <span>Mejor racha ganando: <b>${dias(mejor)}</b></span><span>Victorias: <b>${victorias}</b></span><em>${frase}</em>`;
+  $("mis-numeros").hidden = false;
+}
+
 // Muro de la fama: cada día (hoy incluido, con el equipo tapado), su equipo y quién la ganó en cada modo.
 // «resultados» = fecha -> { intentos, ganadores: Map(etiqueta|modo -> {nombre, modo}) }, de la hoja (verMarcador).
 let RESULTADOS = new Map();

@@ -276,3 +276,11 @@ img.puesto { width: 26px; height: 26px; object-fit: contain; vertical-align: mid
 .dia-gana small { display: block; color: var(--suave); font-size: 13px; }
 .dia-gana .vacio { color: var(--suave); font-size: 14px; font-style: italic; }
 @media (max-width: 820px) { .dia-pasado { grid-template-columns: 1fr; gap: 6px; } }
+
+/* Tus números (rachas) */
+.mis-numeros { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin: 12px 0 0; padding: 10px 14px;
+  border-left: 3px solid var(--oro); background: color-mix(in srgb, var(--panel) 80%, transparent); max-width: 560px; }
+.mis-numeros > b { color: var(--oro); font-family: var(--titulos); }
+.mis-numeros span { color: var(--suave); font-size: 15px; }
+.mis-numeros span b { color: var(--texto); }
+.mis-numeros em { flex-basis: 100%; color: var(--suave); font-size: 14px; }
