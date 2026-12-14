@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reto Cintia · Renclot</title>
 <meta name="description" content="Cada día, el equipo sorpresa de mi vídeo contra Cintia en Pokémon Platino. El mismo para todos. ¿La ganas?">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Renclot">
+<meta property="og:title" content="¿Le ganas a Cintia con mi equipo de hoy? · Reto Cintia">
+<meta property="og:description" content="Cada día un equipo sorpresa contra Cintia en Pokémon Platino. El mismo que me toca a mí. Si la ganas tú y yo no, no pasa nada. Bueno, un poco sí.">
+<meta property="og:url" content="https://renclot.github.io/reto-cintia/">
+<meta property="og:image" content="https://renclot.github.io/reto-cintia/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
@@ -51,11 +60,26 @@
       <a class="boton oro" href="RetoCintia.zip" download>Descargar para Windows</a>
       <a class="boton linea" href="#a-mano">Móvil, Mac u otro emulador</a>
     </div>
+    <a id="mi-short" class="mi-short" target="_blank" rel="noopener" hidden>
+      <img id="mi-short-img" alt="" width="96" height="128">
+      <span><b>Mira cómo me fue a mí</b><small id="mi-short-titulo"></small></span>
+    </a>
   </div>
   <img class="cintia" src="img/cintia.webp" alt="Cintia, campeona de Sinnoh" width="503" height="1100">
 </section>
 
 <main>
+  <section class="bloque compartir" id="compartir" hidden>
+    <h2 id="compartir-titulo">Tu resultado</h2>
+    <p class="nota">Súbela a tus historias o pégala en los comentarios de mi vídeo, que quiero verla.</p>
+    <div class="compartir-caja">
+      <canvas id="tarjeta" width="1080" height="1350" aria-label="Tarjeta con tu resultado del reto"></canvas>
+      <div class="compartir-botones">
+        <button id="tarjeta-compartir" class="boton oro" hidden>Compartir</button>
+        <button id="tarjeta-bajar" class="boton linea">Descargar la imagen</button>
+      </div>
+    </div>
+  </section>
   <section class="bloque modos">
     <h2>Tres formas de jugar</h2>
     <ul class="lista-modos">

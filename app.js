@@ -312,6 +312,7 @@ async function arrancar() {
   verMarcador();
   verDias();
   verVideos();
+  tarjetaDesdeEnlace();
 }
 
 // Últimos vídeos del canal de YouTube (videos.json lo escribe web_sync.py cada día)
@@ -324,6 +325,16 @@ async function verVideos() {
     $("videos-largos").innerHTML = (v.videos || []).slice(0, 3).map((x) => tarjeta(x, false)).join("");
     $("videos-shorts").innerHTML = (v.shorts || []).slice(0, 4).map((x) => tarjeta(x, true)).join("");
     if ((v.videos || []).length || (v.shorts || []).length) $("videos").hidden = false;
+    // mi short de hoy («… Día N») en la portada, al lado del reto
+    const diaRe = new RegExp(`D[ií]a\\s*${DIA.dia}(?!\\d)`, "i");
+    const corto = [...(v.shorts || []), ...(v.videos || [])].find((x) => diaRe.test(x.titulo) && /cintia/i.test(x.titulo));
+    if (corto) {
+      const esShort = (v.shorts || []).includes(corto);
+      $("mi-short").href = `https://www.youtube.com/${esShort ? "shorts/" : "watch?v="}${corto.id}`;
+      $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/hqdefault.jpg`;
+      $("mi-short-titulo").textContent = corto.titulo.replace(/#\S+/g, "").trim();
+      $("mi-short").hidden = false;
+    }
   } catch (e) { /* sin videos.json no se enseña nada */ }
 }
 
@@ -359,6 +370,8 @@ $("bajar").onclick = async () => {
     }
     descargar(sav, "Cintia.sav");
     registrar("intento", modo());
+    const ci = `reto-cintia-intentos-${hoy}-${m}`;
+    localStorage.setItem(ci, String(Number(localStorage.getItem(ci) || 0) + 1));
     $("perdi").disabled = false;
   } catch (e) { alert("No se pudo descargar la partida: " + e.message); }
 };
@@ -367,7 +380,9 @@ $("perdi").onclick = () => {
   $("perdi").disabled = true;
   $("estado-res").className = "estado"; $("estado-res").textContent = "Apuntado. Este era el equipo:";
   const ult = localStorage.getItem("reto-cintia-ultimo-aleatorio");
-  if (modo() === "aleatorio" && ult) revelar(80, JSON.parse(ult)); else revelar(nivel());
+  const eq = modo() === "aleatorio" && ult ? JSON.parse(ult) : DIA.equipo;
+  if (modo() === "aleatorio" && ult) revelar(80, eq); else revelar(nivel());
+  tarjeta({ gano: false, modo: modo(), dia: DIA.dia, intentos: intentosHoy(modo()), equipo: eq, nombre: nombreGuardado() });
   verMarcador();
 };
 $("prueba").onchange = async (e) => {
@@ -383,6 +398,8 @@ $("prueba").onchange = async (e) => {
     if (localStorage.getItem(clave) !== "1") { registrar("victoria", "aleatorio"); localStorage.setItem(clave, "1"); }
     est.className = "estado ok";
     est.textContent = "¡VICTORIA COMPROBADA EN MODO ALEATORIO! Le has ganado a Cintia a tope con un equipo al azar. Cuéntamelo en los comentarios.";
+    const ult = localStorage.getItem("reto-cintia-ultimo-aleatorio");
+    if (ult) tarjeta({ gano: true, modo: "aleatorio", dia: DIA.dia, intentos: intentosHoy("aleatorio"), equipo: JSON.parse(ult), nombre: nombreGuardado() });
     verMarcador();
     return;
   }
@@ -396,8 +413,100 @@ $("prueba").onchange = async (e) => {
   est.className = "estado ok";
   est.textContent = `¡VICTORIA COMPROBADA${r.modo === "tope" ? " EN MODO RENCLOT" : ""}! Le has ganado a Cintia con el equipo del día ${r.dia}.` +
     (r.fecha === hoy ? " Cuéntamelo en los comentarios." : " (Es de otro día: no cuenta para el marcador de hoy.)");
-  if (r.fecha === hoy) revelar(r.modo === "tope" ? 80 : 60);
+  if (r.fecha === hoy) {
+    revelar(r.modo === "tope" ? 80 : 60);
+    tarjeta({ gano: true, modo: r.modo, dia: r.dia, intentos: intentosHoy(r.modo), equipo: DIA.equipo, nombre: nombreGuardado() });
+  }
   verMarcador();
 };
 $("rom").onchange = (e) => e.target.files[0] && parchear(e.target.files[0]);
 arrancar();
+
+// ---------- tarjeta para compartir el resultado (14/12) ----------
+const intentosHoy = (m) => Number(localStorage.getItem(`reto-cintia-intentos-${hoy}-${m}`) || 0);
+const NOMBRE_MODO = { tope: "Modo Renclot", aleatorio: "Modo Aleatorio", normal: "Modo Normal" };
+const ordinal = (n) => `${n}.º`;
+function cargarImg(src) {
+  return new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+}
+
+// El lanzador abre la web con el resultado en la dirección: ?r=g (ganado) o p, &m=modo, &d=día, &i=intentos, &e=especies, &n=nombre
+async function tarjetaDesdeEnlace() {
+  const q = new URLSearchParams(location.search);
+  if (!q.get("r")) return;
+  const esp = (q.get("e") || "").split(",").map(Number).filter((x) => x > 0 && x <= 493).slice(0, 6);
+  let equipo = DIA.equipo;
+  if (q.get("m") === "aleatorio" && esp.length) {
+    const pokes = await cargarPokes();
+    equipo = esp.map((e) => ({ n: pokes[e - 1].n, especie: e }));
+  }
+  tarjeta({ gano: q.get("r") === "g", modo: NOMBRE_MODO[q.get("m")] ? q.get("m") : "tope", dia: Number(q.get("d")) || DIA.dia,
+            intentos: Math.min(Number(q.get("i")) || 0, 999), equipo, nombre: limpiarNombre(q.get("n") || "") || "" });
+}
+
+async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre }) {
+  const c = $("tarjeta"), g = c.getContext("2d"), W = c.width, H = c.height;
+  await document.fonts.load('700 40px "Chakra Petch"');
+  const [cintia, logo, ...sprites] = await Promise.all([cargarImg("img/cintia.webp"), cargarImg("img/logo.png"),
+    ...equipo.map((p) => cargarImg(sprite(p.especie)))]);
+  const T = (tam, peso = 700) => `${peso} ${tam}px "Chakra Petch", sans-serif`;
+  // fondo
+  g.fillStyle = "#141416"; g.fillRect(0, 0, W, H);
+  const fondo = g.createRadialGradient(W * 0.8, H * 0.35, 50, W * 0.8, H * 0.35, 700);
+  fondo.addColorStop(0, gano ? "#3b3210" : "#4a1210"); fondo.addColorStop(1, "#141416");
+  g.fillStyle = fondo; g.fillRect(0, 0, W, H);
+  if (cintia) { const h = 1000, w = cintia.width * h / cintia.height; g.globalAlpha = 0.9; g.drawImage(cintia, W - w + 60, 150, w, h); g.globalAlpha = 1; }
+  g.fillStyle = "#d8342b"; g.fillRect(0, 0, W, 14);
+  // cabecera
+  if (logo) { const h = 90, w = logo.width * h / logo.height; g.drawImage(logo, 60, 50, w, h); }
+  g.fillStyle = "#ffcb05"; g.font = T(64); g.fillText(`RETO CINTIA · DÍA ${dia}`, 60, 240);
+  // resultado
+  g.fillStyle = "#ffffff"; g.font = T(110);
+  const lineas = gano ? ["LE HE", "GANADO"] : ["ME HA", "BARRIDO"];
+  g.fillText(lineas[0], 60, 380); g.fillStyle = gano ? "#7be495" : "#ff5a4f"; g.fillText(lineas[1], 60, 490);
+  g.fillStyle = "#e6e6ee"; g.font = T(40, 500);
+  const veces = intentos > 0 ? ` al ${ordinal(intentos)} intento` : "";
+  g.fillText(`${NOMBRE_MODO[m]}${veces}`, 60, 560);
+  g.fillStyle = "#b9b9c2"; g.font = T(34, 500);
+  g.fillText(gano ? "Renclot no se lo cree." : "No pasa nada, mañana hay otro.", 60, 612);
+  if (nombre) { g.fillStyle = "#ffcb05"; g.font = T(36); g.fillText(nombre, 60, 680); }
+  // equipo
+  g.fillStyle = "rgba(20,20,22,.82)"; g.fillRect(40, 720, W - 80, 330);
+  g.fillStyle = "#b9b9c2"; g.font = T(30, 500); g.fillText("Mi equipo sorpresa", 70, 770);
+  g.imageSmoothingEnabled = false;
+  equipo.forEach((p, k) => {
+    const x = 70 + (k % 3) * 320, y = 790 + Math.floor(k / 3) * 125;
+    if (sprites[k]) g.drawImage(sprites[k], x - 10, y - 10, 120, 120);
+    g.fillStyle = "#ffffff"; g.font = T(30); g.fillText(p.n, x + 110, y + 70);
+  });
+  g.imageSmoothingEnabled = true;
+  // pie: la web y mis redes
+  g.fillStyle = "#0b0b0d"; g.fillRect(0, 1090, W, H - 1090);
+  g.fillStyle = "#ffffff"; g.font = T(44); g.fillText("¿Le ganas tú?", 60, 1160);
+  g.fillStyle = "#ffcb05"; g.font = T(36, 500); g.fillText("renclot.github.io/reto-cintia", 60, 1210);
+  const redes = [["TikTok", "@renclot", "#25f4ee"], ["Instagram", "@renclot_lives", "#e1306c"], ["YouTube", "Renclot", "#ff3b3b"], ["Twitch", "renclot", "#a970ff"]];
+  redes.forEach(([red, usuario, color], k) => {            // 2 x 2 para que quepan bien
+    const x = 60 + (k % 2) * 500, y = 1268 + Math.floor(k / 2) * 52;
+    g.fillStyle = color; g.fillRect(x, y - 30, 6, 38);
+    g.font = T(30); g.fillText(red, x + 18, y);
+    const a = g.measureText(red).width;
+    g.fillStyle = "#ffffff"; g.font = T(30, 500); g.fillText(usuario, x + 30 + a, y);
+  });
+  // mostrar
+  $("compartir-titulo").textContent = gano ? "Le has ganado. Presume un poco" : "Te ha barrido. Compártelo igual";
+  $("compartir").hidden = false;
+  $("compartir").scrollIntoView({ behavior: "smooth", block: "start" });
+  const nombreFichero = `reto-cintia-dia-${dia}.png`;
+  $("tarjeta-bajar").onclick = () => c.toBlob((b) => guardarBlob(b, nombreFichero));
+  c.toBlob((b) => {
+    const f = new File([b], nombreFichero, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      $("tarjeta-compartir").hidden = false;
+      $("tarjeta-compartir").onclick = () => navigator.share({ files: [f], text: "¿Le ganas tú? renclot.github.io/reto-cintia" }).catch(() => {});
+    }
+  });
+}
+function guardarBlob(b, nombre) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nombre; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
