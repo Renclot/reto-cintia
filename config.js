@@ -11,6 +11,6 @@ const CONFIG = {
   },
   // Hoja de respuestas publicada como CSV (Archivo → Compartir → Publicar en la web → CSV).
   // Contador de visitas (GoatCounter, sin cookies). Vacío = no se cuenta nada. Ej.: "https://renclot.goatcounter.com/count"
-  contador: "",
+  contador: "https://renclot.goatcounter.com/count",
   marcador_csv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSfbcIADOndqDiYYm2jPZV1aI_5-t5WZM8peXymVG2U5-gVlt7-CqR-Mk_WhNNvc3Gdc8Bez063vslP/pub?gid=358804238&single=true&output=csv",
 };
