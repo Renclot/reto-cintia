@@ -157,6 +157,17 @@ async function verMarcador() {
       <span><b>${derrotas}</b> barridos</span><span><b>${v}</b> victorias${gan.tope.size ? ` (${gan.tope.size} en modo Renclot)` : ""}${gan.aleatorio.size ? ` (${gan.aleatorio.size} en Aleatorio)` : ""}</span>`;
     $("marcador").hidden = false;
     verRanking(filas, cF, cM, cE, cJ);
+    RESULTADOS = new Map();
+    for (const f of filas) {
+      if (!RESULTADOS.has(f[cF])) RESULTADOS.set(f[cF], { intentos: 0, ganadores: new Map() });
+      const r = RESULTADOS.get(f[cF]);
+      if (f[cE] === "intento") r.intentos++;
+      else if (f[cE] === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {
+        const j = f[cJ] || "", i = j.lastIndexOf("#");
+        if (i > 0) r.ganadores.set(j.slice(i + 1) + "|" + f[cM], { nombre: j.slice(0, i), modo: f[cM] });
+      }
+    }
+    verDias();
   } catch (e) { /* sin marcador */ }
 }
 
@@ -366,11 +377,26 @@ async function verVideos() {
 }
 
 // Equipos de los días ya jugados (nunca el de hoy: sería destriparlo).
+// Muro de la fama: cada día (hoy incluido, con el equipo tapado), su equipo y quién la ganó en cada modo.
+// «resultados» = fecha -> { intentos, ganadores: Map(etiqueta|modo -> {nombre, modo}) }, de la hoja (verMarcador).
+let RESULTADOS = new Map();
 function verDias() {
-  const pasados = INDICE.filter((d) => d.dia < DIA.dia).sort((a, b) => b.dia - a.dia).slice(0, 10);
-  if (!pasados.length) return;
-  $("dias-lista").innerHTML = pasados.map((d) => `<div class="dia-pasado"><b>Día ${d.dia}</b><div>${
-    d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="64" height="64" loading="lazy">`).join("")}</div></div>`).join("");
+  const dias = INDICE.filter((d) => d.dia <= DIA.dia).sort((a, b) => b.dia - a.dia).slice(0, 14);
+  if (!dias.length) return;
+  const orden = { tope: 0, aleatorio: 1, normal: 2 };
+  $("dias-lista").innerHTML = dias.map((d) => {
+    const esHoy = d.dia === DIA.dia, r = RESULTADOS.get(d.fecha);
+    const equipo = esHoy ? Array(6).fill('<img src="img/pokeball.png" alt="" width="40" height="40" class="tapado">').join("")
+      : d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="64" height="64" loading="lazy">`).join("");
+    const gan = r ? [...r.ganadores.values()].sort((a, b) => orden[a.modo] - orden[b.modo]) : [];
+    const chips = gan.slice(0, 15).map((g) => `<span class="ch ${g.modo}">${esc(g.nombre)}</span>`).join("") +
+      (gan.length > 15 ? `<span class="ch mas">y ${gan.length - 15} más</span>` : "");
+    const datos = r ? `${r.intentos} ${r.intentos === 1 ? "intento" : "intentos"} · ${gan.length} ${gan.length === 1 ? "victoria" : "victorias"}` : "";
+    const vacio = esHoy ? "Nadie todavía. ¿Serás el primero?" : "Nadie la ganó. Normal, con ese equipo.";
+    return `<div class="dia-pasado${esHoy ? " hoy" : ""}"><b>Día ${d.dia}${esHoy ? "<small>hoy</small>" : ""}</b>
+      <div class="dia-equipo">${equipo}</div>
+      <div class="dia-gana">${chips || `<span class="vacio">${vacio}</span>`}${datos ? `<small>${datos}</small>` : ""}</div></div>`;
+  }).join("");
   $("dias").hidden = false;
 }
 
