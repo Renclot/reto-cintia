@@ -93,10 +93,21 @@ async function parchear(fichero) {
 }
 
 // ---------- registro y marcador ----------
-function jugador() {
+function idJugador() {
   let j = localStorage.getItem("reto-cintia-jugador");
   if (!j) { j = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("reto-cintia-jugador", j); }
   return j;
+}
+// Nombre para el ranking (igual que el lanzador): 3-16 letras, números, espacios, _ - . ; sin «#».
+function limpiarNombre(t) {
+  t = (t || "").replace(/#/g, "").replace(/[^\p{L}\p{N}_ .\-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16).trim();
+  return t.length >= 3 ? t : "";
+}
+const nombreGuardado = () => localStorage.getItem("reto-cintia-nombre") || "";
+// Al formulario va «Nombre#ab12»: la etiqueta separa a dos con el mismo nombre y guarda sus victorias si lo cambia.
+function jugador() {
+  const n = nombreGuardado();
+  return n ? `${n}#${idJugador().slice(0, 4)}` : idJugador();
 }
 function registrar(evento, m) {
   const f = CONFIG.formulario;
@@ -145,7 +156,34 @@ async function verMarcador() {
     $("marcador").innerHTML = `<span><b>${jug.size}</b> jugando hoy</span><span><b>${intentos}</b> intentos</span>
       <span><b>${derrotas}</b> barridos</span><span><b>${v}</b> victorias${gan.tope.size ? ` (${gan.tope.size} en modo Renclot)` : ""}${gan.aleatorio.size ? ` (${gan.aleatorio.size} en Aleatorio)` : ""}</span>`;
     $("marcador").hidden = false;
+    verRanking(filas, cF, cM, cE, cJ);
   } catch (e) { /* sin marcador */ }
+}
+
+// Ranking de siempre: victorias comprobadas (una por jugador, día y modo), luego las del modo Renclot, luego menos intentos.
+// Solo jugadores con nombre («Nombre#ab12»); se agrupa por la etiqueta y se enseña su último nombre.
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function verRanking(filas, cF, cM, cE, cJ) {
+  const tabla = new Map();
+  for (const f of filas) {
+    const j = f[cJ] || "", i = j.lastIndexOf("#");
+    if (i < 1) continue;
+    const etiqueta = j.slice(i + 1), nombre = j.slice(0, i);
+    if (!tabla.has(etiqueta)) tabla.set(etiqueta, { nombre, gan: new Set(), tope: 0, aleatorio: 0, normal: 0, intentos: 0 });
+    const r = tabla.get(etiqueta);
+    r.nombre = nombre;
+    if (f[cE] === "intento") r.intentos++;
+    else if (f[cE] === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {
+      const k = f[cF] + "|" + f[cM];
+      if (!r.gan.has(k)) { r.gan.add(k); r[f[cM]]++; }
+    }
+  }
+  const lista = [...tabla.values()].filter((r) => r.gan.size || r.intentos)
+    .sort((a, b) => b.gan.size - a.gan.size || b.tope - a.tope || a.intentos - b.intentos).slice(0, 20);
+  if (!lista.length) return;
+  $("ranking-filas").innerHTML = lista.map((r, n) => `<tr><td>${n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.gan.size}</b></td>
+    <td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.intentos}</td></tr>`).join("");
+  $("ranking").hidden = false;
 }
 
 // ---------- modo Aleatorio: equipo nuevo en cada intento (Cintia a tope, Nv 80) ----------
@@ -273,7 +311,17 @@ async function arrancar() {
   verMarcador();
 }
 
+$("nombre").value = nombreGuardado();
+$("nombre").onchange = () => {
+  const n = limpiarNombre($("nombre").value);
+  if (n) { localStorage.setItem("reto-cintia-nombre", n); $("nombre").value = n; $("estado-nombre").textContent = "Guardado."; }
+  else $("estado-nombre").textContent = "Pon de 3 a 16 letras o números.";
+};
 $("bajar").onclick = async () => {
+  if (!nombreGuardado()) {
+    $("nombre").onchange();
+    if (!nombreGuardado()) { $("estado-nombre").textContent = "Primero pon tu nombre para el ranking (paso 0)."; $("nombre").focus(); return; }
+  }
   try {
     const m = modo();
     const r = await fresco(m === "normal" ? "hoy_normal.sav" : "hoy_tope.sav");

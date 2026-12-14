@@ -88,3 +88,12 @@ details.manual > summary::before { content: "▸ "; color: var(--acento); }
 details.manual[open] > summary::before { content: "▾ "; }
 details.manual > summary::-webkit-details-marker { display: none; }
 .exe .lista { margin: 14px 0 0; }
+
+.campo { width: 100%; max-width: 320px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--borde);
+  background: var(--fondo); color: var(--texto); font-size: 16px; }
+.tabla { overflow-x: auto; }
+#ranking table { width: 100%; border-collapse: collapse; font-size: 15px; }
+#ranking th, #ranking td { padding: 7px 8px; text-align: center; border-bottom: 1px solid var(--borde); }
+#ranking th { color: var(--suave); font-weight: 600; font-size: 13px; }
+#ranking td:nth-child(2) { text-align: left; font-weight: 700; }
+#ranking tbody tr:nth-child(-n+3) td:first-child { color: var(--acento); font-weight: 900; }

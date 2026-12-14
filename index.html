@@ -33,8 +33,23 @@
     <p class="nota">Cada vez que le das a Jugar se descarga la partida del día, así que siempre empiezas de cero. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar: el lanzador lo comprueba solo.</p>
   </section>
 
+  <section class="paso" id="ranking" hidden>
+    <h2>Ranking</h2>
+    <p class="nota" style="margin:0 0 10px">Victorias comprobadas en el Salón de la Fama (una por día y modo). Empate: más victorias en Modo Renclot y luego menos intentos.</p>
+    <div class="tabla"><table>
+      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Intentos</th></tr></thead>
+      <tbody id="ranking-filas"></tbody>
+    </table></div>
+  </section>
+
   <details class="manual">
   <summary>¿Móvil, Mac u otro emulador? Hazlo a mano</summary>
+
+  <section class="paso">
+    <h2><span class="num">0</span> Tu nombre para el ranking</h2>
+    <input id="nombre" class="campo" maxlength="16" placeholder="3 a 16 letras o números" autocomplete="nickname">
+    <p id="estado-nombre" class="estado">Se guarda en este navegador. Sale en el ranking: no pongas tu nombre real si no quieres.</p>
+  </section>
 
   <section class="paso">
     <h2><span class="num">1</span> Elige el modo</h2>
