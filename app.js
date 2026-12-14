@@ -311,6 +311,20 @@ async function arrancar() {
     new Date(DIA.fecha + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "UTC" });
   verMarcador();
   verDias();
+  verVideos();
+}
+
+// Últimos vídeos del canal de YouTube (videos.json lo escribe web_sync.py cada día)
+async function verVideos() {
+  try {
+    const v = await (await fetch("videos.json?" + Date.now())).json();
+    const limpio = (t) => esc(t.replace(/#\S+/g, "").trim());
+    const tarjeta = (x, corto) => `<a class="video" href="https://www.youtube.com/${corto ? "shorts/" : "watch?v="}${x.id}" target="_blank" rel="noopener">
+      <img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><span>${limpio(x.titulo)}</span></a>`;
+    $("videos-largos").innerHTML = (v.videos || []).slice(0, 3).map((x) => tarjeta(x, false)).join("");
+    $("videos-shorts").innerHTML = (v.shorts || []).slice(0, 4).map((x) => tarjeta(x, true)).join("");
+    if ((v.videos || []).length || (v.shorts || []).length) $("videos").hidden = false;
+  } catch (e) { /* sin videos.json no se enseña nada */ }
 }
 
 // Equipos de los días ya jugados (nunca el de hoy: sería destriparlo).

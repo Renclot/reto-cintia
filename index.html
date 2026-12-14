@@ -15,6 +15,11 @@
 
 <header class="barra">
   <a class="marca" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><img src="img/logo.png" alt="Renclot"></a>
+  <nav class="menu" aria-label="Secciones">
+    <a href="#reto">El reto</a>
+    <a href="#ranking-ir">Ranking</a>
+    <a href="#contenido">Mi contenido</a>
+  </nav>
   <nav class="redes" aria-label="Mis redes">
     <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok</a>
     <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram</a>
@@ -23,11 +28,11 @@
   </nav>
 </header>
 
-<section class="portada">
+<section class="portada" id="reto">
   <div class="portada-texto">
     <p class="dia-num" id="dia-num">DÍA —</p>
     <h1>¿Le ganas a Cintia con mi equipo de hoy?</h1>
-    <p class="sub">Cada día juego contra Cintia con 6 Pokémon al azar. Aquí tienes la misma partida: el mismo equipo sorpresa, delante de ella y con las 8 medallas. No sabrás qué te ha tocado hasta el primer turno.</p>
+    <p class="sub">Cada día la ruleta me da 6 Pokémon al azar y me planto delante de Cintia con las 8 medallas. Aquí tienes la misma partida y el mismo equipo sorpresa: no sabrás qué te ha tocado hasta el primer turno. Si la ganas tú y yo no, no pasa nada. Bueno, un poco sí.</p>
     <div class="kit">
       <div class="kit-fila">
         <span class="kit-nombre">Tu equipo</span>
@@ -54,16 +59,16 @@
   <section class="bloque modos">
     <h2>Tres formas de jugar</h2>
     <ul class="lista-modos">
-      <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y con objetos. Mi equipo del día, a Nv 80.</span></li>
-      <li><b>Aleatorio</b><span>Cintia a tope, pero cada intento te toca un equipo al azar distinto, a Nv 80.</span></li>
-      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día, a Nv 60.</span></li>
+      <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y objetos. Mi equipo del día a Nv 80. Vas a sufrir lo mismo que yo.</span></li>
+      <li><b>Aleatorio</b><span>Cintia a tope y en cada intento un equipo al azar distinto, a Nv 80. Si te sale un Magikarp, mucha calma.</span></li>
+      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. Para calentar, que no pasa nada.</span></li>
     </ul>
-    <p class="nota">El lanzador de Windows lleva el emulador con los controles puestos. Pones tu ROM de Platino en español la primera vez y, cada vez que le das a Jugar, se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar: el lanzador lo comprueba y te mete en el ranking.</p>
+    <p class="nota">El lanzador de Windows trae el emulador con los controles puestos. La primera vez eliges tu ROM de Platino en español y ya está: cada vez que le das a Jugar se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar, que el lanzador lo comprueba y te mete en el ranking. Sin trampas, que os conozco.</p>
   </section>
 
   <section class="bloque rival">
     <h2>El equipo de Cintia</h2>
-    <p class="nota">En Modo Renclot y Aleatorio, Cintia sube 22 niveles, tiene la IA mejorada e IV perfectos, y cada Pokémon lleva objeto. Entre paréntesis, el nivel en Normal.</p>
+    <p class="nota">En Modo Renclot y Aleatorio, Cintia sube 22 niveles y tiene la IA mejorada, IV perfectos y un objeto en cada Pokémon. Garchomp a Nv 84 con Baya Zidra. Qué barbaridad. Entre paréntesis, el nivel en Normal.</p>
     <ul class="rival-equipo">
       <li><img src="img/cintia_equipo/442.png" alt="" width="80" height="80"><b>Spiritomb</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
       <li><img src="img/cintia_equipo/407.png" alt="" width="80" height="80"><b>Roserade</b><span>Nv 80 <small>(58)</small></span><small>Lodo Negro</small></li>
@@ -74,9 +79,10 @@
     </ul>
   </section>
 
+  <span id="ranking-ir"></span>
   <section class="bloque" id="ranking" hidden>
     <h2>Ranking</h2>
-    <p class="nota">Victorias comprobadas en el Salón de la Fama, una por día y modo. Si hay empate, va antes quien tenga más en Modo Renclot y luego quien haya necesitado menos intentos.</p>
+    <p class="nota">Victorias comprobadas en el Salón de la Fama, una por día y modo. Si hay empate, va antes quien tenga más en Modo Renclot, que eso tiene mérito, y luego quien haya necesitado menos intentos.</p>
     <div class="tabla"><table>
       <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Intentos</th></tr></thead>
       <tbody id="ranking-filas"></tbody>
@@ -85,21 +91,41 @@
 
   <section class="bloque" id="dias" hidden>
     <h2>Equipos de días anteriores</h2>
-    <p class="nota">Lo que me tocó cada día. El de hoy no sale aquí hasta mañana.</p>
+    <p class="nota">Lo que me tocó cada día. Algunos dan pena, ya lo sé. El de hoy no sale aquí hasta mañana, que no se destripa.</p>
     <div id="dias-lista" class="dias"></div>
   </section>
 
-  <section class="bloque sigueme">
-    <img src="img/renclot.jpg" alt="Renclot" width="180" height="180">
-    <div>
-      <h2>Mira cómo le va a mi equipo</h2>
-      <p>Subo cada día el combate contra Cintia y hago directo de Pokémon a las 18:00. Si la ganas, cuéntamelo en los comentarios.</p>
-      <div class="redes grandes">
-        <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok<small>@renclot</small></a>
-        <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram<small>@renclot_lives</small></a>
-        <a class="red youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">YouTube<small>Renclot</small></a>
-        <a class="red twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">Twitch<small>renclot, a las 18:00</small></a>
+  <section class="contenido" id="contenido">
+    <div class="yo">
+      <img src="img/renclot.jpg" alt="Renclot" width="150" height="150">
+      <div>
+        <h2>Soy Renclot</h2>
+        <p>Juego a Pokémon con la peor suerte del mundo (dato sin contrastar, pero mírate un vídeo y me cuentas). Le pongo mote a un Pokémon, le cojo cariño y a los diez minutos le meten un crítico. El reto de Cintia es solo una parte: esto es lo que hago.</p>
+        <p class="slowpoke">Slowpoke tardó tres años en seguirme. Tú puedes ir más rápido.</p>
       </div>
+    </div>
+    <div class="canales">
+      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">
+        <b>Twitch</b><small>renclot</small>
+        <span>Directo de Pokémon cada día a las 18:00. Nuzlockes, combates con los colegas y gritos por cada crítico.</span>
+      </a>
+      <a class="canal youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">
+        <b>YouTube</b><small>Renclot</small>
+        <span>Los vídeos largos: los combates épicos y los desastres de cada partida, bien montados.</span>
+      </a>
+      <a class="canal tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">
+        <b>TikTok</b><small>@renclot</small>
+        <span>Lo mejor de cada directo en un minuto, el día a día contra Cintia y Adivina el Pokémon.</span>
+      </a>
+      <a class="canal instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">
+        <b>Instagram</b><small>@renclot_lives</small>
+        <span>Los clips, puzzles de Pokémon y alguna muerte que todavía me duele.</span>
+      </a>
+    </div>
+    <div id="videos" hidden>
+      <h3>Lo último en YouTube</h3>
+      <div id="videos-largos" class="videos"></div>
+      <div id="videos-shorts" class="videos shorts"></div>
     </div>
   </section>
 
@@ -164,7 +190,7 @@
 
 <footer>
   <img src="img/logo.png" alt="Renclot" width="150">
-  <p class="letra">Aquí no hay ROM: necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company. Imágenes de los Pokémon: PokeAPI.</p>
+  <p class="letra">Aquí no hay ROM: necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Imágenes de los Pokémon: PokeAPI.</p>
 </footer>
 
 <script src="config.js"></script>
