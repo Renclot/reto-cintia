@@ -1,92 +1,90 @@
 {
  "fecha": "2026-12-14",
- "dia": 3,
+ "dia": 4,
  "equipo": [
   {
-   "n": "Gallade",
-   "especie": 475,
-   "pid": 2024909763,
+   "n": "Gyarados",
+   "especie": 130,
+   "pid": 4066102900,
    "t": [
-    "Psíquico",
-    "Lucha"
+    "Agua",
+    "Volador"
    ],
    "ataques": [
-    "A Bocajarro",
-    "Psicocorte",
+    "Acua Cola",
     "Terremoto",
+    "Saña",
+    "Danza Dragón"
+   ]
+  },
+  {
+   "n": "Seviper",
+   "especie": 336,
+   "pid": 2548506740,
+   "t": [
+    "Veneno"
+   ],
+   "ataques": [
+    "Bomba Lodo",
+    "Terremoto",
+    "Lanzallamas",
+    "Tijera X"
+   ]
+  },
+  {
+   "n": "Ursaring",
+   "especie": 217,
+   "pid": 724386911,
+   "t": [
+    "Normal"
+   ],
+   "ataques": [
+    "Saña",
+    "Terremoto",
+    "Machada",
     "Danza Espada"
    ]
   },
   {
-   "n": "Spearow",
-   "especie": 21,
-   "pid": 1533389401,
+   "n": "Mismagius",
+   "especie": 429,
+   "pid": 3584180788,
    "t": [
-    "Normal",
-    "Volador"
+    "Fantasma"
+   ],
+   "ataques": [
+    "Bola Sombra",
+    "Rayo",
+    "Psíquico",
+    "Paz Mental"
+   ]
+  },
+  {
+   "n": "Hypno",
+   "especie": 97,
+   "pid": 2722191632,
+   "t": [
+    "Psíquico"
+   ],
+   "ataques": [
+    "Psíquico",
+    "Onda Certera",
+    "Bola Sombra",
+    "Imagen"
+   ]
+  },
+  {
+   "n": "Lopunny",
+   "especie": 428,
+   "pid": 3134329084,
+   "t": [
+    "Normal"
    ],
    "ataques": [
     "Imagen",
-    "Pico Taladro",
-    "Ida y Vuelta",
-    "Ala de Acero"
-   ]
-  },
-  {
-   "n": "Remoraid",
-   "especie": 223,
-   "pid": 3735331716,
-   "t": [
-    "Agua"
-   ],
-   "ataques": [
-    "Surf",
-    "Llamarada",
-    "Rayo Hielo",
-    "Psíquico"
-   ]
-  },
-  {
-   "n": "Plusle",
-   "especie": 311,
-   "pid": 3069973268,
-   "t": [
-    "Eléctrico"
-   ],
-   "ataques": [
-    "Rayo",
-    "Meteoros",
+    "Patada Salto",
     "Cola Férrea",
-    "Maquinación"
-   ]
-  },
-  {
-   "n": "Poliwag",
-   "especie": 60,
-   "pid": 2628942894,
-   "t": [
-    "Agua"
-   ],
-   "ataques": [
-    "Cascada",
-    "Golpe Cuerpo",
-    "Rayo Hielo",
-    "Psíquico"
-   ]
-  },
-  {
-   "n": "Gastrodon",
-   "especie": 423,
-   "pid": 2451509589,
-   "t": [
-    "Agua",
-    "Tierra"
-   ],
-   "ataques": [
-    "Surf",
-    "Terremoto",
-    "Rayo Hielo",
-    "Bomba Lodo"
+    "Rayo"
    ]
   }
  ]
