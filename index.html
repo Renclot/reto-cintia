@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reto Cintia · Renclot</title>
+<meta name="description" content="Cada día, un equipo sorpresa contra Cintia en Pokémon Platino. El mismo para todos. ¿La ganas?">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <p class="antetitulo">EL RETO DE RENCLOT</p>
+  <h1>Gana a Cintia con el mismo equipo sorpresa que yo</h1>
+  <p class="sub">Cada día, el equipo al azar de mi vídeo, el mismo para todos, y no sabes cuál hasta que empieza el combate. Te descargas la partida y empiezas en la sala de Cintia con las 8 medallas.</p>
+</header>
+
+<main>
+  <section class="paso dia">
+    <p class="dia-num" id="dia-num">DÍA —</p>
+    <p class="dia-fecha" id="dia-fecha"></p>
+    <div id="marcador" class="marcador" hidden></div>
+  </section>
+
+  <section class="paso exe">
+    <h2>Lo fácil: el lanzador para Windows</h2>
+    <p>Descárgalo, ábrelo y elige tu ROM de Platino la primera vez. Cada día descarga la partida del reto, abre el juego y comprueba si has ganado. Lleva el emulador melonDS; la ROM la pones tú.</p>
+    <a class="boton principal" href="RetoCintia.zip" download>Descargar RetoCintia para Windows (.zip)</a>
+    <p class="nota">¿Móvil, Mac o prefieres tu emulador? Sigue los pasos de aquí abajo.</p>
+  </section>
+
+  <section class="paso">
+    <h2><span class="num">1</span> Elige el modo</h2>
+    <div class="opciones">
+      <label class="opcion">
+        <input type="radio" name="modo" value="tope" checked>
+        <span><b>Modo Renclot</b> · Cintia a tope (Nv 80-84, IA mejorada, con objetos). Tu equipo, Nv 80. Necesitas parchear tu ROM una vez (paso 3).</span>
+      </label>
+      <label class="opcion">
+        <input type="radio" name="modo" value="normal">
+        <span><b>Normal</b> · Cintia como en el juego (Nv 58-62). Tu equipo, Nv 60. Sin parche.</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="paso">
+    <h2><span class="num">2</span> Descarga la partida de hoy</h2>
+    <div class="sorpresa">
+      <div class="balls" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p>Equipo sorpresa: lo verás en el primer turno pulsando <b>POKéMON</b>.</p>
+    </div>
+    <button id="bajar" class="principal">Descargar la partida de hoy (.sav)</button>
+    <p class="nota">Puedes intentarlo todas las veces que quieras: vuelve a poner esta partida y empieza de nuevo.</p>
+  </section>
+
+  <section class="paso" id="paso-parche">
+    <h2><span class="num">3</span> Solo modo Renclot: parchea tu ROM</h2>
+    <p>Una sola vez. Elige tu copia de <b>Pokémon Platino en español</b> (.nds). Se parchea aquí, en tu navegador: la ROM no se sube a ningún sitio.</p>
+    <label class="fichero"><input type="file" id="rom" accept=".nds"> <span>Elegir mi ROM de Platino…</span></label>
+    <p id="estado-rom" class="estado"></p>
+  </section>
+
+  <section class="paso">
+    <h2><span class="num">4</span> A jugar</h2>
+    <ol class="lista">
+      <li>Pon la partida junto a la ROM con <b>el mismo nombre</b>: <code>Cintia.nds</code> y <code>Cintia.sav</code>.</li>
+      <li>Ábrela con un emulador de DS: <b>melonDS</b> o <b>DeSmuME</b> en PC; <b>melonDS</b> en Android; <b>Delta</b> en iPhone.</li>
+      <li>«Continuar»: apareces delante de Cintia y empieza el combate.</li>
+      <li>Si ganas, <b>deja que el juego guarde</b> en el Salón de la Fama: es tu prueba.</li>
+    </ol>
+  </section>
+
+  <section class="paso">
+    <h2><span class="num">5</span> ¿Cómo ha ido?</h2>
+    <div class="resultado">
+      <div>
+        <p><b>¿La has ganado?</b> Sube tu partida después del Salón de la Fama y lo comprobamos.</p>
+        <label class="fichero"><input type="file" id="prueba" accept=".sav,.dsv"> <span>Subir mi partida…</span></label>
+      </div>
+      <div>
+        <p><b>¿Te ha barrido?</b> Apúntalo, que también cuenta.</p>
+        <button id="perdi">He perdido</button>
+      </div>
+    </div>
+    <p id="estado-res" class="estado"></p>
+    <div id="revelado" class="equipo" hidden></div>
+  </section>
+</main>
+
+<footer>
+  <p>Cuéntame en los comentarios cómo te ha ido. TikTok, Instagram y YouTube: <b>@renclot_lives</b> · Twitch: <b>renclot</b>.</p>
+  <p class="letra">Aquí no hay ROM: necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company. Imágenes de los Pokémon: PokeAPI.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

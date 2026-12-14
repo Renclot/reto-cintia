@@ -1,0 +1,91 @@
+{
+ "fecha": "2026-12-14",
+ "dia": 3,
+ "equipo": [
+  {
+   "n": "Gyarados",
+   "especie": 130,
+   "pid": 4066102900,
+   "t": [
+    "Agua",
+    "Volador"
+   ],
+   "ataques": [
+    "Acua Cola",
+    "Terremoto",
+    "Saña",
+    "Danza Dragón"
+   ]
+  },
+  {
+   "n": "Seviper",
+   "especie": 336,
+   "pid": 2548506740,
+   "t": [
+    "Veneno"
+   ],
+   "ataques": [
+    "Bomba Lodo",
+    "Terremoto",
+    "Lanzallamas",
+    "Tijera X"
+   ]
+  },
+  {
+   "n": "Ursaring",
+   "especie": 217,
+   "pid": 724386911,
+   "t": [
+    "Normal"
+   ],
+   "ataques": [
+    "Saña",
+    "Terremoto",
+    "Machada",
+    "Danza Espada"
+   ]
+  },
+  {
+   "n": "Mismagius",
+   "especie": 429,
+   "pid": 3584180788,
+   "t": [
+    "Fantasma"
+   ],
+   "ataques": [
+    "Bola Sombra",
+    "Rayo",
+    "Psíquico",
+    "Paz Mental"
+   ]
+  },
+  {
+   "n": "Hypno",
+   "especie": 97,
+   "pid": 2722191632,
+   "t": [
+    "Psíquico"
+   ],
+   "ataques": [
+    "Psíquico",
+    "Onda Certera",
+    "Bola Sombra",
+    "Imagen"
+   ]
+  },
+  {
+   "n": "Lopunny",
+   "especie": 428,
+   "pid": 3134329084,
+   "t": [
+    "Normal"
+   ],
+   "ataques": [
+    "Imagen",
+    "Patada Salto",
+    "Cola Férrea",
+    "Rayo"
+   ]
+  }
+ ]
+}
