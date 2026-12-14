@@ -11,7 +11,7 @@
 <header>
   <p class="antetitulo">EL RETO DE RENCLOT</p>
   <h1>Gana a Cintia con el mismo equipo sorpresa que yo</h1>
-  <p class="sub">Cada día, el equipo al azar de mi vídeo, el mismo para todos, y no sabes cuál hasta que empieza el combate. Te descargas la partida y empiezas en la sala de Cintia con las 8 medallas.</p>
+  <p class="sub">Cada día, el equipo al azar de mi vídeo, el mismo para todos, y no sabes cuál hasta que empieza el combate. Empiezas en la sala de Cintia con las 8 medallas.</p>
 </header>
 
 <main>
@@ -22,11 +22,19 @@
   </section>
 
   <section class="paso exe">
-    <h2>Lo fácil: el lanzador para Windows</h2>
-    <p>Descárgalo, ábrelo y elige tu ROM de Platino la primera vez. Cada día descarga la partida del reto, abre el juego y comprueba si has ganado. Lleva el emulador melonDS; la ROM la pones tú.</p>
+    <h2>Windows: descarga el lanzador y a jugar</h2>
+    <p>Descomprime el .zip, abre <b>RetoCintia.exe</b> y elige tu ROM de Platino en español la primera vez. Lleva el emulador melonDS con los controles ya puestos; la ROM la pones tú.</p>
     <a class="boton principal" href="RetoCintia.zip" download>Descargar RetoCintia para Windows (.zip)</a>
-    <p class="nota">¿Móvil, Mac o prefieres tu emulador? Sigue los pasos de aquí abajo.</p>
+    <ul class="lista">
+      <li><b>Modo Renclot:</b> Cintia a tope (Nv 80-84, IA mejorada, con objetos) y mi equipo del día, Nv 80.</li>
+      <li><b>Aleatorio:</b> Cintia a tope y un equipo al azar distinto en cada intento, Nv 80.</li>
+      <li><b>Normal:</b> Cintia como en el juego (Nv 58-62) y mi equipo del día, Nv 60.</li>
+    </ul>
+    <p class="nota">Cada vez que le das a Jugar se descarga la partida del día, así que siempre empiezas de cero. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar: el lanzador lo comprueba solo.</p>
   </section>
+
+  <details class="manual">
+  <summary>¿Móvil, Mac u otro emulador? Hazlo a mano</summary>
 
   <section class="paso">
     <h2><span class="num">1</span> Elige el modo</h2>
@@ -53,7 +61,7 @@
       <p>Equipo sorpresa: lo verás en el primer turno pulsando <b>POKéMON</b>.</p>
     </div>
     <button id="bajar" class="principal">Descargar la partida de hoy (.sav)</button>
-    <p class="nota">Puedes intentarlo todas las veces que quieras: vuelve a poner esta partida y empieza de nuevo.</p>
+    <p class="nota"><b>Cada día descarga la partida nueva y pon esta encima de la vieja</b> (mismo nombre, sustitúyela). Puedes intentarlo todas las veces que quieras: vuelve a poner la partida de hoy y empiezas de nuevo en la sala de Cintia.</p>
   </section>
 
   <section class="paso" id="paso-parche">
@@ -69,7 +77,7 @@
       <li>Pon la partida junto a la ROM con <b>el mismo nombre</b>: <code>Cintia.nds</code> y <code>Cintia.sav</code>.</li>
       <li>Ábrela con un emulador de DS: <b>melonDS</b> o <b>DeSmuME</b> en PC; <b>melonDS</b> en Android; <b>Delta</b> en iPhone.</li>
       <li>«Continuar»: apareces delante de Cintia y empieza el combate.</li>
-      <li>Si ganas, <b>deja que el juego guarde</b> en el Salón de la Fama: es tu prueba.</li>
+      <li>Si ganas, <b>no cierres el juego hasta que termine de guardar</b> en el Salón de la Fama (cuando acaba de guardar empiezan los créditos): esa partida es tu prueba, súbela en el paso 5 ese mismo día.</li>
     </ol>
   </section>
 
@@ -88,6 +96,7 @@
     <p id="estado-res" class="estado"></p>
     <div id="revelado" class="equipo" hidden></div>
   </section>
+  </details>
 </main>
 
 <footer>

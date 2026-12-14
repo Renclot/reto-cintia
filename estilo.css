@@ -80,3 +80,11 @@ button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 560px) { .resultado { grid-template-columns: 1fr; } }
 a.boton { display: inline-block; text-decoration: none; border-radius: 8px; padding: 9px 14px; }
 a.boton.principal { background: var(--acento); color: #111; font-weight: 700; }
+
+details.manual { margin-top: 18px; }
+details.manual > summary { cursor: pointer; list-style: none; background: var(--caja, #1b1e27); border: 1px solid #2c303c;
+  border-radius: 12px; padding: 14px 18px; font-weight: 700; }
+details.manual > summary::before { content: "▸ "; color: var(--acento); }
+details.manual[open] > summary::before { content: "▾ "; }
+details.manual > summary::-webkit-details-marker { display: none; }
+.exe .lista { margin: 14px 0 0; }
