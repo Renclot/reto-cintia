@@ -257,3 +257,6 @@ img.puesto { width: 26px; height: 26px; object-fit: contain; vertical-align: mid
 .mi-short b { display: block; font-family: var(--titulos); font-size: 19px; color: var(--oro); }
 .mi-short small { color: var(--suave); font-size: 14px; }
 .mi-short:hover { border-color: var(--oro); }
+
+/* Cuenta atrás para el siguiente equipo */
+.cuenta { margin: 6px 0 0; color: var(--oro); font-family: var(--titulos); font-weight: 700; font-size: 16px; }

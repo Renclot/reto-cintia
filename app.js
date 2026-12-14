@@ -313,6 +313,33 @@ async function arrancar() {
   verDias();
   verVideos();
   tarjetaDesdeEnlace();
+  cuentaAtras();
+}
+
+// Cuenta atrás aproximada: el equipo nuevo se sube cada día a las 19:05 (hora de España), después de mi vídeo
+const HORA_SUBIDA = [19, 5];
+function horaMadrid(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour12: false,
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    .formatToParts(d).map((x) => [x.type, x.value]));
+  return { fecha: `${p.year}-${p.month}-${p.day}`, seg: (Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second) };
+}
+function cuentaAtras() {
+  const el = $("cuenta");
+  const pintar = () => {
+    const m = horaMadrid(), obj = HORA_SUBIDA[0] * 3600 + HORA_SUBIDA[1] * 60;
+    // si el equipo publicado ya es el de hoy, el siguiente sale mañana a las 19:05; si es el de ayer, hoy a las 19:05
+    const falta = (DIA.fecha === m.fecha ? 86400 : 0) + obj - m.seg;
+    if (DIA.fecha !== m.fecha && m.seg >= obj) {
+      el.textContent = "El equipo de hoy está al caer: sale en cuanto suba el vídeo. Recarga en un rato.";
+    } else {
+      const h = Math.floor(falta / 3600), min = Math.floor((falta % 3600) / 60);
+      el.textContent = `Siguiente equipo en ${h ? h + " h " : ""}${min} min, más o menos (sale con el vídeo de cada día).`;
+    }
+    el.hidden = false;
+  };
+  pintar();
+  setInterval(pintar, 30000);
 }
 
 // Últimos vídeos del canal de YouTube (videos.json lo escribe web_sync.py cada día)
