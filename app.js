@@ -181,7 +181,8 @@ function verRanking(filas, cF, cM, cE, cJ) {
   const lista = [...tabla.values()].filter((r) => r.gan.size || r.intentos)
     .sort((a, b) => b.gan.size - a.gan.size || b.tope - a.tope || a.intentos - b.intentos).slice(0, 20);
   if (!lista.length) return;
-  $("ranking-filas").innerHTML = lista.map((r, n) => `<tr><td>${n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.gan.size}</b></td>
+  const medalla = ["masterball", "ultraball", "superball"];
+  $("ranking-filas").innerHTML = lista.map((r, n) => `<tr><td>${n < 3 ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.gan.size}</b></td>
     <td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.intentos}</td></tr>`).join("");
   $("ranking").hidden = false;
 }
@@ -306,9 +307,19 @@ async function arrancar() {
   }
   hoy = DIA.fecha;
   $("dia-num").textContent = `DÍA ${DIA.dia}`;
-  $("dia-fecha").textContent = "El mismo equipo que Renclot en su vídeo del día " + DIA.dia + " · " +
+  $("dia-fecha").textContent = "Mismo equipo que en mi vídeo del día " + DIA.dia + ", " +
     new Date(DIA.fecha + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "UTC" });
   verMarcador();
+  verDias();
+}
+
+// Equipos de los días ya jugados (nunca el de hoy: sería destriparlo).
+function verDias() {
+  const pasados = INDICE.filter((d) => d.dia < DIA.dia).sort((a, b) => b.dia - a.dia).slice(0, 10);
+  if (!pasados.length) return;
+  $("dias-lista").innerHTML = pasados.map((d) => `<div class="dia-pasado"><b>Día ${d.dia}</b><div>${
+    d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="64" height="64" loading="lazy">`).join("")}</div></div>`).join("");
+  $("dias").hidden = false;
 }
 
 $("nombre").value = nombreGuardado();

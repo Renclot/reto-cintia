@@ -4,108 +4,156 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reto Cintia · Renclot</title>
-<meta name="description" content="Cada día, un equipo sorpresa contra Cintia en Pokémon Platino. El mismo para todos. ¿La ganas?">
+<meta name="description" content="Cada día, el equipo sorpresa de mi vídeo contra Cintia en Pokémon Platino. El mismo para todos. ¿La ganas?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="img/renclot.jpg">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header>
-  <p class="antetitulo">EL RETO DE RENCLOT</p>
-  <h1>Gana a Cintia con el mismo equipo sorpresa que yo</h1>
-  <p class="sub">Cada día, el equipo al azar de mi vídeo, el mismo para todos, y no sabes cuál hasta que empieza el combate. Empiezas en la sala de Cintia con las 8 medallas.</p>
+
+<header class="barra">
+  <a class="marca" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><img src="img/logo.png" alt="Renclot"></a>
+  <nav class="redes" aria-label="Mis redes">
+    <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok</a>
+    <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram</a>
+    <a class="red youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">YouTube</a>
+    <a class="red twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">Twitch</a>
+  </nav>
 </header>
 
-<main>
-  <section class="paso dia">
+<section class="portada">
+  <div class="portada-texto">
     <p class="dia-num" id="dia-num">DÍA —</p>
+    <h1>¿Le ganas a Cintia con mi equipo de hoy?</h1>
+    <p class="sub">Cada día juego contra Cintia con 6 Pokémon al azar. Aquí tienes la misma partida: el mismo equipo sorpresa, delante de ella y con las 8 medallas. No sabrás qué te ha tocado hasta el primer turno.</p>
+    <div class="kit">
+      <div class="kit-fila">
+        <span class="kit-nombre">Tu equipo</span>
+        <div class="balls"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"></div>
+        <span class="kit-nota">sorpresa hasta el primer turno</span>
+      </div>
+      <div class="kit-fila">
+        <span class="kit-nombre">Medallas</span>
+        <div class="medallas"><img src="img/medallas/lignito.png" alt="Medalla Lignito" title="Medalla Lignito" width="30" height="30"><img src="img/medallas/bosque.png" alt="Medalla Bosque" title="Medalla Bosque" width="30" height="30"><img src="img/medallas/adoquin.png" alt="Medalla Adoquín" title="Medalla Adoquín" width="30" height="30"><img src="img/medallas/cienaga.png" alt="Medalla Ciénaga" title="Medalla Ciénaga" width="30" height="30"><img src="img/medallas/reliquia.png" alt="Medalla Reliquia" title="Medalla Reliquia" width="30" height="30"><img src="img/medallas/mina.png" alt="Medalla Mina" title="Medalla Mina" width="30" height="30"><img src="img/medallas/carambano.png" alt="Medalla Carámbano" title="Medalla Carámbano" width="30" height="30"><img src="img/medallas/faro.png" alt="Medalla Faro" title="Medalla Faro" width="30" height="30"></div>
+        <span class="kit-nota">las 8 de Sinnoh</span>
+      </div>
+    </div>
     <p class="dia-fecha" id="dia-fecha"></p>
     <div id="marcador" class="marcador" hidden></div>
-  </section>
+    <div class="acciones">
+      <a class="boton oro" href="RetoCintia.zip" download>Descargar para Windows</a>
+      <a class="boton linea" href="#a-mano">Móvil, Mac u otro emulador</a>
+    </div>
+  </div>
+  <img class="cintia" src="img/cintia.webp" alt="Cintia, campeona de Sinnoh" width="503" height="1100">
+</section>
 
-  <section class="paso exe">
-    <h2>Windows: descarga el lanzador y a jugar</h2>
-    <p>Descomprime el .zip, abre <b>RetoCintia.exe</b> y elige tu ROM de Platino en español la primera vez. Lleva el emulador melonDS con los controles ya puestos; la ROM la pones tú.</p>
-    <a class="boton principal" href="RetoCintia.zip" download>Descargar RetoCintia para Windows (.zip)</a>
-    <ul class="lista">
-      <li><b>Modo Renclot:</b> Cintia a tope (Nv 80-84, IA mejorada, con objetos) y mi equipo del día, Nv 80.</li>
-      <li><b>Aleatorio:</b> Cintia a tope y un equipo al azar distinto en cada intento, Nv 80.</li>
-      <li><b>Normal:</b> Cintia como en el juego (Nv 58-62) y mi equipo del día, Nv 60.</li>
+<main>
+  <section class="bloque modos">
+    <h2>Tres formas de jugar</h2>
+    <ul class="lista-modos">
+      <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y con objetos. Mi equipo del día, a Nv 80.</span></li>
+      <li><b>Aleatorio</b><span>Cintia a tope, pero cada intento te toca un equipo al azar distinto, a Nv 80.</span></li>
+      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día, a Nv 60.</span></li>
     </ul>
-    <p class="nota">Cada vez que le das a Jugar se descarga la partida del día, así que siempre empiezas de cero. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar: el lanzador lo comprueba solo.</p>
+    <p class="nota">El lanzador de Windows lleva el emulador con los controles puestos. Pones tu ROM de Platino en español la primera vez y, cada vez que le das a Jugar, se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar: el lanzador lo comprueba y te mete en el ranking.</p>
   </section>
 
-  <section class="paso" id="ranking" hidden>
+  <section class="bloque rival">
+    <h2>El equipo de Cintia</h2>
+    <p class="nota">En Modo Renclot y Aleatorio, Cintia sube 22 niveles, tiene la IA mejorada e IV perfectos, y cada Pokémon lleva objeto. Entre paréntesis, el nivel en Normal.</p>
+    <ul class="rival-equipo">
+      <li><img src="img/cintia_equipo/442.png" alt="" width="80" height="80"><b>Spiritomb</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
+      <li><img src="img/cintia_equipo/407.png" alt="" width="80" height="80"><b>Roserade</b><span>Nv 80 <small>(58)</small></span><small>Lodo Negro</small></li>
+      <li><img src="img/cintia_equipo/468.png" alt="" width="80" height="80"><b>Togekiss</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
+      <li><img src="img/cintia_equipo/448.png" alt="" width="80" height="80"><b>Lucario</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
+      <li><img src="img/cintia_equipo/350.png" alt="" width="80" height="80"><b>Milotic</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
+      <li><img src="img/cintia_equipo/445.png" alt="" width="80" height="80"><b>Garchomp</b><span>Nv 84 <small>(62)</small></span><small>Baya Zidra</small></li>
+    </ul>
+  </section>
+
+  <section class="bloque" id="ranking" hidden>
     <h2>Ranking</h2>
-    <p class="nota" style="margin:0 0 10px">Victorias comprobadas en el Salón de la Fama (una por día y modo). Empate: más victorias en Modo Renclot y luego menos intentos.</p>
+    <p class="nota">Victorias comprobadas en el Salón de la Fama, una por día y modo. Si hay empate, va antes quien tenga más en Modo Renclot y luego quien haya necesitado menos intentos.</p>
     <div class="tabla"><table>
       <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Intentos</th></tr></thead>
       <tbody id="ranking-filas"></tbody>
     </table></div>
   </section>
 
-  <details class="manual">
-  <summary>¿Móvil, Mac u otro emulador? Hazlo a mano</summary>
+  <section class="bloque" id="dias" hidden>
+    <h2>Equipos de días anteriores</h2>
+    <p class="nota">Lo que me tocó cada día. El de hoy no sale aquí hasta mañana.</p>
+    <div id="dias-lista" class="dias"></div>
+  </section>
+
+  <section class="bloque sigueme">
+    <img src="img/renclot.jpg" alt="Renclot" width="180" height="180">
+    <div>
+      <h2>Mira cómo le va a mi equipo</h2>
+      <p>Subo cada día el combate contra Cintia y hago directo de Pokémon a las 18:00. Si la ganas, cuéntamelo en los comentarios.</p>
+      <div class="redes grandes">
+        <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok<small>@renclot</small></a>
+        <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram<small>@renclot_lives</small></a>
+        <a class="red youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">YouTube<small>Renclot</small></a>
+        <a class="red twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">Twitch<small>renclot, a las 18:00</small></a>
+      </div>
+    </div>
+  </section>
+
+  <details class="manual" id="a-mano">
+  <summary>Jugar sin el lanzador: móvil, Mac u otro emulador</summary>
 
   <section class="paso">
-    <h2><span class="num">0</span> Tu nombre para el ranking</h2>
+    <h3><span class="num">0</span> Tu nombre para el ranking</h3>
     <input id="nombre" class="campo" maxlength="16" placeholder="3 a 16 letras o números" autocomplete="nickname">
     <p id="estado-nombre" class="estado">Se guarda en este navegador. Sale en el ranking: no pongas tu nombre real si no quieres.</p>
   </section>
 
   <section class="paso">
-    <h2><span class="num">1</span> Elige el modo</h2>
+    <h3><span class="num">1</span> Elige el modo</h3>
     <div class="opciones">
-      <label class="opcion">
-        <input type="radio" name="modo" value="tope" checked>
-        <span><b>Modo Renclot</b> · Cintia a tope (Nv 80-84, IA mejorada, con objetos). Tu equipo, Nv 80. Necesitas parchear tu ROM una vez (paso 3).</span>
-      </label>
-      <label class="opcion">
-        <input type="radio" name="modo" value="aleatorio">
-        <span><b>Aleatorio</b> · como el modo Renclot (Cintia a tope, Nv 80), pero con un equipo al azar distinto en cada intento. Necesitas el parche del paso 3.</span>
-      </label>
-      <label class="opcion">
-        <input type="radio" name="modo" value="normal">
-        <span><b>Normal</b> · Cintia como en el juego (Nv 58-62). Tu equipo, Nv 60. Sin parche.</span>
-      </label>
+      <label class="opcion"><input type="radio" name="modo" value="tope" checked><span><b>Modo Renclot</b>: Cintia a tope y mi equipo, Nv 80. Necesita el parche del paso 3.</span></label>
+      <label class="opcion"><input type="radio" name="modo" value="aleatorio"><span><b>Aleatorio</b>: Cintia a tope y un equipo al azar en cada intento, Nv 80. Necesita el parche del paso 3.</span></label>
+      <label class="opcion"><input type="radio" name="modo" value="normal"><span><b>Normal</b>: Cintia del juego y mi equipo, Nv 60. Sin parche.</span></label>
     </div>
   </section>
 
   <section class="paso">
-    <h2><span class="num">2</span> Descarga la partida de hoy</h2>
-    <div class="sorpresa">
-      <div class="balls" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <p>Equipo sorpresa: lo verás en el primer turno pulsando <b>POKéMON</b>.</p>
-    </div>
-    <button id="bajar" class="principal">Descargar la partida de hoy (.sav)</button>
-    <p class="nota"><b>Cada día descarga la partida nueva y pon esta encima de la vieja</b> (mismo nombre, sustitúyela). Puedes intentarlo todas las veces que quieras: vuelve a poner la partida de hoy y empiezas de nuevo en la sala de Cintia.</p>
+    <h3><span class="num">2</span> Descarga la partida de hoy</h3>
+    <button id="bajar" class="boton oro">Descargar la partida de hoy (.sav)</button>
+    <p class="nota"><b>Cada día descarga la partida nueva y ponla encima de la vieja</b> (mismo nombre). Puedes repetir todas las veces que quieras: vuelve a poner la partida de hoy y empiezas otra vez delante de Cintia.</p>
   </section>
 
   <section class="paso" id="paso-parche">
-    <h2><span class="num">3</span> Modos Renclot y Aleatorio: parchea tu ROM</h2>
+    <h3><span class="num">3</span> Parchea tu ROM (Modo Renclot y Aleatorio)</h3>
     <p>Una sola vez. Elige tu copia de <b>Pokémon Platino en español</b> (.nds). Se parchea aquí, en tu navegador: la ROM no se sube a ningún sitio.</p>
-    <label class="fichero"><input type="file" id="rom" accept=".nds"> <span>Elegir mi ROM de Platino…</span></label>
+    <label class="fichero"><input type="file" id="rom" accept=".nds"> <span>Elegir mi ROM de Platino</span></label>
     <p id="estado-rom" class="estado"></p>
   </section>
 
   <section class="paso">
-    <h2><span class="num">4</span> A jugar</h2>
+    <h3><span class="num">4</span> A jugar</h3>
     <ol class="lista">
       <li>Pon la partida junto a la ROM con <b>el mismo nombre</b>: <code>Cintia.nds</code> y <code>Cintia.sav</code>.</li>
-      <li>Ábrela con un emulador de DS: <b>melonDS</b> o <b>DeSmuME</b> en PC; <b>melonDS</b> en Android; <b>Delta</b> en iPhone.</li>
-      <li>«Continuar»: apareces delante de Cintia y empieza el combate.</li>
-      <li>Si ganas, <b>no cierres el juego hasta que termine de guardar</b> en el Salón de la Fama (cuando acaba de guardar empiezan los créditos): esa partida es tu prueba, súbela en el paso 5 ese mismo día.</li>
+      <li>Ábrela con un emulador de DS: <b>melonDS</b> o <b>DeSmuME</b> en PC, <b>melonDS</b> en Android, <b>Delta</b> en iPhone.</li>
+      <li>Dale a «Continuar»: apareces delante de Cintia y empieza el combate.</li>
+      <li>Si ganas, <b>no cierres el juego hasta que termine de guardar</b> en el Salón de la Fama (cuando acaba empiezan los créditos). Esa partida es tu prueba: súbela en el paso 5 ese mismo día.</li>
     </ol>
   </section>
 
   <section class="paso">
-    <h2><span class="num">5</span> ¿Cómo ha ido?</h2>
+    <h3><span class="num">5</span> ¿Cómo ha ido?</h3>
     <div class="resultado">
       <div>
         <p><b>¿La has ganado?</b> Sube tu partida después del Salón de la Fama y lo comprobamos.</p>
-        <label class="fichero"><input type="file" id="prueba" accept=".sav,.dsv"> <span>Subir mi partida…</span></label>
+        <label class="fichero"><input type="file" id="prueba" accept=".sav,.dsv"> <span>Subir mi partida</span></label>
       </div>
       <div>
         <p><b>¿Te ha barrido?</b> Apúntalo, que también cuenta.</p>
-        <button id="perdi">He perdido</button>
+        <button id="perdi" class="boton linea">He perdido</button>
       </div>
     </div>
     <p id="estado-res" class="estado"></p>
@@ -115,7 +163,7 @@
 </main>
 
 <footer>
-  <p>Cuéntame en los comentarios cómo te ha ido. TikTok, Instagram y YouTube: <b>@renclot_lives</b> · Twitch: <b>renclot</b>.</p>
+  <img src="img/logo.png" alt="Renclot" width="150">
   <p class="letra">Aquí no hay ROM: necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company. Imágenes de los Pokémon: PokeAPI.</p>
 </footer>
 
