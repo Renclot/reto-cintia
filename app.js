@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 let DIA = null, INDICE = [], hoy = "";
 
 const modo = () => document.querySelector("input[name=modo]:checked").value;
-const nivel = () => (modo() === "tope" ? 80 : 60);
+const nivel = () => (modo() === "normal" ? 60 : 80);
 const fresco = (f) => fetch(f + "?t=" + Date.now(), { cache: "no-store" });
 
 function descargar(datos, nombre) {
@@ -132,7 +132,7 @@ async function verMarcador() {
     const col = (n) => cab.findIndex((h) => h.trim().toLowerCase() === n);
     const cF = col("fecha"), cM = col("modo"), cE = col("evento"), cJ = col("jugador");
     if ([cF, cM, cE, cJ].includes(-1)) return;
-    const jug = new Set(), gan = { tope: new Set(), normal: new Set() };
+    const jug = new Set(), gan = { tope: new Set(), normal: new Set(), aleatorio: new Set() };
     let intentos = 0, derrotas = 0;
     for (const f of filas) {
       if (f[cF] !== hoy) continue;
@@ -141,11 +141,73 @@ async function verMarcador() {
       else if (f[cE] === "derrota") derrotas++;
       else if (f[cE] === "victoria" && gan[f[cM]]) gan[f[cM]].add(f[cJ]);
     }
-    const v = gan.tope.size + gan.normal.size;
+    const v = gan.tope.size + gan.normal.size + gan.aleatorio.size;
     $("marcador").innerHTML = `<span><b>${jug.size}</b> jugando hoy</span><span><b>${intentos}</b> intentos</span>
-      <span><b>${derrotas}</b> barridos</span><span><b>${v}</b> victorias${gan.tope.size ? ` (${gan.tope.size} en modo Renclot)` : ""}</span>`;
+      <span><b>${derrotas}</b> barridos</span><span><b>${v}</b> victorias${gan.tope.size ? ` (${gan.tope.size} en modo Renclot)` : ""}${gan.aleatorio.size ? ` (${gan.aleatorio.size} en Aleatorio)` : ""}</span>`;
     $("marcador").hidden = false;
   } catch (e) { /* sin marcador */ }
+}
+
+// ---------- modo Aleatorio: equipo nuevo en cada intento (Cintia a tope, Nv 80) ----------
+// datos.js (web_datos.py) = los 493 Pokémon ya cifrados a Nv 80, 2 variantes cada uno. Se pegan 6 en la partida del día.
+const OFF_N = 0x4009C, OFF_EQ = 0x400A0, TAM = 236, BLOQUE_INI = 0x40000, BLOQUE_FIN = 0x4CF18, OFF_CRC = 0x4CF2A;
+const MAX_ALEATORIO = 580;                         // como la serie: todas las estadísticas hasta 580
+let POKES_CARGADOS = null;
+function cargarPokes() {
+  if (POKES_CARGADOS) return POKES_CARGADOS;
+  POKES_CARGADOS = new Promise((ok, mal) => {
+    const sc = document.createElement("script");
+    sc.src = "datos.js?t=" + Date.now();
+    sc.onload = () => ok(POKES); sc.onerror = () => mal(new Error("no se pudieron cargar los Pokémon"));
+    document.head.appendChild(sc);
+  });
+  return POKES_CARGADOS;
+}
+function crc16(d, ini, fin) {
+  let c = 0xFFFF;
+  for (let i = ini; i < fin; i++) {
+    c ^= d[i] << 8;
+    for (let b = 0; b < 8; b++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF;
+  }
+  return c;
+}
+function b64(s) { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
+function equipoAleatorio(pokes) {
+  const lista = [];
+  pokes.forEach((p, i) => { if (p.b <= MAX_ALEATORIO) lista.push(i); });
+  const r = crypto.getRandomValues(new Uint32Array(24));
+  const ids = [], variantes = [];
+  for (let k = 0; ids.length < 6; k++) {
+    const i = lista[r[k % 24] % lista.length];
+    if (!ids.includes(i)) { ids.push(i); variantes.push(r[(k + 12) % 24] & 1); }
+    else r[k % 24] = crypto.getRandomValues(new Uint32Array(1))[0];
+  }
+  return { ids, variantes };
+}
+function partidaAleatoria(base, pokes, eq) {
+  const d = new Uint8Array(base);
+  d.fill(0, OFF_EQ, OFF_EQ + 6 * TAM);
+  eq.ids.forEach((i, k) => d.set(b64(pokes[i]["80"][eq.variantes[k]][0]), OFF_EQ + k * TAM));
+  d[OFF_N] = 6; d[OFF_N + 1] = 0; d[OFF_N + 2] = 0; d[OFF_N + 3] = 0;
+  const c = crc16(d, BLOQUE_INI, BLOQUE_FIN);
+  d[OFF_CRC] = c & 0xFF; d[OFF_CRC + 1] = c >> 8;
+  return d;
+}
+const fichaAleatoria = (pokes, eq) => eq.ids.map((i, k) => ({ n: pokes[i].n, especie: i + 1, t: pokes[i].t, ataques: pokes[i]["80"][eq.variantes[k]][1] }));
+// ¿Hay en el Salón de la Fama un equipo del modo Aleatorio? (6 PID de datos.js con su especie)
+function buscarAleatorio(sav, pokes) {
+  const especie = new Map();
+  pokes.forEach((p, i) => p["80"].forEach((v) => especie.set(u32(b64(v[0]), 0), i + 1)));
+  for (let s = 4; s + 5 * HOF_PASO + 4 <= sav.length; s++) {
+    const vistos = new Set();
+    for (let j = 0; j < 6; j++) {
+      const q = s + j * HOF_PASO, pid = u32(sav, q);
+      if (!especie.has(pid) || vistos.has(pid) || (sav[q - 4] | (sav[q - 3] << 8)) !== especie.get(pid)) break;
+      vistos.add(pid);
+    }
+    if (vistos.size === 6) return true;
+  }
+  return false;
 }
 
 // ---------- comprobar la victoria (Salón de la Fama) ----------
@@ -175,10 +237,10 @@ function buscarEnSalon(sav, dias) {
 
 // ---------- revelar el equipo (después del resultado) ----------
 const sprite = (e) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iv/platinum/${e}.png`;
-function revelar(nv) {
+function revelar(nv, equipo = DIA.equipo) {
   const caja = $("revelado");
   caja.innerHTML = "";
-  for (const p of DIA.equipo) {
+  for (const p of equipo) {
     const d = document.createElement("div");
     d.className = "poke";
     d.innerHTML = `<img alt="" loading="lazy" src="${sprite(p.especie)}">
@@ -190,7 +252,7 @@ function revelar(nv) {
 }
 
 // ---------- arranque y botones ----------
-function elegirModo() { $("paso-parche").hidden = modo() !== "tope"; }
+function elegirModo() { $("paso-parche").hidden = modo() === "normal"; }
 document.querySelectorAll("input[name=modo]").forEach((r) => (r.onchange = elegirModo));
 elegirModo();
 
@@ -213,9 +275,16 @@ async function arrancar() {
 
 $("bajar").onclick = async () => {
   try {
-    const r = await fresco(modo() === "tope" ? "hoy_tope.sav" : "hoy_normal.sav");
+    const m = modo();
+    const r = await fresco(m === "normal" ? "hoy_normal.sav" : "hoy_tope.sav");
     if (!r.ok) throw new Error("no está la partida de hoy");
-    descargar(new Uint8Array(await r.arrayBuffer()), "Cintia.sav");
+    let sav = new Uint8Array(await r.arrayBuffer());
+    if (m === "aleatorio") {
+      const pokes = await cargarPokes(), eq = equipoAleatorio(pokes);
+      sav = partidaAleatoria(sav, pokes, eq);
+      localStorage.setItem("reto-cintia-ultimo-aleatorio", JSON.stringify(fichaAleatoria(pokes, eq)));
+    }
+    descargar(sav, "Cintia.sav");
     registrar("intento", modo());
     $("perdi").disabled = false;
   } catch (e) { alert("No se pudo descargar la partida: " + e.message); }
@@ -224,7 +293,8 @@ $("perdi").onclick = () => {
   registrar("derrota", modo());
   $("perdi").disabled = true;
   $("estado-res").className = "estado"; $("estado-res").textContent = "Apuntado. Este era el equipo:";
-  revelar(nivel());
+  const ult = localStorage.getItem("reto-cintia-ultimo-aleatorio");
+  if (modo() === "aleatorio" && ult) revelar(80, JSON.parse(ult)); else revelar(nivel());
   verMarcador();
 };
 $("prueba").onchange = async (e) => {
@@ -232,8 +302,17 @@ $("prueba").onchange = async (e) => {
   if (!f) return;
   const est = $("estado-res");
   est.className = "estado"; est.textContent = "Mirando el Salón de la Fama…";
-  const r = buscarEnSalon(new Uint8Array(await f.arrayBuffer()), [...INDICE].reverse());
+  const sav = new Uint8Array(await f.arrayBuffer());
+  const r = buscarEnSalon(sav, [...INDICE].reverse());
   e.target.value = "";
+  if (!r && buscarAleatorio(sav, await cargarPokes())) {
+    const clave = `reto-cintia-gano-${hoy}-aleatorio`;
+    if (localStorage.getItem(clave) !== "1") { registrar("victoria", "aleatorio"); localStorage.setItem(clave, "1"); }
+    est.className = "estado ok";
+    est.textContent = "¡VICTORIA COMPROBADA EN MODO ALEATORIO! Le has ganado a Cintia a tope con un equipo al azar. Cuéntamelo en los comentarios.";
+    verMarcador();
+    return;
+  }
   if (!r) {
     est.className = "estado mal";
     est.textContent = "En esta partida no hay ningún equipo del reto en el Salón de la Fama. ¿Dejaste que el juego guardara después de ganar?";

@@ -36,6 +36,10 @@
         <span><b>Modo Renclot</b> · Cintia a tope (Nv 80-84, IA mejorada, con objetos). Tu equipo, Nv 80. Necesitas parchear tu ROM una vez (paso 3).</span>
       </label>
       <label class="opcion">
+        <input type="radio" name="modo" value="aleatorio">
+        <span><b>Aleatorio</b> · como el modo Renclot (Cintia a tope, Nv 80), pero con un equipo al azar distinto en cada intento. Necesitas el parche del paso 3.</span>
+      </label>
+      <label class="opcion">
         <input type="radio" name="modo" value="normal">
         <span><b>Normal</b> · Cintia como en el juego (Nv 58-62). Tu equipo, Nv 60. Sin parche.</span>
       </label>
@@ -53,7 +57,7 @@
   </section>
 
   <section class="paso" id="paso-parche">
-    <h2><span class="num">3</span> Solo modo Renclot: parchea tu ROM</h2>
+    <h2><span class="num">3</span> Modos Renclot y Aleatorio: parchea tu ROM</h2>
     <p>Una sola vez. Elige tu copia de <b>Pokémon Platino en español</b> (.nds). Se parchea aquí, en tu navegador: la ROM no se sube a ningún sitio.</p>
     <label class="fichero"><input type="file" id="rom" accept=".nds"> <span>Elegir mi ROM de Platino…</span></label>
     <p id="estado-rom" class="estado"></p>
