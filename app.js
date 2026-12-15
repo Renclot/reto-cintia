@@ -1,4 +1,4 @@
-// Reto Cintia · Renclot. La web juega exactamente lo que tiene Renclot en su ROM: web_sync.py publica cada día
+// Reto Cintia · Renclot. El equipo del día sale al azar cada noche a las 00:00 de España (.github/equipo_diario.py), el mismo para todos, Renclot incluido:
 // su partida (hoy_tope.sav, y hoy_normal.sav con el mismo equipo a Nv 60), hoy.json y el parche de Cintia.
 // Todo pasa en el navegador: ni la ROM ni las partidas salen del ordenador (solo el resultado, si hay formulario).
 // Salón de la Fama (bloque extra en 0x20000, copia en 0x60000; estructura de pret/pokeplatinum): 30 entradas
@@ -228,7 +228,7 @@ function verRanking() {
     `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.gan.size ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(nombres.get(r.quien))}</td>${columnas.map((c) => `<td class="c-${c}">${celda[c](r)}</td>`).join("")}</tr>`
   ).join("") || `<tr><td colspan="${columnas.length + 2}" class="nadie">${deHoy ? "Hoy no ha jugado nadie en este modo. ¿Serás el primero?" : "Aquí no ha jugado nadie todavía. ¿Serás el primero?"}</td></tr>`;
   $("ranking-nota").textContent = (rapido ? "Sin ROM, jugando aquí mismo. «Tumbados» es a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.")
-    + (deHoy ? " Se pone a cero cada tarde, con el equipo nuevo." : " Cuenta una victoria por día.");
+    + (deHoy ? " Se pone a cero cada noche a las 00:00, con el equipo nuevo." : " Cuenta una victoria por día.");
   $("ranking-cuantos").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara${deHoy ? " hoy" : ""}.${mio >= 0 ? ` Tú vas en el puesto ${mio + 1}.` : ""}` : "";
   $("ranking-tabla").scrollTop = 0;
   $("ranking").hidden = false;
@@ -358,8 +358,8 @@ async function arrancar() {
   }
   $("bajar").disabled = false;
   $("dia-num").textContent = `DÍA ${DIA.dia}`;
-  $("dia-fecha").textContent = "Mismo equipo que en mi vídeo del día " + DIA.dia + ", " +
-    new Date(DIA.fecha + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "UTC" });
+  $("dia-fecha").textContent = "Equipo del " +
+    new Date(DIA.fecha + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "UTC" }) + ", el mismo que me toca a mí";
   verMarcador();
   verDias();
   verVideos();
@@ -367,39 +367,35 @@ async function arrancar() {
   cuentaAtras();
 }
 
-// Cuenta atrás aproximada: el equipo nuevo se sube cada día a las 19:05 (hora de España), después de mi vídeo
-const HORA_SUBIDA = [19, 5];
+// Cuenta atrás: el equipo cambia cada noche a las 00:00 de España (.github/equipo_diario.py); la web tarda 1 o 2 minutos en tenerlo
 function horaMadrid(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour12: false,
     year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
     .formatToParts(d).map((x) => [x.type, x.value]));
   return { fecha: `${p.year}-${p.month}-${p.day}`, seg: (Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second) };
 }
-let cuentaEnMarcha = false;
+let cuentaEnMarcha = false, mirandoDia = false;
 // Para el cartel final del combate rápido: cuándo hay equipo nuevo, dicho en una frase
-function cuandoHayEquipo() {
-  const m = horaMadrid(), hora = `${HORA_SUBIDA[0]}:${String(HORA_SUBIDA[1]).padStart(2, "0")}`;
-  if (DIA.fecha === m.fecha) return `Equipo nuevo mañana a las ${hora}, más o menos.`;
-  return m.seg < HORA_SUBIDA[0] * 3600 + HORA_SUBIDA[1] * 60 ? `Equipo nuevo hoy a las ${hora}, más o menos.` : "El equipo nuevo está al caer.";
-}
+const cuandoHayEquipo = () => (DIA.fecha < horaMadrid().fecha ? "El equipo nuevo está al caer." : "Equipo nuevo esta noche a las 00:00 de España.");
 function cuentaAtras() {
   if (cuentaEnMarcha) return;
   cuentaEnMarcha = true;
   const el = $("cuenta");
   const pintar = () => {
-    const m = horaMadrid(), obj = HORA_SUBIDA[0] * 3600 + HORA_SUBIDA[1] * 60;
-    // si el equipo publicado ya es el de hoy, el siguiente sale mañana a las 19:05; si es el de ayer, hoy a las 19:05
-    const falta = (DIA.fecha === m.fecha ? 86400 : 0) + obj - m.seg;
-    if (DIA.fecha !== m.fecha && m.seg >= obj) {
-      el.textContent = "El equipo de hoy está al caer: sale en cuanto suba el vídeo. Recarga en un rato.";
-    } else {
-      const h = Math.floor(falta / 3600), min = Math.floor((falta % 3600) / 60);
-      el.textContent = `Siguiente equipo en ${h ? h + " h " : ""}${min} min, más o menos (sale con el vídeo de cada día).`;
-    }
+    const m = horaMadrid(), min = Math.ceil((86400 - m.seg) / 60), h = Math.floor(min / 60);
+    if (DIA.fecha < m.fecha) { el.textContent = "El equipo de hoy está al caer. Aparece aquí solo."; mirarSiHayDia(); }
+    else el.textContent = `Siguiente equipo en ${h ? h + " h " : ""}${min % 60} min (cada noche a las 00:00 de España).`;
     el.hidden = false;
   };
   pintar();
   setInterval(pintar, 30000);
+}
+// Pasadas las 00:00 la página se pone al día sola (nunca en mitad de un combate)
+async function mirarSiHayDia() {
+  if (mirandoDia || document.hidden || document.documentElement.classList.contains("jugando")) return;
+  mirandoDia = true;
+  try { if ((await (await fresco("hoy.json")).json()).fecha !== hoy && !document.documentElement.classList.contains("jugando")) await diaAlDia(true); } catch (e) { /* a la siguiente */ }
+  mirandoDia = false;
 }
 
 // Últimos vídeos del canal de YouTube (videos.json lo escribe web_sync.py cada día)

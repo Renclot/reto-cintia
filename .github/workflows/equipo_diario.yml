@@ -1,0 +1,44 @@
+# Equipo nuevo del Reto Cintia cada día a las 00:00 de España.
+# GitHub arranca las tareas con retraso (a veces mucho), así que se lanza antes varias veces y la propia tarea espera
+# a las 00:00. Las que sobran ven que el equipo de hoy ya está y no hacen nada.
+name: Equipo del día
+on:
+  schedule:            # horas UTC: las 00:00 de España son las 23:00 en invierno y las 22:00 en verano
+    - cron: "7 21 * * *"
+    - cron: "37 21 * * *"
+    - cron: "7 22 * * *"
+    - cron: "37 22 * * *"
+    - cron: "7 23 * * *"
+    - cron: "37 23 * * *"
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+  push:                # solo para comprobar que todo funciona al cambiar esto
+    branches: [main]
+    paths: [".github/**"]
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: equipo-${{ github.event_name }}
+jobs:
+  equipo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Equipo nuevo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRUEBA: ${{ github.event_name == 'push' }}
+        run: |
+          git config user.name "Renclot"
+          git config user.email "$(git log -1 --format=%ae)"
+          if [ "$PRUEBA" = "true" ]; then
+            date -u > .github/ultima_prueba.txt
+            git add .github/ultima_prueba.txt && git commit -q -m "Prueba de la tarea del equipo" && git push -q origin HEAD:main
+            echo NUEVO > salida.txt
+          else
+            python3 -u .github/equipo_diario.py --esperar | tee salida.txt
+          fi
+          # un cambio subido desde aquí puede no actualizar la web solo: se le pide
+          if grep -q NUEVO salida.txt; then gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"; fi

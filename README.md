@@ -1,6 +1,6 @@
 # Reto Cintia · Renclot
 
-Cada día, un equipo sorpresa contra Cintia en Pokémon Platino, el mismo para todos. ¿La ganas?
+Cada noche a las 00:00 (hora de España), un equipo sorpresa contra Cintia en Pokémon Platino, el mismo para todos. ¿La ganas?
 
 - Elige el modo: **Renclot** (Cintia a tope, tu equipo Nv 80) o **Normal** (Cintia del juego, tu equipo Nv 60).
 - Descarga `Cintia.sav` y ponlo junto a tu ROM con el mismo nombre. El equipo lo verás en el combate.
