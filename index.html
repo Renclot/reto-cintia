@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <link rel="icon" href="img/renclot.jpg">
-<link rel="stylesheet" href="estilo.css?v=1215e">
-<link rel="stylesheet" href="rapido.css?v=1215e">
+<link rel="stylesheet" href="estilo.css?v=1215f">
+<link rel="stylesheet" href="rapido.css?v=1215f">
 </head>
 <body>
 
@@ -109,7 +109,7 @@
       <label for="r-nombre">Tu nombre en el ranking</label>
       <input id="r-nombre" class="campo" maxlength="16" placeholder="Mejor un mote" autocomplete="off">
     </div>
-    <p class="nota">Es un simulador con las reglas del Platino: mismos Pokémon, niveles y ataques. Lleva su propio ranking, aparte del que se juega con el juego de verdad.</p>
+    <p class="nota">Es un simulador con las reglas del Platino: mismos Pokémon, niveles y ataques. En el ranking va aparte de los que juegan con el juego de verdad.</p>
   </section>
 
   <dialog id="r-pide" class="r-pide">
@@ -184,20 +184,24 @@
   <span id="ranking-ir"></span>
   <section class="bloque" id="ranking" hidden>
     <h2>Ranking</h2>
-    <p class="nota">Victorias comprobadas en el Salón de la Fama, una por día y modo. Si hay empate, va antes quien tenga más en Modo Renclot, que eso tiene mérito, y luego quien haya necesitado menos intentos.</p>
-    <div class="tabla"><table>
-      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Intentos</th><th>Mejor racha</th></tr></thead>
+    <fieldset class="m-modos dos">
+      <legend>Cómo se ha jugado</legend>
+      <label><input type="radio" name="rk-que" value="rapido" checked><span>Combate rápido</span></label>
+      <label><input type="radio" name="rk-que" value="juego"><span>Con el juego</span></label>
+    </fieldset>
+    <fieldset class="rk-modos">
+      <legend>Modo</legend>
+      <label><input type="radio" name="rk-modo" value="todos" checked><span>Todos</span></label>
+      <label><input type="radio" name="rk-modo" value="tope"><span>Renclot</span></label>
+      <label><input type="radio" name="rk-modo" value="aleatorio"><span>Aleatorio</span></label>
+      <label><input type="radio" name="rk-modo" value="normal"><span>Normal</span></label>
+      <label id="rk-lloron"><input type="radio" name="rk-modo" value="lloron"><span>Llorón</span></label>
+    </fieldset>
+    <p id="ranking-nota" class="nota"></p>
+    <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
+    <div class="tabla alta" id="ranking-tabla" tabindex="0" role="region" aria-label="Ranking"><table>
+      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Intentos</th><th>Derrotas</th><th class="racha">Mejor racha</th></tr></thead>
       <tbody id="ranking-filas"></tbody>
-    </table></div>
-  </section>
-
-  <section class="bloque" id="ranking-rapido" hidden>
-    <h2>Ranking del combate rápido</h2>
-    <p class="nota">Aquí salís todos, también los que solo habéis perdido. Cuenta una victoria por día y modo. Las del Llorón van en su columna, que no es lo mismo.</p>
-    <p id="ranking-rapido-cuantos" class="r-cuantos"></p>
-    <div class="tabla alta" tabindex="0" role="region" aria-label="Ranking del combate rápido"><table>
-      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Intentos</th><th>Derrotas</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Llorón</th><th>Mejor racha</th></tr></thead>
-      <tbody id="ranking-rapido-filas"></tbody>
     </table></div>
   </section>
 
@@ -327,11 +331,11 @@
     <div><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1215e"></script>
-<script src="movil.js?v=1215e"></script>
-<script src="rapido_nombres.js?v=1215e"></script>
-<script src="rapido.js?v=1215e"></script>
-<script src="rapido_textos.js?v=1215e"></script>
-<script src="rapido_ui.js?v=1215e"></script>
+<script src="app.js?v=1215f"></script>
+<script src="movil.js?v=1215f"></script>
+<script src="rapido_nombres.js?v=1215f"></script>
+<script src="rapido.js?v=1215f"></script>
+<script src="rapido_textos.js?v=1215f"></script>
+<script src="rapido_ui.js?v=1215f"></script>
 </body>
 </html>

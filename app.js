@@ -153,8 +153,7 @@ async function verMarcador() {
     const cF = col("fecha"), cM = col("modo"), cE = col("evento"), cJ = col("jugador");
     if ([cF, cM, cE, cJ].includes(-1)) return;
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
-    const esRapido = (f) => (f[cE] || "").startsWith("rapido-"), filas = todas.filter((f) => !esRapido(f));
-    verRankingRapido(todas.filter(esRapido).map((f) => f.map((x, k) => (k === cE ? x.slice(7) : x))), cF, cM, cE, cJ);
+    const esRapido = (f) => (f[cE] || "").startsWith("rapido-");
     const jug = new Set(), gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "");
     let intentos = 0, derrotas = 0;
     for (const f of todas) {
@@ -168,7 +167,8 @@ async function verMarcador() {
     const cuenta = (n, uno, varios) => `<span><b>${n}</b> ${n === 1 ? uno : varios}</span>`;
     $("marcador").innerHTML = cuenta(jug.size, "jugando hoy", "jugando hoy") + cuenta(intentos, "intento", "intentos") + cuenta(derrotas, "derrota", "derrotas") + cuenta(gan.size, "victoria", "victorias");
     $("marcador").hidden = false;
-    verRanking(filas, cF, cM, cE, cJ);
+    RANKING = todas.map((f) => ({ fecha: f[cF], modo: f[cM], evento: sinRapido(f[cE]), jugador: f[cJ] || "", rapido: esRapido(f) }));
+    verRanking();
     verMisNumeros(todas, cF, cM, cE, cJ);
     RESULTADOS = new Map();
     const nombres = new Map();                         // etiqueta -> su último nombre, aunque ganara antes de ponérselo
@@ -187,60 +187,43 @@ async function verMarcador() {
   } catch (e) { /* sin marcador */ }
 }
 
-// Ranking de siempre: victorias comprobadas (una por jugador, día y modo), luego las del modo Renclot, luego menos intentos.
-// Solo jugadores con nombre («Nombre#ab12»); se agrupa por la etiqueta y se enseña su último nombre.
+// Un solo ranking con selector (Pau, 15/12): cómo se jugó (combate rápido o con el juego) y modo («todos» o uno).
+// Salen todos los que han jugado con nombre («Nombre#ab12»), también quien solo ha perdido; se agrupa por la etiqueta y se enseña su último nombre.
+// Una victoria por día y modo. En «todos», las del Llorón no suman. Sin victorias, va antes quien más lo ha intentado.
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function verRanking(filas, cF, cM, cE, cJ, donde = "ranking") {
-  const tabla = new Map();
-  for (const f of filas) {
-    const j = f[cJ] || "", i = j.lastIndexOf("#"), nombre = i > 0 ? j.slice(0, i) : "", etiqueta = etiquetaDe(j);
-    if (!etiqueta) continue;
-    if (!tabla.has(etiqueta)) tabla.set(etiqueta, { nombre, gan: new Set(), tope: 0, aleatorio: 0, normal: 0, intentos: 0 });
-    const r = tabla.get(etiqueta);
-    if (nombre) r.nombre = nombre;
-    if (f[cE] === "intento") r.intentos++;
-    else if (f[cE] === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {
-      const k = f[cF] + "|" + f[cM];
-      if (!r.gan.has(k)) { r.gan.add(k); r[f[cM]]++; }
-    }
-  }
-  for (const r of tabla.values()) r.racha = mejorRacha([...r.gan].map((k) => k.split("|")[0]));
-  const lista = [...tabla.values()].filter((r) => r.nombre && (r.gan.size || r.intentos))
-    .sort((a, b) => b.gan.size - a.gan.size || b.tope - a.tope || a.intentos - b.intentos).slice(0, 20);
-  if (!lista.length) return;
-  const medalla = ["masterball", "ultraball", "superball"];
-  $(donde + "-filas").innerHTML = lista.map((r, n) => `<tr><td>${n < 3 ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.gan.size}</b></td>
-    <td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.intentos}</td><td>${r.racha ? r.racha + (r.racha === 1 ? " día" : " días") : "—"}</td></tr>`).join("");
-  $(donde).hidden = false;
-}
-
-// Ranking del combate rápido (Pau, 15/12): salen todos los que han jugado con nombre, también quien solo ha perdido.
-// «Victorias» no cuenta las del modo Llorón, que van en su columna. Sin victorias, va antes quien más lo ha intentado.
-function verRankingRapido(filas, cF, cM, cE, cJ) {
-  const tabla = new Map(), yo = idJugador().slice(0, 4);
-  for (const f of filas) {
-    const j = f[cJ] || "", i = j.lastIndexOf("#"), quien = etiquetaDe(j);
+let RANKING = [];
+const NOTA_RANKING = { rapido: "Sin ROM, jugando aquí mismo. Salís todos, también los que solo habéis perdido. Cuenta una victoria por día y modo.",
+  juego: "Con el Platino de verdad. Cada victoria está comprobada en el Salón de la Fama, una por día y modo." };
+function verRanking() {
+  const que = document.querySelector("input[name=rk-que]:checked").value, rapido = que === "rapido", lloron = $("rk-lloron");
+  lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
+  if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=todos]").checked = true;
+  const m = document.querySelector("input[name=rk-modo]:checked").value, tabla = new Map(), nombres = new Map(), yo = idJugador().slice(0, 4);
+  for (const f of RANKING) {
+    const i = f.jugador.lastIndexOf("#"), quien = etiquetaDe(f.jugador);
     if (!quien) continue;
-    if (!tabla.has(quien)) tabla.set(quien, { quien, nombre: "", gan: new Set(), tope: 0, aleatorio: 0, normal: 0, lloron: 0, intentos: 0, derrotas: 0 });
+    if (i > 0) nombres.set(quien, f.jugador.slice(0, i));
+    if (f.rapido !== rapido || (m !== "todos" && f.modo !== m)) continue;
+    if (!tabla.has(quien)) tabla.set(quien, { quien, gan: new Set(), tope: new Set(), intentos: 0, derrotas: 0 });
     const r = tabla.get(quien);
-    if (i > 0) r.nombre = j.slice(0, i);
-    if (f[cE] === "intento") r.intentos++;
-    else if (f[cE] === "derrota") r.derrotas++;
-    else if (f[cE] === "victoria" && ["tope", "aleatorio", "normal", "lloron"].includes(f[cM])) {
-      const k = f[cF] + "|" + f[cM];
-      if (!r.gan.has(k)) { r.gan.add(k); r[f[cM]]++; }
-    }
+    if (f.evento === "intento") r.intentos++;
+    else if (f.evento === "derrota") r.derrotas++;
+    else if (f.evento === "victoria" && (f.modo !== "lloron" || m === "lloron")) { r.gan.add(f.fecha + "|" + f.modo); if (f.modo === "tope") r.tope.add(f.fecha); }
   }
-  for (const r of tabla.values()) { r.victorias = r.tope + r.aleatorio + r.normal; r.racha = mejorRacha([...r.gan].filter((k) => !k.endsWith("|lloron")).map((k) => k.split("|")[0])); }
-  const todos = [...tabla.values()].filter((r) => r.nombre && (r.gan.size || r.intentos))
-    .sort((a, b) => b.victorias - a.victorias || b.tope - a.tope || b.lloron - a.lloron || (a.gan.size ? a.intentos - b.intentos : b.intentos - a.intentos));
-  if (!todos.length) return;
+  const todos = [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.gan.size || r.intentos))
+    .sort((a, b) => b.gan.size - a.gan.size || b.tope.size - a.tope.size || (a.gan.size ? a.intentos - b.intentos : b.intentos - a.intentos));
   const medalla = ["masterball", "ultraball", "superball"], mio = todos.findIndex((r) => r.quien === yo);
-  $("ranking-rapido-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) => `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.victorias ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.victorias}</b></td>
-    <td>${r.intentos}</td><td>${r.derrotas}</td><td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.lloron}</td><td>${r.racha ? r.racha + (r.racha === 1 ? " día" : " días") : "—"}</td></tr>`).join("");
-  $("ranking-rapido-cuantos").textContent = `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara.${mio >= 0 ? ` Tú vas el ${mio + 1}.` : ""}`;
-  $("ranking-rapido").hidden = false;
+  $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) => {
+    const racha = mejorRacha([...r.gan].map((k) => k.split("|")[0]));
+    return `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.gan.size ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(nombres.get(r.quien))}</td><td><b>${r.gan.size}</b></td>
+      <td>${r.intentos}</td><td>${r.derrotas}</td><td class="racha">${racha ? racha + (racha === 1 ? " día" : " días") : "—"}</td></tr>`;
+  }).join("") || '<tr><td colspan="6" class="nadie">Aquí no ha jugado nadie todavía. ¿Serás el primero?</td></tr>';
+  $("ranking-nota").textContent = NOTA_RANKING[que] + (rapido && m === "todos" ? " Las del Llorón solo valen en su pestaña, que no es lo mismo." : "");
+  $("ranking-cuantos").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara.${mio >= 0 ? ` Tú vas en el puesto ${mio + 1}.` : ""}` : "";
+  $("ranking-tabla").scrollTop = 0;
+  $("ranking").hidden = false;
 }
+document.querySelectorAll("input[name=rk-que], input[name=rk-modo]").forEach((x) => (x.onchange = verRanking));
 
 // ---------- modo Aleatorio: equipo nuevo en cada intento (Cintia a tope, Nv 80) ----------
 // datos.js (web_datos.py) = los 493 Pokémon ya cifrados a Nv 80, 2 variantes cada uno. Se pegan 6 en la partida del día.

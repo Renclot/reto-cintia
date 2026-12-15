@@ -99,11 +99,11 @@ h3 { font-size: 20px; margin: 0 0 12px; display: flex; align-items: center; gap:
 .tabla { overflow-x: auto; }
 .tabla.alta { max-height: 420px; overflow: auto; } .tabla.alta thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; } .tabla tr.mi-fila td { background: rgba(255, 203, 5, .14); }
 .r-cuantos { margin: 10px 0; font-weight: 600; }
-:is(#ranking, #ranking-rapido) table { width: 100%; border-collapse: collapse; font-size: 16px; }
-:is(#ranking, #ranking-rapido) th, :is(#ranking, #ranking-rapido) td { padding: 9px 10px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--lila) 40%, transparent); }
-:is(#ranking, #ranking-rapido) th { color: var(--suave); font-weight: 500; font-size: 14px; }
-:is(#ranking, #ranking-rapido) td:nth-child(2) { text-align: left; font-weight: 700; }
-:is(#ranking, #ranking-rapido) tbody tr:nth-child(-n+3) td:first-child { color: var(--oro); font-weight: 900; font-size: 19px; }
+#ranking table { width: 100%; border-collapse: collapse; font-size: 16px; }
+#ranking th, #ranking td { padding: 9px 10px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--lila) 40%, transparent); }
+#ranking th { color: var(--suave); font-weight: 500; font-size: 14px; }
+#ranking td:nth-child(2) { text-align: left; font-weight: 700; }
+#ranking tbody tr:nth-child(-n+3) td:first-child { color: var(--oro); font-weight: 900; font-size: 19px; }
 
 /* Mis redes con mi cara */
 .sigueme { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: center;
@@ -330,8 +330,15 @@ html.jugando { overflow: hidden; }
 #m-d-botones { display: grid; gap: 14px; }
 @media (max-width: 560px) { .m-botones > * { width: 100%; } .m-botones .fichero span { display: block; text-align: center; } }
 
-/* ranking del combate rápido en el móvil: que quepan victorias, intentos y derrotas sin deslizar */
+/* ranking: selector de modo en pastillas, y en el móvil que quepa todo sin deslizar */
+.m-modos.dos { grid-template-columns: 1fr 1fr; margin-bottom: 12px; }
+.rk-modos { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; } .rk-modos legend { padding: 0; margin-bottom: 6px; font-weight: 600; } .rk-modos label[hidden] { display: none; }
+.rk-modos input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rk-modos span { display: block; padding: 10px 14px; border: 2px solid #44444d; border-radius: 999px; font-family: var(--titulos); font-weight: 700; font-size: 15px; cursor: pointer; }
+.rk-modos input:checked + span { background: var(--oro); border-color: var(--oro); color: #141416; } .rk-modos input:focus-visible + span { outline: 3px solid var(--oro); outline-offset: 3px; }
+#ranking td.nadie { padding: 24px 10px; color: var(--suave); text-align: center; font-size: 16px; font-weight: 500; }
 @media (max-width: 560px) {
-  #ranking-rapido .tabla th, #ranking-rapido .tabla td { padding: 9px 4px; font-size: 15px; } #ranking-rapido .tabla th { font-size: 12px; }
-  #ranking-rapido .tabla td:nth-child(2) { max-width: 98px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ranking-rapido .puesto { width: 22px; height: 22px; }
+  #ranking .tabla th, #ranking .tabla td { padding: 9px 2px; font-size: 15px; } #ranking .tabla th { font-size: 11.5px; } .m-modos.dos span { font-size: 15px; white-space: nowrap; padding-inline: 2px; } #ranking .puesto { width: 22px; height: 22px; }
+  #ranking .tabla td:nth-child(2) { max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ranking .racha { display: none; }
+  .rk-modos span { padding: 10px 12px; }
 }
