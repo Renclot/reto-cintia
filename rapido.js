@@ -5,7 +5,7 @@
 "use strict";
 
 // false = solo se ve con ?rapido en la dirección y no apunta nada en el ranking. true = abierto a todos.
-const RAPIDO_ABIERTO = false;
+const RAPIDO_ABIERTO = true;
 const MOTOR = "https://esm.sh/@pkmn/sim@0.11.3?bundle";
 let SIM = null;
 let motorEnCamino = null;                            // se puede pedir por adelantado; si falla, la próxima vez se vuelve a intentar
