@@ -1,90 +1,94 @@
 {
- "fecha": "2026-12-14",
- "dia": 4,
+ "fecha": "2026-12-15",
+ "dia": 5,
+ "cambia": 19,
  "equipo": [
   {
-   "n": "Gyarados",
-   "especie": 130,
-   "pid": 4066102900,
+   "n": "Shuckle",
+   "especie": 213,
+   "pid": 3892291944,
    "t": [
-    "Agua",
-    "Volador"
+    "Bicho",
+    "Roca"
    ],
    "ataques": [
-    "Acua Cola",
+    "Roca Afilada",
+    "Picadura",
     "Terremoto",
-    "Saña",
-    "Danza Dragón"
+    "Bomba Lodo"
    ]
   },
   {
-   "n": "Seviper",
-   "especie": 336,
-   "pid": 2548506740,
+   "n": "Omastar",
+   "especie": 139,
+   "pid": 1218377889,
    "t": [
-    "Veneno"
+    "Roca",
+    "Agua"
    ],
    "ataques": [
-    "Bomba Lodo",
-    "Terremoto",
-    "Lanzallamas",
-    "Tijera X"
+    "Hidrobomba",
+    "Poder Pasado",
+    "Rayo Hielo",
+    "Disparo Lodo"
    ]
   },
   {
-   "n": "Ursaring",
-   "especie": 217,
-   "pid": 724386911,
+   "n": "Rhydon",
+   "especie": 112,
+   "pid": 2857670223,
    "t": [
-    "Normal"
+    "Tierra",
+    "Roca"
    ],
    "ataques": [
-    "Saña",
     "Terremoto",
-    "Machada",
+    "Roca Afilada",
+    "Megacuerno",
     "Danza Espada"
    ]
   },
   {
-   "n": "Mismagius",
-   "especie": 429,
-   "pid": 3584180788,
+   "n": "Victreebel",
+   "especie": 71,
+   "pid": 2643526282,
    "t": [
-    "Fantasma"
+    "Planta",
+    "Veneno"
    ],
    "ataques": [
-    "Bola Sombra",
-    "Rayo",
-    "Psíquico",
-    "Paz Mental"
+    "Bomba Lodo",
+    "Lluevehojas",
+    "Imagen",
+    "Danza Espada"
    ]
   },
   {
-   "n": "Hypno",
-   "especie": 97,
-   "pid": 2722191632,
+   "n": "Gardevoir",
+   "especie": 282,
+   "pid": 1263385738,
    "t": [
     "Psíquico"
    ],
    "ataques": [
     "Psíquico",
+    "Rayo",
     "Onda Certera",
-    "Bola Sombra",
-    "Imagen"
+    "Paz Mental"
    ]
   },
   {
-   "n": "Lopunny",
-   "especie": 428,
-   "pid": 3134329084,
+   "n": "Vigoroth",
+   "especie": 288,
+   "pid": 2473678577,
    "t": [
     "Normal"
    ],
    "ataques": [
     "Imagen",
-    "Patada Salto",
-    "Cola Férrea",
-    "Rayo"
+    "Terremoto",
+    "Demolición",
+    "Corpulencia"
    ]
   }
  ]
