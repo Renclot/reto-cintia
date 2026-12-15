@@ -557,8 +557,8 @@ async function empezarRapido(reto = null) {
 }
 // La página puede llevar horas abierta: antes de empezar se mira si ya hay equipo nuevo
 async function diaAlDia(obligado) {
-  const visto = Date.now() - diaVisto;                 // pasadas las 00:00 de España se mira más a menudo: sale equipo nuevo
-  if (!obligado && hoy && visto < (hoy < horaMadrid().fecha ? 20000 : 600000)) return;
+  const visto = Date.now() - diaVisto;                 // pasada la hora del equipo nuevo se mira más a menudo
+  if (!obligado && hoy && visto < (tocaNuevo() ? 20000 : 600000)) return;
   const antes = hoy;
   await arrancar();
   if (!hoy) throw new Error("no se sabe qué día es");

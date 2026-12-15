@@ -1,6 +1,6 @@
 """Reto Cintia: equipo nuevo cada día a las 00:00 de España, sin que nadie lo sepa antes (ni Renclot).
 
-APAGADO mientras dure la serie de vídeos: entonces el equipo es el del vídeo de las 19:00 y lo sube el PC de Renclot.
+APAGADO mientras dure la serie de vídeos: entonces el equipo es el de su vídeo de las 19:00 y lo sube el PC de Renclot.
 Se enciende con «desde» en .github/automatico.json (lo pone web_diario.py --fin-serie): primer día con equipo automático.
 
 Lo ejecuta GitHub (.github/workflows/equipo_diario.yml) y, de reserva, el PC de Renclot (web_diario.py).
