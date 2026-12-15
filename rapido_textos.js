@@ -27,13 +27,16 @@ const HAB_ES = {
   116: "Recibe menos daño de los ataques supereficaces.", 117: "Al salir, empieza a granizar.", 118: "En combate no hace nada.", 119: "Al salir, descubre el objeto del rival.", 120: "Potencia sus ataques con retroceso.",
   121: "Cambia de tipo según la tabla que lleve.", 122: "Con sol, más Ataque y Def. Especial.", 123: "Si el rival está dormido, le quita PS cada turno." };
 
+// Qué hace cada ataque, para quien no ha jugado nunca (Pau, 15/12). Con palabras propias: no se copian los textos de la ROM.
+// Los que no están aquí los escribe efectoAtaque() con los datos del motor.
 const ATAQUE_ES = {
-  facade: "El doble de fuerte si estás envenenado o paralizado. Quemado pega como siempre.", uturn: "Pegas y te cambias por otro.", suckerpunch: "Pega antes, pero solo si el rival va a atacar.", pursuit: "El doble de fuerte si el rival se está cambiando.",
+  struggle: "Solo sale si no te quedan PP. Pierdes una cuarta parte de tus PS.",
+  facade: "El doble de fuerte si estás envenenado o paralizado.", uturn: "Pegas y te cambias por otro.", suckerpunch: "Pega antes, pero solo si el rival va a atacar.", pursuit: "El doble de fuerte si el rival se está cambiando.",
   payback: "El doble de fuerte si atacas después que el rival.", triattack: "20 % de quemar, congelar o paralizar.", uproar: "Dura varios turnos y nadie puede dormirse.", flail: "Más fuerte cuantos menos PS te quedan.",
-  transform: "Te conviertes en el rival, con sus ataques.", eruption: "Más flojo cuantos menos PS te quedan.", waterspout: "Más flojo cuantos menos PS te quedan.", hiddenpower: "El tipo y la potencia dependen de cada Pokémon.",
+  transform: "Te conviertes en el rival y usas sus ataques.", eruption: "Más flojo cuantos menos PS te quedan.", waterspout: "Más flojo cuantos menos PS te quedan.", hiddenpower: "El tipo y la potencia dependen de cada Pokémon.",
   counter: "Devuelve el doble del último golpe físico. Va el último.", mirrorcoat: "Devuelve el doble del último golpe especial. Va el último.", destinybond: "Si te debilita antes de que vuelvas a moverte, cae contigo.",
   safeguard: "Tu equipo no sufre problemas de estado en 5 turnos.", revenge: "Va el último. El doble de fuerte si te han pegado antes.", avalanche: "Va el último. El doble de fuerte si te han pegado antes.",
-  brickbreak: "Rompe Reflejo y Pantalla de Luz.", bugbite: "Se come la baya del rival.", brine: "El doble de fuerte si al rival le queda la mitad de PS o menos.", highjumpkick: "Si fallas, te haces daño tú.", jumpkick: "Si fallas, te haces daño tú.",
+  brickbreak: "Rompe Reflejo y Pantalla de Luz.", bugbite: "Se come la baya del rival.", brine: "El doble de fuerte si al rival le queda media vida o menos.", highjumpkick: "Si fallas, te haces daño tú.", jumpkick: "Si fallas, te haces daño tú.",
   bide: "Aguantas dos turnos y devuelves el doble del daño.", weatherball: "Con clima, cambia de tipo y dobla la potencia.", protect: "Este turno no te hacen nada. Si lo repites, puede fallar.", sketch: "Copia el último ataque del rival.",
   splash: "No hace nada. Nada de nada.", thunder: "30 % de paralizar. Con lluvia no falla.", toxic: "Envenena gravemente: cada turno quita más.", thrash: "Dura 2 o 3 turnos y acabas confuso.", outrage: "Dura 2 o 3 turnos y acabas confuso.", petaldance: "Dura 2 o 3 turnos y acabas confuso." };
 
@@ -44,7 +47,7 @@ function cambiosTexto(o, sube, baja, cola = "") {    // {spa:-2} → «baja much
 }
 function efectoAtaque(mv) {
   if (ATAQUE_ES[mv.id]) return ATAQUE_ES[mv.id];
-  const t = [], VERBO = { psn: "envenenar", tox: "envenenar gravemente", brn: "quemar", par: "paralizar", frz: "congelar", slp: "dormir", flinch: "hacer retroceder", confusion: "confundir" };
+  const t = [], VERBO = { psn: "envenenar", tox: "envenenar gravemente", brn: "quemar", par: "paralizar", frz: "congelar", slp: "dormir", flinch: "dejar al rival sin atacar", confusion: "confundir" };
   for (const s of mv.secondaries || []) {
     const seguro = s.chance === 100, que = VERBO[s.status || s.volatileStatus] || (s.boosts && cambiosTexto(s.boosts, seguro ? "sube" : "subir", seguro ? "baja" : "bajar", " del rival")) || (s.self && s.self.boosts && cambiosTexto(s.self.boosts, "subirte", "bajarte"));
     if (que) t.push(seguro ? mayus(que) : `${s.chance} % de ${que}`);
@@ -54,10 +57,19 @@ function efectoAtaque(mv) {
   if (mv.self && mv.self.volatileStatus === "mustrecharge") t.push("Descansas el turno siguiente");
   if (mv.drain) t.push("Recuperas la mitad del daño que haces");
   if (mv.recoil) t.push(`Pierdes ${{ 2: "la mitad", 3: "un tercio", 4: "una cuarta parte" }[mv.recoil[1]] || "parte"} del daño que haces`);
-  if (mv.critRatio > 1) t.push("Da más golpes críticos");
+  if (mv.critRatio > 1) t.push("Más golpes críticos (daño doble)");
   if (mv.priority > 0) t.push("Pega antes que el rival");
   if (mv.accuracy === true && mv.category !== "Status") t.push("No falla nunca");
-  return t.length ? t.join(". ") + "." : "";
+  return t.length ? t.join(". ") + "." : mv.category === "Status" ? "" : "Solo hace daño.";
+}
+// Explicación de las palabras del juego: en la ficha salen las que hacen falta según los ataques que se ven
+const PALABRAS = [["Potencia", "cuanto más alta, más daño."], ["Precisión", "las veces que acierta de cada 100. Con una raya, no falla."], ["PP", "las veces que puedes usar el ataque."],
+  ["Físico", "pega con el Ataque contra la Defensa.", /Physical/], ["Especial", "pega con el At. Especial contra la Def. Especial.", /Special/], ["Estado", "no hace daño, hace otra cosa.", /Status/],
+  ["Quemado", "pierde PS cada turno y sus golpes físicos hacen la mitad.", /quem/i], ["Envenenado", "pierde PS cada turno.", /envenen/i], ["Paralizado", "es mucho más lento y 1 de cada 4 turnos no ataca.", /paraliz/i],
+  ["Congelado", "no ataca hasta que se descongela.", /congel/i], ["Dormido", "no ataca durante unos turnos.", /dormir/i], ["Confuso", "la mitad de las veces se pega a sí mismo.", /confu/i]];
+function palabras(movs) {
+  const todo = movs.map((m) => m.category + " " + efectoAtaque(m)).join(" ");
+  return `<details class="r-palabras"><summary>¿Qué significa cada cosa?</summary><dl>${PALABRAS.filter(([, , si]) => !si || si.test(todo)).map(([n, t]) => `<dt>${n}</dt><dd>${t}</dd>`).join("")}</dl></details>`;
 }
 
 // ---------- frases del final (Pau, 15/12: variadas y rotando) ----------

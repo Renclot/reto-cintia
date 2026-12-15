@@ -297,8 +297,9 @@ function pintarBotones() {
       <span class="tipos">${p.getTypes().map((t) => `<span class="t-${t.toLowerCase()}">${TIPO_ES[t]}</span>`).join("")}</span>${barra(p)}</span></button>`).join("") : ops.map((m, i) => {
     const mv = b.dex.moves.get(m.id), sl = act.moveSlots.find((q) => q.id === m.id), descansa = m.id === "recharge";
     return `<button data-mov="${i + 1}" class="t-${mv.type.toLowerCase()}" ${m.disabled ? "disabled" : ""}><b>${descansa ? "Descansar" : nombreAtaque(mv)}</b>
-      <small><span>${descansa ? "" : TIPO_ES[mv.type] + (mv.category === "Status" ? ", estado" : "")}</span>${sl ? `<span aria-label="${sl.pp} PP">${sl.pp}/${sl.maxpp}</span>` : ""}</small></button>`;
-  }).join("");
+      <small><span>${descansa ? "" : TIPO_ES[mv.type]}</span>${sl ? `<span aria-label="${sl.pp} PP">${sl.pp}/${sl.maxpp}</span>` : ""}</small>
+      ${descansa ? "" : `<span class="r-que">${mv.basePower > 1 ? `<i>Potencia ${mv.basePower}${mv.accuracy === true || mv.accuracy === 100 ? "" : `, acierta ${mv.accuracy} %`}</i> ` : mv.accuracy !== true && mv.accuracy < 100 ? `<i>Acierta ${mv.accuracy} %</i> ` : ""}${efectoAtaque(mv)}</span>`}</button>`;
+  }).join("") + (ops.length ? '<button class="r-explica" data-explica="1">¿Qué hace cada ataque?</button>' : "");      // solo se ve en pantallas bajitas, donde la explicación no cabe en los botones
   $("r-equipo").innerHTML = equipo.map(({ p, n }) => `<button data-poke="${esc(p.name)}" data-n="${n}" class="${p.fainted ? "caido" : p.isActive ? "activo" : ""}"
     aria-label="${esc(p.name)}, ${p.fainted ? "debilitado" : `${p.hp} de ${p.maxhp} PS`}"><img src="${sprite(p.baseSpecies.num)}" alt="">${barra(p)}</button>`).join("");
 }
@@ -337,14 +338,14 @@ function verPoke(i) {
       const v = statAhora(b, p, k), base = k === "hp" ? v : p.storedStats[k];
       return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;
     }).join("")}</dl>
-    <ul class="r-movs" aria-label="Ataques">${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(b.dex.moves.get(m.id), `${m.pp}/${m.maxpp}`)).join("")}</ul>${otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
+    <ul class="r-movs" aria-label="Ataques">${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(b.dex.moves.get(m.id), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
   [["Volver", "linea", cerrarHoja], ...(puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
 }
 function verRival() {                                  // de Cintia solo se enseña lo que ya se ha visto en el combate
   const { b } = P.R, p = b.sides[1].active[0], v = P.visto["p2" + p.name] || { movs: new Set() };
   P.hoja = -1;
   abrirHoja(`${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p))}
-    <h3>Ataques que ya ha usado</h3>${v.movs.size ? `<ul class="r-movs">${[...v.movs].map((m) => filaAtaque(b.dex.moves.get(m), "?")).join("")}</ul>` : "<p>De momento, ninguno.</p>"}`, [["Volver", "linea", cerrarHoja]]);
+    <h3>Ataques que ya ha usado</h3>${v.movs.size ? `<ul class="r-movs">${[...v.movs].map((m) => filaAtaque(b.dex.moves.get(m), "?")).join("")}</ul>${palabras([...v.movs].map((m) => b.dex.moves.get(m)))}` : "<p>De momento, ninguno.</p>"}`, [["Volver", "linea", cerrarHoja]]);
 }
 function pedirJugada() {
   const s = P.R.b.sides[0];
@@ -778,6 +779,7 @@ function mandarRecords() {
   $("r-vel").onclick = () => { P.rapida = !P.rapida; ALMACEN.setItem("reto-cintia-rapida", P.rapida ? "1" : "0"); vel(); };
   $("r-ataques").onclick = (e) => {
     const b = e.target.closest("button");
+    if (b && b.dataset.explica) { if (!P.ocupado) verPoke(P.R.b.sides[0].pokemon.findIndex((p) => p.isActive) + 1); return; }
     if (b && b.dataset.saca) { if (!P.ocupado) verPoke(+b.dataset.saca); }      // primero la ficha (estadísticas y ataques) y desde ahí se saca
     else if (b) elegir("move " + b.dataset.mov);
   };
