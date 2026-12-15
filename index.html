@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <link rel="icon" href="img/renclot.jpg">
-<link rel="stylesheet" href="estilo.css?v=1215h">
-<link rel="stylesheet" href="rapido.css?v=1215h">
+<link rel="stylesheet" href="estilo.css?v=1216a">
+<link rel="stylesheet" href="rapido.css?v=1216a">
 </head>
 <body>
 
@@ -42,6 +42,13 @@
   <div class="portada-texto">
     <p class="dia-num" id="dia-num">DÍA —</p>
     <h1>¿Le ganas a Cintia con mi equipo de hoy?</h1>
+    <div id="reto-caja" class="reto-caja" hidden>
+      <p class="reto-quien" id="reto-quien"></p>
+      <p id="reto-texto"></p>
+      <div id="reto-equipo" class="r-medias-eq"></div>
+      <button class="boton oro" id="reto-ir">Aceptar el reto</button>
+      <p id="reto-aviso" class="aviso-carga" role="status"></p>
+    </div>
     <div class="jugar-ya solo-rapido" hidden>
       <div class="jugar-botones">
         <button class="boton oro" id="ir-rapido">Jugar ya</button>
@@ -163,10 +170,15 @@
       <label><input type="radio" name="rk-modo" value="normal"><span>Normal</span></label>
       <label id="rk-lloron"><input type="radio" name="rk-modo" value="lloron"><span>Llorón</span></label>
     </fieldset>
+    <fieldset class="rk-modos">
+      <legend>Cuándo</legend>
+      <label><input type="radio" name="rk-cuando" value="hoy" checked><span>Hoy</span></label>
+      <label><input type="radio" name="rk-cuando" value="siempre"><span>Desde siempre</span></label>
+    </fieldset>
     <p id="ranking-nota" class="nota"></p>
     <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
     <div class="tabla alta" id="ranking-tabla" tabindex="0" role="region" aria-label="Ranking"><table>
-      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Intentos</th><th>Derrotas</th><th class="racha">Mejor racha</th></tr></thead>
+      <thead><tr id="ranking-cab"></tr></thead>
       <tbody id="ranking-filas"></tbody>
     </table></div>
   </section>
@@ -333,11 +345,11 @@
     <div><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1215h"></script>
-<script src="movil.js?v=1215h"></script>
-<script src="rapido_nombres.js?v=1215h"></script>
-<script src="rapido.js?v=1215h"></script>
-<script src="rapido_textos.js?v=1215h"></script>
-<script src="rapido_ui.js?v=1215h"></script>
+<script src="app.js?v=1216a"></script>
+<script src="movil.js?v=1216a"></script>
+<script src="rapido_nombres.js?v=1216a"></script>
+<script src="rapido.js?v=1216a"></script>
+<script src="rapido_textos.js?v=1216a"></script>
+<script src="rapido_ui.js?v=1216a"></script>
 </body>
 </html>

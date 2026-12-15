@@ -171,3 +171,6 @@
   .r-movs { gap: 4px; } .r-movs div { padding: 2px 8px; } .r-movs div b { font-size: 14.5px; } .r-movs div small { display: block; font-size: 12px; line-height: 1.2; } .r-movs span small { font-size: 11px; line-height: 1.1; } .r-movs span b { font-size: 14.5px; line-height: 1.15; } .r-hoja .r-movs p { font-size: 13px; padding: 1px 8px 2px; }
   .r-stats { gap: 4px 12px; } .r-habilidad { padding: 4px 10px; font-size: 13px; } .r-habilidad b { font-size: 14px; }
 }
+
+/* cómo has quedado contra quien te ha retado */
+.r-duelo { margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid var(--oro); background: #17171a; font-weight: 600; overflow-wrap: anywhere; }

@@ -339,10 +339,15 @@ html.jugando { overflow: hidden; }
 #ranking td.nadie { padding: 24px 10px; color: var(--suave); text-align: center; font-size: 16px; font-weight: 500; }
 @media (max-width: 560px) {
   #ranking .tabla th, #ranking .tabla td { padding: 9px 2px; font-size: 15px; } #ranking .tabla th { font-size: 11.5px; } .m-modos.dos span { font-size: 15px; white-space: nowrap; padding-inline: 2px; } #ranking .puesto { width: 22px; height: 22px; }
-  #ranking .tabla td:nth-child(2) { max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ranking .racha { display: none; }
+  #ranking .tabla td:nth-child(2) { max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ranking .muchas .c-derrotas, #ranking .c-racha { display: none; }
   .rk-modos span { padding: 10px 12px; }
 }
 
 /* portada: jugar y ranking juntos */
 .jugar-botones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .jugar-botones .boton { text-align: center; }
+
+/* te ha retado un colega: lo primero de la portada */
+.reto-caja { margin: 4px 0 22px; padding: 16px 18px 18px; background: var(--panel); border: 2px solid var(--oro); border-radius: 16px; max-width: 520px; }
+.reto-caja p { margin: 0 0 10px; } .reto-caja .reto-quien { font-family: var(--titulos); font-weight: 700; font-size: 24px; line-height: 1.15; color: var(--oro); overflow-wrap: anywhere; }
+.reto-caja .boton { width: 100%; box-sizing: border-box; text-align: center; margin-top: 12px; font-size: 20px; } .reto-caja .aviso-carga { margin: 8px 0 0; } .reto-caja .aviso-carga:empty { display: none; }

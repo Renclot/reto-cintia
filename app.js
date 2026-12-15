@@ -14,6 +14,7 @@ const ALMACEN = (() => {
     getItem: (k) => { const v = m.has(k) ? m.get(k) : prueba(() => window.localStorage.getItem(k)); return v === undefined ? null : v; },
     setItem: (k, v) => { try { window.localStorage.setItem(k, v); m.delete(k); } catch (e) { m.set(k, String(v)); } },
     removeItem: (k) => { m.delete(k); prueba(() => window.localStorage.removeItem(k)); },
+    claves: () => [...new Set([...m.keys(), ...(prueba(() => Object.keys(window.localStorage)) || [])])],
   };
 })();
 let DIA = null, INDICE = [], hoy = "", diaVisto = 0;
@@ -118,11 +119,11 @@ function jugador() {
   const n = nombreGuardado();
   return n ? `${n}#${idJugador().slice(0, 4)}` : idJugador();
 }
-function registrar(evento, m) {
+function registrar(evento, m, fecha = hoy) {
   const f = CONFIG.formulario;
   if (!f.url) return;
   const datos = new URLSearchParams();
-  datos.set(f.fecha, hoy); datos.set(f.modo, m); datos.set(f.evento, evento); datos.set(f.jugador, jugador());
+  datos.set(f.fecha, fecha); datos.set(f.modo, m); datos.set(f.evento, evento); datos.set(f.jugador, jugador());
   fetch(f.url, { method: "POST", mode: "no-cors", body: datos }).catch(() => {});
 }
 function leerCSV(texto) {
@@ -154,7 +155,8 @@ async function verMarcador() {
     if ([cF, cM, cE, cJ].includes(-1)) return;
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
     const esRapido = (f) => (f[cE] || "").startsWith("rapido-");
-    const jug = new Set(), gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "");
+    const jug = new Set(), gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "").replace(/-\d$/, "");      // «rapido-derrota-4» = perdió tumbándole a 4
+    const tumbados = (e) => { const x = /^rapido-\w+-([0-6])$/.exec(e || ""); return x ? Number(x[1]) : -1; };
     let intentos = 0, derrotas = 0;
     for (const f of todas) {
       if (f[cF] !== hoy) continue;
@@ -162,12 +164,12 @@ async function verMarcador() {
       jug.add(etiquetaDe(f[cJ] || ""));
       if (e === "intento") intentos++;
       else if (e === "derrota") derrotas++;
-      else if (e === "victoria") gan.add(etiquetaDe(f[cJ] || "") + f[cM] + f[cE]);
+      else if (e === "victoria" && f[cM] !== "reto") gan.add(etiquetaDe(f[cJ] || "") + f[cM] + f[cE]);      // «reto» = con el equipo de un colega: cuenta como intento y ya
     }
     const cuenta = (n, uno, varios) => `<span><b>${n}</b> ${n === 1 ? uno : varios}</span>`;
     $("marcador").innerHTML = cuenta(jug.size, "jugando hoy", "jugando hoy") + cuenta(intentos, "intento", "intentos") + cuenta(derrotas, "derrota", "derrotas") + cuenta(gan.size, "victoria", "victorias");
     $("marcador").hidden = false;
-    RANKING = todas.map((f) => ({ fecha: f[cF], modo: f[cM], evento: sinRapido(f[cE]), jugador: f[cJ] || "", rapido: esRapido(f) }));
+    RANKING = todas.map((f) => ({ fecha: f[cF], modo: f[cM], evento: sinRapido(f[cE]), jugador: f[cJ] || "", rapido: esRapido(f), tumbados: tumbados(f[cE]) }));
     verRanking();
     verMisNumeros(todas, cF, cM, cE, cJ);
     RESULTADOS = new Map();
@@ -189,41 +191,49 @@ async function verMarcador() {
 
 // Un solo ranking con selector (Pau, 15/12): cómo se jugó (combate rápido o con el juego) y modo. Se abre en Renclot y no hay suma de modos (Pau).
 // Salen todos los que han jugado con nombre («Nombre#ab12»), también quien solo ha perdido; se agrupa por la etiqueta y se enseña su último nombre.
-// Una victoria por día. Sin victorias, va antes quien más lo ha intentado.
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let RANKING = [];
-const NOTA_RANKING = { rapido: "Sin ROM, jugando aquí mismo. Salís todos, también los que solo habéis perdido. Cuenta una victoria por día.",
-  juego: "Con el Platino de verdad. Cada victoria está comprobada en el Salón de la Fama, una por día." };
+const RK = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+const CABECERA = { victorias: "Victorias", mejor: "Mejor", intentos: "Intentos", derrotas: "Derrotas", racha: "Mejor racha" };
+// Orden: victorias, luego a cuántos le has tumbado en tu mejor intento («Mejor»), luego menos intentos.
+// «Hoy» es el día del reto (cambia con el equipo nuevo); si ganas, ahí cuentan los intentos hasta ganar.
 function verRanking() {
-  const que = document.querySelector("input[name=rk-que]:checked").value, rapido = que === "rapido", lloron = $("rk-lloron");
+  const rapido = RK("rk-que") === "rapido", deHoy = RK("rk-cuando") === "hoy", lloron = $("rk-lloron");
   lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
   if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=tope]").checked = true;
-  const m = document.querySelector("input[name=rk-modo]:checked").value, tabla = new Map(), nombres = new Map(), yo = idJugador().slice(0, 4);
+  const m = RK("rk-modo"), tabla = new Map(), nombres = new Map(), yo = idJugador().slice(0, 4);
   for (const f of RANKING) {
     const i = f.jugador.lastIndexOf("#"), quien = etiquetaDe(f.jugador);
     if (!quien) continue;
     if (i > 0) nombres.set(quien, f.jugador.slice(0, i));
-    if (f.rapido !== rapido || f.modo !== m) continue;
-    if (!tabla.has(quien)) tabla.set(quien, { quien, gan: new Set(), intentos: 0, derrotas: 0 });
+    if (f.rapido !== rapido || f.modo !== m || (deHoy && f.fecha !== hoy)) continue;
+    if (!tabla.has(quien)) tabla.set(quien, { quien, gan: new Set(), intentos: 0, derrotas: 0, mejor: -1 });
     const r = tabla.get(quien);
+    if (f.tumbados > r.mejor) r.mejor = f.tumbados;
+    if (f.evento === "victoria") { r.gan.add(f.fecha); r.mejor = 6; }
+    if (deHoy && r.gan.size) continue;
     if (f.evento === "intento") r.intentos++;
     else if (f.evento === "derrota") r.derrotas++;
-    else if (f.evento === "victoria") r.gan.add(f.fecha);
   }
   const todos = [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.gan.size || r.intentos))
-    .sort((a, b) => b.gan.size - a.gan.size || (a.gan.size ? a.intentos - b.intentos : b.intentos - a.intentos));
+    .sort((a, b) => b.gan.size - a.gan.size || b.mejor - a.mejor || a.intentos - b.intentos);
+  const columnas = deHoy ? [rapido ? "mejor" : "victorias", "intentos", "derrotas"] : ["victorias", ...(rapido ? ["mejor"] : []), "intentos", "derrotas", "racha"];
+  const celda = { victorias: (r) => `<b>${r.gan.size}</b>`, intentos: (r) => r.intentos, derrotas: (r) => r.derrotas,
+    mejor: (r) => (deHoy && r.gan.size ? "<b>¡Ganó!</b>" : r.mejor < 0 ? "—" : `${deHoy ? "<b>" : ""}${r.mejor} de 6${deHoy ? "</b>" : ""}`),
+    racha: (r) => { const n = mejorRacha([...r.gan]); return n ? n + (n === 1 ? " día" : " días") : "—"; } };
   const medalla = ["masterball", "ultraball", "superball"], mio = todos.findIndex((r) => r.quien === yo);
-  $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) => {
-    const racha = mejorRacha([...r.gan]);
-    return `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.gan.size ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(nombres.get(r.quien))}</td><td><b>${r.gan.size}</b></td>
-      <td>${r.intentos}</td><td>${r.derrotas}</td><td class="racha">${racha ? racha + (racha === 1 ? " día" : " días") : "—"}</td></tr>`;
-  }).join("") || '<tr><td colspan="6" class="nadie">Aquí no ha jugado nadie todavía. ¿Serás el primero?</td></tr>';
-  $("ranking-nota").textContent = NOTA_RANKING[que];
-  $("ranking-cuantos").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara.${mio >= 0 ? ` Tú vas en el puesto ${mio + 1}.` : ""}` : "";
+  $("ranking-tabla").classList.toggle("muchas", columnas.length > 4);
+  $("ranking-cab").innerHTML = `<th>#</th><th>Jugador</th>${columnas.map((c) => `<th class="c-${c}">${CABECERA[c]}</th>`).join("")}`;
+  $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) =>
+    `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.gan.size ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(nombres.get(r.quien))}</td>${columnas.map((c) => `<td class="c-${c}">${celda[c](r)}</td>`).join("")}</tr>`
+  ).join("") || `<tr><td colspan="${columnas.length + 2}" class="nadie">${deHoy ? "Hoy no ha jugado nadie en este modo. ¿Serás el primero?" : "Aquí no ha jugado nadie todavía. ¿Serás el primero?"}</td></tr>`;
+  $("ranking-nota").textContent = (rapido ? "Sin ROM, jugando aquí mismo. «Mejor» es a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.")
+    + (deHoy ? " Se pone a cero cada tarde, con el equipo nuevo." : " Cuenta una victoria por día.");
+  $("ranking-cuantos").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara${deHoy ? " hoy" : ""}.${mio >= 0 ? ` Tú vas en el puesto ${mio + 1}.` : ""}` : "";
   $("ranking-tabla").scrollTop = 0;
   $("ranking").hidden = false;
 }
-document.querySelectorAll("input[name=rk-que], input[name=rk-modo]").forEach((x) => (x.onchange = verRanking));
+document.querySelectorAll("input[name=rk-que], input[name=rk-modo], input[name=rk-cuando]").forEach((x) => (x.onchange = verRanking));
 
 // ---------- modo Aleatorio: equipo nuevo en cada intento (Cintia a tope, Nv 80) ----------
 // datos.js (web_datos.py) = los 493 Pokémon ya cifrados a Nv 80, 2 variantes cada uno. Se pegan 6 en la partida del día.
@@ -438,9 +448,9 @@ function verMisNumeros(filas, cF, cM, cE, cJ) {
   const mias = filas.filter((f) => f[cJ] && etiquetaDe(f[cJ]) === yo);
   if (!mias.length) return;
   const jugados = mias.map((f) => f[cF]);
-  const ganados = mias.filter((f) => /^(rapido-)?victoria$/.test(f[cE])).map((f) => f[cF]);
+  const ganados = mias.filter((f) => /^(rapido-)?victoria$/.test(f[cE]) && f[cM] !== "reto").map((f) => f[cF]);
   const racha = rachaActual(jugados), mejor = mejorRacha(ganados);
-  const gane = (e) => new Set(mias.filter((f) => f[cE] === e).map((f) => f[cF] + "|" + f[cM])).size, rapidas = gane("rapido-victoria"), victorias = gane("victoria") + rapidas;
+  const gane = (e) => new Set(mias.filter((f) => f[cE] === e && f[cM] !== "reto").map((f) => f[cF] + "|" + f[cM])).size, rapidas = gane("rapido-victoria"), victorias = gane("victoria") + rapidas;
   const dias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
   const frase = racha >= 7 ? "Esto ya es una adicción. Qué barbaridad." : racha >= 3 ? "Mucha calma, que vas lanzado." :
     racha ? "No la sueltes." : "Hoy toca volver, que se te enfría la racha.";
@@ -551,8 +561,8 @@ arrancar();
 const intentosHoy = (m) => Number(ALMACEN.getItem(`reto-cintia-intentos-${hoy}-${m}`) || 0);
 const NOMBRE_MODO = { tope: "Modo Renclot", aleatorio: "Modo Aleatorio", normal: "Modo Normal" };
 const WEB = "https://renclot.github.io/reto-cintia/";
-const textoReto = ({ gano, tumbados, intentos, dia, aleatorio, lloron }) => `Reto Cintia, día ${dia}${lloron ? ", modo Llorón" : ""}: ${gano ? (intentos === 1 ? "le he ganado a la primera" : intentos > 1 ? `le he ganado en ${intentos} intentos` : "le he ganado") :
-  tumbados ? `le he tumbado a ${tumbados} de 6` : "me ha barrido"}. ${aleatorio ? "A ver tú." : gano ? "Es el mismo equipo, a ver tú." : "A ver si tú puedes, es el mismo equipo."}`;
+const textoReto = ({ gano, tumbados, intentos, dia, aleatorio, lloron, mismo }) => `Reto Cintia, día ${dia}${lloron ? ", modo Llorón" : ""}: ${gano ? (intentos === 1 ? "le he ganado a la primera" : intentos > 1 ? `le he ganado en ${intentos} intentos` : "le he ganado") :
+  tumbados ? `le he tumbado a ${tumbados} de 6` : "me ha barrido"}. ${mismo ? "Te dejo mi mismo equipo, a ver tú." : aleatorio ? "A ver tú." : gano ? "Es el mismo equipo, a ver tú." : "A ver si tú puedes, es el mismo equipo."}`;
 function cargarImg(src) {
   return new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 }
