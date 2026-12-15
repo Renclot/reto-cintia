@@ -4,8 +4,9 @@
 
 .r-juego { position: fixed; inset: 0; z-index: 1000; background: var(--noche); color: #fff; display: grid;
   grid-template: auto minmax(0, 1fr) auto auto auto auto / minmax(0, 1fr); height: 100dvh; overscroll-behavior: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-.r-arriba { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); }
-.r-arriba button { font-family: var(--titulos); font-weight: 700; font-size: 16px; color: #fff; background: #2b2b32; border: 0; border-radius: 10px; min-height: 44px; min-width: 60px; padding: 0 12px; cursor: pointer; }
+.r-arriba { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); }
+.r-arriba button { font-family: var(--titulos); font-weight: 700; font-size: 16px; color: #fff; background: #2b2b32; border: 0; border-radius: 10px; min-height: 44px; min-width: 46px; padding: 0 10px; cursor: pointer; }
+#r-otra { display: grid; place-items: center; padding: 0; }
 .r-arriba button.on { background: var(--oro); color: #2a1300; }
 .r-arriba > span { font-size: 14px; line-height: 1.15; color: #b9b9c2; text-align: center; } .r-arriba > span b { display: block; font-family: var(--titulos); font-size: 20px; color: var(--oro); }
 .r-intentos { margin: 14px 0 12px; font-weight: 600; }
@@ -89,6 +90,7 @@
 
 /* Combate a medias y resumen final */
 .r-medias { margin: 14px 0; } .r-medias p { margin: 0 0 10px; }
+.r-medias-eq { display: grid; grid-template-columns: repeat(6, minmax(0, 60px)); margin-top: 6px; } .r-medias-eq img { width: 100%; image-rendering: pixelated; }
 .r-resumen { display: grid; gap: 8px; } .r-resumen h3 { margin: 0; }
 .r-suyos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; background: #141416; border-radius: 10px; padding: 4px 6px; }
 .r-suyos img { width: 100%; height: 46px; object-fit: contain; image-rendering: pixelated; } .r-suyos .caido { filter: grayscale(1) brightness(.5); } .r-suyos .bola { height: 22px; align-self: center; image-rendering: auto; opacity: .5; }

@@ -1,7 +1,7 @@
 // Reto Cintia · combate rápido: pantalla, textos en español y resultado. El motor está en rapido.js.
 "use strict";
 
-const P = { R: null, modo: "tope", equipo: null, ocupado: false, rapida: localStorage.getItem("reto-cintia-rapida") === "1", saltar: null, empezado: false, hoja: 0, ver: {} };
+const P = { R: null, modo: "tope", equipo: null, ocupado: false, rapida: localStorage.getItem("reto-cintia-rapida") === "1", saltar: null, hoja: 0, ver: {} };
 const TIPO_ES = { Normal: "Normal", Fire: "Fuego", Water: "Agua", Electric: "Eléctrico", Grass: "Planta", Ice: "Hielo", Fighting: "Lucha", Poison: "Veneno", Ground: "Tierra",
   Flying: "Volador", Psychic: "Psíquico", Bug: "Bicho", Rock: "Roca", Ghost: "Fantasma", Dragon: "Dragón", Dark: "Siniestro", Steel: "Acero", "???": "???" };
 const ESTADO_ES = { par: "PAR", brn: "QUE", psn: "ENV", tox: "ENV", slp: "DOR", frz: "CON" };
@@ -349,6 +349,7 @@ function pedirJugada() {
 }
 async function elegir(que) {
   if (P.ocupado || !P.R) return;
+  quitarSeguro();
   const R = P.R;
   let l;
   try { l = jugarTurno(R, que); } catch (e) {
@@ -356,10 +357,6 @@ async function elegir(que) {
     $("r-texto").textContent = "El combate se ha roto. Sal y empieza otro, que esto no es culpa tuya."; P.roto = true; return;
   }
   if (!l) { pintarBotones(); $("r-texto").textContent = "Eso ahora no se puede. Elige otra cosa."; return; }
-  if (!P.empezado) {
-    P.empezado = true; apuntar("intento");
-    localStorage.setItem(`reto-cintia-intentos-${hoy}-rapido-${P.modo}`, String(intentosHoy("rapido-" + P.modo) + 1));
-  }
   guardarCombate(R);                                   // antes de enseñarlo: si se cierra la página a mitad, el turno ya está jugado
   P.ocupado = true; bloquear();
   await mostrar(l);
@@ -391,7 +388,7 @@ async function seguirCombate() {
     await cargarMotor();
     Object.assign(P, { modo: g.modo, eq: g.eq, equipo: g.equipo, R: null });
     const R = rehacerCombate(g);
-    Object.assign(P, { R, ver: {}, visto: {}, empezado: true, ocupado: true, clima: null, roto: false });
+    Object.assign(P, { R, ver: {}, visto: {}, ocupado: true, clima: null, roto: false });
     document.querySelector(`input[name=rmodo][value=${g.modo}]`).checked = true;
     P.callado = true;                                  // se repasa todo sin enseñarlo: ataques y habilidades vistas, y el clima
     for (const l of novedades(R)) { frase(l); mirarHabilidad(l); if (l[0] === "move") apuntarVisto(l[1], l[2]); }
@@ -424,12 +421,13 @@ function pintarIntentos() {
   $("r-intentos").textContent = n ? `Hoy llevas ${cuantos(n)} en ${NOMBRE_CORTO[m]}${gano ? " y ya le has ganado" : ""}.` : `Hoy todavía no lo has intentado en ${NOMBRE_CORTO[m]}.`;
   const g = combateGuardado();
   $("r-medias").hidden = !g;
-  if (g) $("r-medias-texto").innerHTML = `<b>Tienes un combate a medias en ${NOMBRE_CORTO[g.modo]}.</b> A ti ${g.quedan[0] === 1 ? "te queda 1" : `te quedan ${g.quedan[0]}`} y a Cintia ${g.quedan[1] === 1 ? "le queda 1" : `le quedan ${g.quedan[1]}`}.`;
+  if (g) $("r-medias-texto").innerHTML = `<b>Tienes un combate a medias en ${NOMBRE_CORTO[g.modo]}.</b> A ti ${g.quedan[0] === 1 ? "te queda 1" : `te quedan ${g.quedan[0]}`} y a Cintia ${g.quedan[1] === 1 ? "le queda 1" : `le quedan ${g.quedan[1]}`}.<span class="r-medias-eq">${g.eq.map((p) => `<img src="${sprite(p.especie)}" alt="${esc(NOMBRES_ES.pokemon[p.especie])}">`).join("")}</span>`;
   $("r-jugar").textContent = g ? "Rendirme y empezar otro" : n ? "Otra vez" : "A por Cintia";
   $("r-jugar").className = "boton " + (g ? "linea" : "oro");
 }
 // Va a la misma hoja con su propio nombre de evento («rapido-victoria»), para que no se mezcle con el ranking del Platino real
-function apuntar(evento) { if (RAPIDO_ABIERTO) registrar("rapido-" + evento, P.modo); contar(`rapido-${evento}-${P.modo}`); }
+const EN_PRUEBAS = /^(localhost|127\.)/.test(location.hostname);      // en mi ordenador no se manda nada al ranking de verdad
+function apuntar(evento) { if (EN_PRUEBAS) return; if (RAPIDO_ABIERTO) registrar("rapido-" + evento, P.modo); contar(`rapido-${evento}-${P.modo}`); }
 function dialogoRapido(titulo, texto, botones, extra = "") {
   $("r-hoja-dentro").innerHTML = `<h2>${titulo}</h2><p>${texto}</p>${extra}`;
   for (const [t, clase, f] of botones) {
@@ -469,7 +467,8 @@ async function empezarRapido() {
     $("r-nombre-caja").hidden = true; $("m-nombre-caja").hidden = true;
   }
   P.modo = modoElegido();
-  $("r-jugar").disabled = true; avisar("Buscando a Cintia…");
+  if (P.cargando) return;
+  P.cargando = true; $("r-jugar").disabled = true; avisar("Buscando a Cintia…");
   try {
     await cargarMotor();
     let eq;
@@ -480,7 +479,10 @@ async function empezarRapido() {
       eq = await traerEquipo(P.modo); P.equipo = DIA.equipo;
     }
     const viejo = combateGuardado(); if (viejo) rendirse(viejo);
-    Object.assign(P, { eq, R: crearCombate(eq, P.modo), ver: {}, visto: {}, empezado: false, ocupado: true, clima: null, roto: false }); ponerClima();
+    Object.assign(P, { eq, R: crearCombate(eq, P.modo), ver: {}, visto: {}, ocupado: true, clima: null, roto: false }); ponerClima();
+    apuntar("intento");                                // cuenta desde que empieza, y se guarda ya: aunque salgas sin atacar, tu equipo te espera
+    localStorage.setItem(`reto-cintia-intentos-${hoy}-rapido-${P.modo}`, String(intentosHoy("rapido-" + P.modo) + 1));
+    guardarCombate(P.R);
     await traerSprites(P.R);
     avisar("");
     abrirRapido();
@@ -488,10 +490,10 @@ async function empezarRapido() {
     console.error(e); P.R = null; contar("rapido-error"); cerrarRapido();
     avisar("No se ha podido empezar. Mira tu conexión y prueba otra vez.", true);
   }
-  $("r-jugar").disabled = false;
+  P.cargando = false; $("r-jugar").disabled = false;
 }
 function abrirPantalla(intento) {
-  P.prisa = false;
+  P.prisa = false; quitarSeguro();
   const j = $("r-juego");
   for (const id of ["r-yo", "r-ella"]) { $(id).classList.add("vacia"); $(id).querySelector(".sprite").className = "sprite fuera"; }
   cerrarHoja(); $("r-ataques").innerHTML = ""; $("r-equipo").innerHTML = "";
@@ -500,13 +502,13 @@ function abrirPantalla(intento) {
 }
 async function abrirRapido() {
   const R = P.R, j = $("r-juego"), n = intentosHoy("rapido-" + P.modo);
-  abrirPantalla(n + 1);
+  abrirPantalla(n);
   $("r-texto").textContent = "¡Cintia, la Campeona, quiere luchar!";
   j.classList.add("entrada"); ponerBolas();
-  await espera(n ? 900 : 1700);                        // la revancha, sin tanta ceremonia
+  await espera(n > 1 ? 900 : 1700);                      // la revancha, sin tanta ceremonia
   j.classList.remove("entrada");
   if (P.R !== R) return;
-  P.prisa = n > 0;
+  P.prisa = n > 1;
   await mostrar(novedades(R));
   if (P.R === R) { P.prisa = false; pedirJugada(); }
 }
@@ -518,12 +520,26 @@ function cerrarRapido() {
   if (history.state && history.state.rapido) history.back();
 }
 function salirRapido() {
-  if (!P.R || !P.empezado || P.roto || P.R.b.ended) return cerrarRapido();
-  const luego = combateGuardado() ? [["Salir y seguir luego", "linea", cerrarRapido]] : [];
-  dialogoRapido("¿Lo dejas?", luego.length ? "Puedes salir y seguir luego, pero solo hasta que salga el equipo nuevo. Si te rindes, cuenta como perdido." : "Si te rindes, este combate cuenta como perdido.", [
+  if (!P.R || P.roto || P.R.b.ended) return cerrarRapido();
+  const luego = combateGuardado() ? [["Guardar y salir", "linea", cerrarRapido]] : [];
+  dialogoRapido("¿Lo dejas?", luego.length ? "Si lo guardas, tu equipo te espera tal cual hasta que salga el equipo nuevo del día." : "Si te rindes, este combate cuenta como perdido.", [
     ["Seguir jugando", "oro", () => {}], ...luego,
-    ["Me rindo y otra vez", "linea", () => { apuntar("derrota"); borrarCombate(); empezarRapido(); }],
-    ["Me rindo y salgo", "linea", () => { const R = P.R; apuntar("derrota"); borrarCombate(); cerrarRapido(); ensenarRapido(false, R); }]]);
+    ["Rendirme y salir", "linea", () => { const R = P.R; apuntar("derrota"); borrarCombate(); cerrarRapido(); ensenarRapido(false, R); }]]);
+}
+// Reinicio: un toque pregunta en el propio botón y el segundo lo hace. Si aún no has atacado, a la primera.
+let seguro = null;
+function quitarSeguro() { clearTimeout(seguro); seguro = null; $("r-otra").classList.remove("on"); $("r-otra").setAttribute("aria-label", "Reiniciar el combate"); }
+function reiniciar() {
+  if (!P.R || P.cargando || !$("r-hoja").hidden) return;
+  if (!seguro && P.R.hechos.length && !P.R.b.ended) {
+    $("r-otra").classList.add("on"); $("r-otra").setAttribute("aria-label", "Pulsa otra vez para reiniciar");
+    $("r-texto").textContent = `Toca otra vez para empezar de cero${P.modo === "aleatorio" ? " con otro equipo" : ""}. Suma un intento.`;
+    seguro = setTimeout(() => { quitarSeguro(); if (P.R && !P.ocupado) pedirJugada(); }, 3000);
+    return;
+  }
+  quitarSeguro(); P.ocupado = true; bloquear();
+  $("r-texto").textContent = P.modo === "aleatorio" ? "Buscando otro equipo…" : "Otra vez desde el principio…";
+  empezarRapido();                                     // da el viejo por perdido en cuanto el nuevo está listo
 }
 function ensenarRapido(gano, R) {
   const n = resumenCombate(R).tumbados;
@@ -570,6 +586,7 @@ function acabar(gano) {
   $("r-seguir").onclick = seguirCombate;
   $("r-jugar").onclick = empezarRapido;
   $("r-salir").onclick = salirRapido;
+  $("r-otra").onclick = reiniciar;
   $("r-vel").onclick = () => { P.rapida = !P.rapida; localStorage.setItem("reto-cintia-rapida", P.rapida ? "1" : "0"); vel(); };
   $("r-ataques").onclick = (e) => { const b = e.target.closest("[data-mov]"); if (b) elegir("move " + b.dataset.mov); };
   $("r-equipo").onclick = (e) => { const b = e.target.closest("[data-poke]"); if (b && !P.ocupado) verPoke(+b.dataset.n); };
@@ -585,7 +602,7 @@ function acabar(gano) {
   });
   addEventListener("popstate", () => {                 // botón «atrás» del móvil: pregunta antes de tirar el combate
     if ($("r-juego").hidden) return;
-    if (P.R && P.empezado && !P.R.b.ended) history.pushState({ rapido: true }, "");
+    if (P.R && !P.roto && !P.R.b.ended) history.pushState({ rapido: true }, "");
     salirRapido();
   });
 })();
