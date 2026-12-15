@@ -145,30 +145,12 @@ function turnoDeCintia(R) {
   if (!b.choose("p2", que)) b.choose("p2", "default");
 }
 // Juega lo que elige el jugador («move 1», «switch 3») y devuelve lo que ha pasado. null = no se puede elegir eso.
-// Como en el juego con el estilo «Cambio»: si tumbas a uno de los suyos, R.libre avisa de quién sale ahora y puedes cambiar («switch 3») o no («seguir»).
+// Si tumbas a uno de los suyos, Cintia saca al siguiente directamente, sin dejarte cambiar (Pau, 15/12).
 function jugarTurno(R, mia) {
-  const { b } = R, yo = b.sides[0];
-  if (R.libre) {
-    const { que } = R.libre;
-    if (mia.startsWith("switch")) {
-      yo.active[0].switchFlag = true; b.makeRequest("switch");
-      if (!b.choose("p1", mia)) { yo.active[0].switchFlag = false; b.makeRequest("switch"); return null; }
-    } else if (mia !== "seguir") return null;
-    R.libre = null;
-    if (!b.choose("p2", que)) b.choose("p2", "default");
-  } else {
-    turnoDeCintia(R);
-    if (!b.choose("p1", mia)) return null;
-  }
-  for (let i = 0; i < 10 && !b.ended && !yo.requestState && b.sides[1].requestState; i++) {     // solo le toca a ella
-    const act = yo.active[0];
-    if (b.sides[1].active[0].fainted && act && !act.fainted && yo.pokemonLeft > 1) {
-      const que = cambioDeCintia(b);
-      R.libre = { que, quien: b.sides[1].pokemon[+que.slice(7) - 1].name };
-      break;
-    }
-    turnoDeCintia(R);
-  }
+  const { b } = R;
+  turnoDeCintia(R);
+  if (!b.choose("p1", mia)) return null;
+  for (let i = 0; i < 10 && !b.ended && !b.sides[0].requestState && b.sides[1].requestState; i++) turnoDeCintia(R);   // solo le toca a ella
   return novedades(R);
 }
 function novedades(R) {

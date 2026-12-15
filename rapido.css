@@ -7,7 +7,8 @@
 .r-arriba { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); }
 .r-arriba button { font-family: var(--titulos); font-weight: 700; font-size: 16px; color: #fff; background: #2b2b32; border: 0; border-radius: 10px; min-height: 44px; min-width: 60px; padding: 0 12px; cursor: pointer; }
 .r-arriba button.on { background: var(--oro); color: #2a1300; }
-.r-arriba > span { font-size: 15px; color: #b9b9c2; }
+.r-arriba > span { font-size: 14px; line-height: 1.15; color: #b9b9c2; text-align: center; } .r-arriba > span b { display: block; font-family: var(--titulos); font-size: 20px; color: var(--oro); }
+.r-intentos { margin: 14px 0 12px; font-weight: 600; }
 .r-bolas { display: grid; grid-template-columns: repeat(3, 17px); gap: 2px; } .r-bolas img { width: 17px; height: 17px; } .r-bolas img.fuera { filter: grayscale(1) brightness(.45); }
 
 /* Escena */
@@ -52,7 +53,6 @@
 .r-juego button:disabled { opacity: .45; cursor: default; }
 .r-juego button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .r-elige { grid-column: 1 / -1; text-align: center; font-family: var(--titulos); font-weight: 700; font-size: 22px; margin: 0; color: var(--oro); }
-.r-ataques .r-seguir { grid-column: 1 / -1; background: var(--oro); text-align: center; }
 .r-equipo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 4px 12px 8px; min-height: 78px; box-sizing: border-box; }
 .r-equipo button { background: #26262c; border: 2px solid transparent; border-radius: 10px; padding: 2px 4px 6px; cursor: pointer; min-width: 0; }
 .r-equipo img { width: 100%; height: 50px; object-fit: contain; image-rendering: pixelated; display: block; }
@@ -62,14 +62,27 @@
 .r-redes b { color: #fff; }
 
 /* Ficha de un Pokémon y avisos */
-.r-hoja { position: absolute; inset: 0; background: rgba(0, 0, 0, .75); display: grid; place-items: center; padding: 16px; z-index: 5; overflow: auto; }
-.r-hoja > div { background: var(--panel); border-radius: 18px; padding: 20px; width: min(100%, 400px); box-sizing: border-box; display: grid; gap: 12px; }
-.r-hoja h2 { margin: 0; } .r-hoja p { margin: 0; color: var(--suave); }
-.r-ficha { display: flex; gap: 14px; align-items: center; } .r-ficha img { width: 96px; height: 96px; image-rendering: pixelated; }
-.r-hoja ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.r-hoja li { border-left: 6px solid var(--t, #c9c9d2); background: #2b2b32; border-radius: 4px 10px 10px 4px; padding: 7px 12px; }
-.r-hoja li b { display: flex; justify-content: space-between; font-family: var(--titulos); } .r-hoja li b span { color: var(--t); font-size: 14px; }
-.r-hoja li small { font-size: 13px; color: #d6d6de; }
+.r-hoja { position: absolute; inset: 0; background: rgba(0, 0, 0, .8); display: flex; padding: 12px; z-index: 5; }
+.r-hoja > div { margin: auto; background: var(--panel); border-radius: 18px; padding: 18px; width: min(100%, 460px); max-height: 100%; overflow-y: auto; box-sizing: border-box; display: grid; gap: 10px; }
+.r-hoja h2 { margin: 0; line-height: 1.1; } .r-hoja h2 small { font-size: 16px; color: var(--suave); white-space: nowrap; }
+.r-hoja h3 { margin: 4px 0 0; font-family: var(--titulos); font-size: 17px; }
+.r-hoja p { margin: 0; color: var(--suave); } .r-hoja p b { color: #fff; }
+.r-hoja .r-llevas { display: block; color: var(--oro); font-family: var(--titulos); font-size: 20px; margin-bottom: 6px; }
+.r-ficha { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; }
+.r-ficha img { width: 104px; height: 104px; object-fit: contain; image-rendering: pixelated; background: #141416; border-radius: 12px; }
+.r-ficha > div { display: grid; gap: 6px; } .r-ficha p { font-size: 15px; }
+.r-tipos { display: flex; flex-wrap: wrap; gap: 6px; } .r-tipos span { font-family: var(--titulos); font-weight: 700; font-size: 14px; line-height: 1.5; padding: 0 9px; border-radius: 5px; color: #141416; background: var(--t); }
+.r-vida { display: flex; align-items: center; gap: 10px; font-size: 14px; } .r-vida .ps { flex: 1; margin: 0; } .r-vida b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.r-movs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.r-movs li { display: grid; grid-template-columns: minmax(0, 1fr) 56px 60px 58px; align-items: stretch; background: #2b2b32; border-radius: 10px; overflow: hidden; }
+.r-movs div { background: var(--t, #c9c9d2); color: #141416; padding: 6px 10px; } .r-movs div b { display: block; font-family: var(--titulos); font-size: 16px; line-height: 1.15; } .r-movs div small { font-size: 13px; font-weight: 600; }
+.r-movs span { display: grid; align-content: center; justify-items: center; } .r-movs span small { font-size: 12px; color: #c9c9d2; } .r-movs span b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.r-stats { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; align-items: center; font-size: 15px; }
+.r-stats dt { color: #d6d6de; } .r-stats dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34px 24px; gap: 8px; align-items: center; }
+.r-stats i { height: 10px; border-radius: 5px; background: #3b3b44; overflow: hidden; } .r-stats u { display: block; height: 100%; background: var(--oro); border-radius: 5px; }
+.r-stats b { text-align: right; font-variant-numeric: tabular-nums; } .r-stats em { font-style: normal; font-weight: 700; font-size: 14px; } .r-stats .sube { color: #6fe081; } .r-stats .baja { color: #ff8278; }
+.r-pie { position: sticky; bottom: -18px; margin: 4px -18px -18px; padding: 10px 18px 18px; background: var(--panel); display: flex; flex-wrap: wrap; gap: 10px; }
+.r-pie p { flex: 1 0 100%; } .r-pie .boton { flex: 1 1 0; padding-inline: 12px; } .r-pie .oro { flex-grow: 2; }
 
 /* Color de cada tipo */
 .t-normal { --t: #cfcab2; } .t-fire { --t: #ff9a54; } .t-water { --t: #7fb0ff; } .t-electric { --t: #ffdc45; } .t-grass { --t: #8ddc74; } .t-ice { --t: #a5e8e6; }

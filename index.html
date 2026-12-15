@@ -99,6 +99,7 @@
       <label><input type="radio" name="rmodo" value="aleatorio"><span>Aleatorio</span></label>
       <label><input type="radio" name="rmodo" value="normal"><span>Normal</span></label>
     </fieldset>
+    <p id="r-intentos" class="r-intentos"></p>
     <div class="m-botones"><button id="r-jugar" class="boton oro">A por Cintia</button></div>
     <p id="r-estado" class="estado" role="status"></p>
     <p class="nota">Es un simulador con las reglas del Platino: mismos Pokémon, niveles y ataques. Lleva su propio ranking, aparte del que se juega con el juego de verdad.</p>
@@ -287,7 +288,7 @@
 
 <script src="config.js"></script>
 <div id="r-juego" class="r-juego" role="dialog" aria-label="Combate contra Cintia" hidden>
-  <div class="r-arriba"><button id="r-salir">Salir</button><div id="r-bolas-yo" class="r-bolas" role="img"></div><span>contra</span><div id="r-bolas-ella" class="r-bolas" role="img"></div><button id="r-vel" aria-label="Combate más rápido">x2</button></div>
+  <div class="r-arriba"><button id="r-salir">Salir</button><div id="r-bolas-yo" class="r-bolas" role="img"></div><span id="r-num"></span><div id="r-bolas-ella" class="r-bolas" role="img"></div><button id="r-vel" aria-label="Combate más rápido">x2</button></div>
   <div class="r-escena" id="r-escena">
     <img class="r-cintia" src="img/cintia.webp" alt="">
     <div id="r-ella" class="r-lado vacia"><div class="placa"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="estado-poke"></span><span class="ps-num"></span></div></div><img class="sprite fuera" alt=""></div>
