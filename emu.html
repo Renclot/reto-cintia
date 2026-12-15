@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Reto Cintia · Jugando</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: "Chakra Petch", system-ui, sans-serif; color: #fff; }
+  body { display: flex; flex-direction: column; }
+  #pantalla { flex: 1; min-height: 0; position: relative; }
+  #juego { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
+  /* La interfaz del emulador no se enseña: los mandos son los de abajo */
+  .ejs_menu_bar, .ejs_virtualGamepad_parent, .ejs_virtualGamepad_open, .ejs_context_menu, .ejs_popup_container, .ejs_message { display: none !important; }
+  #capa { position: absolute; inset: 0; z-index: 40; touch-action: none; }
+  #mandos { display: flex; align-items: center; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #141416; }
+  #mandos button { font-family: inherit; font-weight: 700; font-size: 17px; color: #fff; background: #2b2b32; border: 0; border-radius: 12px; min-height: 52px; padding: 0 14px; touch-action: none; }
+  #mandos button:active, #mandos button.on { background: #4a1210; }
+  #mandos .a, #mandos .b { width: 62px; border-radius: 50%; min-height: 62px; padding: 0; font-size: 22px; }
+  #mandos .a { background: #d8342b; }
+  #mandos .hueco { flex: 1; }
+  /* Las redes, en la franja que deja libre el juego (para que salgan en los vídeos de la gente) */
+  #redes { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 600; text-align: center; pointer-events: none; }
+  #redes b { font-size: 17px; color: #ffcb05; } #redes div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+  #redes i { font-style: normal; } #redes .t { color: #25f4ee; } #redes .i { color: #ff6f9f; } #redes .y { color: #ff5c5c; } #redes .w { color: #b98cff; }
+  #tapa { position: absolute; inset: 0; z-index: 50; background: #141416; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+  #tapa img { width: 64px; animation: g 1s linear infinite; }
+  #tapa.listo img { animation: none; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #tapa img { animation: none; } }
+  #tapa h1 { font-size: 24px; margin: 0; } #tapa p { margin: 0; color: #b9b9c2; font-size: 16px; line-height: 1.5; max-width: 32ch; }
+  #tapa button { font-family: inherit; font-weight: 700; font-size: 20px; background: #ffcb05; color: #2a1300; border: 0; border-radius: 12px; padding: 18px 30px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="pantalla">
+  <div id="juego"></div>
+  <div id="redes" hidden><b>RETO CINTIA de RENCLOT</b><div><span><i class="t">TikTok</i> @renclot</span><span><i class="i">Instagram</i> @renclot_lives</span><span><i class="y">YouTube</i> Renclot</span><span><i class="w">Twitch</i> renclot</span></div></div>
+  <div id="capa"></div>
+  <div id="tapa">
+    <img src="img/pokeball.png" alt="">
+    <h1 id="t1">Preparando el combate…</h1>
+    <p id="t2">Encendiendo la consola. Tarda un poco más la primera vez.</p>
+    <button id="empezar" hidden>A por Cintia</button>
+  </div>
+</div>
+<div id="mandos">
+  <button id="salir">Salir</button>
+  <button id="rapido" aria-pressed="false">x2</button>
+  <span class="hueco"></span>
+  <button class="b" id="b" aria-label="Botón B">B</button>
+  <button class="a" id="a" aria-label="Botón A">A</button>
+</div>
+<script src="emu.js"></script>
+</body>
+</html>
