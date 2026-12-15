@@ -7,7 +7,16 @@
 
 const HOF_PASO = 60;
 const $ = (id) => document.getElementById(id);
-let DIA = null, INDICE = [], hoy = "";
+// Lo que se guarda en el navegador. Si está bloqueado o lleno, se apunta solo en memoria y la web sigue funcionando.
+const ALMACEN = (() => {
+  const m = new Map(), prueba = (f) => { try { return f(); } catch (e) { return undefined; } };
+  return {
+    getItem: (k) => { const v = m.has(k) ? m.get(k) : prueba(() => window.localStorage.getItem(k)); return v === undefined ? null : v; },
+    setItem: (k, v) => { try { window.localStorage.setItem(k, v); m.delete(k); } catch (e) { m.set(k, String(v)); } },
+    removeItem: (k) => { m.delete(k); prueba(() => window.localStorage.removeItem(k)); },
+  };
+})();
+let DIA = null, INDICE = [], hoy = "", diaVisto = 0;
 
 const modo = () => document.querySelector("input[name=modo]:checked").value;
 const nivel = () => (modo() === "normal" ? 60 : 80);
@@ -94,8 +103,8 @@ async function parchear(fichero) {
 
 // ---------- registro y marcador ----------
 function idJugador() {
-  let j = localStorage.getItem("reto-cintia-jugador");
-  if (!j) { j = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem("reto-cintia-jugador", j); }
+  let j = ALMACEN.getItem("reto-cintia-jugador");
+  if (!j) { j = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, "0")).join(""); ALMACEN.setItem("reto-cintia-jugador", j); }
   return j;
 }
 // Nombre para el ranking (igual que el lanzador): 3-16 letras, números, espacios, _ - . ; sin «#».
@@ -103,7 +112,7 @@ function limpiarNombre(t) {
   t = (t || "").replace(/#/g, "").replace(/[^\p{L}\p{N}_ .\-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16).trim();
   return t.length >= 3 ? t : "";
 }
-const nombreGuardado = () => localStorage.getItem("reto-cintia-nombre") || "";
+const nombreGuardado = () => ALMACEN.getItem("reto-cintia-nombre") || "";
 // Al formulario va «Nombre#ab12»: la etiqueta separa a dos con el mismo nombre y guarda sus victorias si lo cambia.
 function jugador() {
   const n = nombreGuardado();
@@ -146,29 +155,32 @@ async function verMarcador() {
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
     const esRapido = (f) => (f[cE] || "").startsWith("rapido-"), filas = todas.filter((f) => !esRapido(f));
     verRanking(todas.filter(esRapido).map((f) => f.map((x, k) => (k === cE ? x.slice(7) : x))), cF, cM, cE, cJ, "ranking-rapido");
-    const jug = new Set(), gan = { tope: new Set(), normal: new Set(), aleatorio: new Set() };
+    const jug = new Set(), gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "");
     let intentos = 0, derrotas = 0;
-    for (const f of filas) {
+    for (const f of todas) {
       if (f[cF] !== hoy) continue;
-      jug.add(f[cJ]);
-      if (f[cE] === "intento") intentos++;
-      else if (f[cE] === "derrota") derrotas++;
-      else if (f[cE] === "victoria" && gan[f[cM]]) gan[f[cM]].add(f[cJ]);
+      const e = sinRapido(f[cE]);
+      jug.add(etiquetaDe(f[cJ] || ""));
+      if (e === "intento") intentos++;
+      else if (e === "derrota") derrotas++;
+      else if (e === "victoria") gan.add(etiquetaDe(f[cJ] || "") + f[cM] + f[cE]);
     }
-    const v = gan.tope.size + gan.normal.size + gan.aleatorio.size;
-    $("marcador").innerHTML = `<span><b>${jug.size}</b> jugando hoy</span><span><b>${intentos}</b> intentos</span>
-      <span><b>${derrotas}</b> barridos</span><span><b>${v}</b> victorias${gan.tope.size ? ` (${gan.tope.size} en modo Renclot)` : ""}${gan.aleatorio.size ? ` (${gan.aleatorio.size} en Aleatorio)` : ""}</span>`;
+    const cuenta = (n, uno, varios) => `<span><b>${n}</b> ${n === 1 ? uno : varios}</span>`;
+    $("marcador").innerHTML = cuenta(jug.size, "jugando hoy", "jugando hoy") + cuenta(intentos, "intento", "intentos") + cuenta(derrotas, "derrota", "derrotas") + cuenta(gan.size, "victoria", "victorias");
     $("marcador").hidden = false;
     verRanking(filas, cF, cM, cE, cJ);
-    verMisNumeros(filas, cF, cM, cE, cJ);
+    verMisNumeros(todas, cF, cM, cE, cJ);
     RESULTADOS = new Map();
-    for (const f of filas) {
+    const nombres = new Map();                         // etiqueta -> su último nombre, aunque ganara antes de ponérselo
+    for (const f of todas) { const j = f[cJ] || "", i = j.lastIndexOf("#"); if (i > 0) nombres.set(j.slice(i + 1), j.slice(0, i)); }
+    for (const f of todas) {
+      const e = sinRapido(f[cE]), rapido = esRapido(f);
       if (!RESULTADOS.has(f[cF])) RESULTADOS.set(f[cF], { intentos: 0, ganadores: new Map() });
       const r = RESULTADOS.get(f[cF]);
-      if (f[cE] === "intento") r.intentos++;
-      else if (f[cE] === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {
-        const j = f[cJ] || "", i = j.lastIndexOf("#");
-        if (i > 0) r.ganadores.set(j.slice(i + 1) + "|" + f[cM], { nombre: j.slice(0, i), modo: f[cM] });
+      if (e === "intento") r.intentos++;
+      else if (e === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {
+        const quien = etiquetaDe(f[cJ] || ""), nombre = nombres.get(quien);
+        if (nombre) r.ganadores.set(quien + "|" + f[cM] + (rapido ? "|r" : ""), { nombre, modo: f[cM], rapido });
       }
     }
     verDias();
@@ -181,12 +193,11 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 function verRanking(filas, cF, cM, cE, cJ, donde = "ranking") {
   const tabla = new Map();
   for (const f of filas) {
-    const j = f[cJ] || "", i = j.lastIndexOf("#");
-    if (i < 1) continue;
-    const etiqueta = j.slice(i + 1), nombre = j.slice(0, i);
+    const j = f[cJ] || "", i = j.lastIndexOf("#"), nombre = i > 0 ? j.slice(0, i) : "", etiqueta = etiquetaDe(j);
+    if (!etiqueta) continue;
     if (!tabla.has(etiqueta)) tabla.set(etiqueta, { nombre, gan: new Set(), tope: 0, aleatorio: 0, normal: 0, intentos: 0 });
     const r = tabla.get(etiqueta);
-    r.nombre = nombre;
+    if (nombre) r.nombre = nombre;
     if (f[cE] === "intento") r.intentos++;
     else if (f[cE] === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {
       const k = f[cF] + "|" + f[cM];
@@ -194,7 +205,7 @@ function verRanking(filas, cF, cM, cE, cJ, donde = "ranking") {
     }
   }
   for (const r of tabla.values()) r.racha = mejorRacha([...r.gan].map((k) => k.split("|")[0]));
-  const lista = [...tabla.values()].filter((r) => r.gan.size || r.intentos)
+  const lista = [...tabla.values()].filter((r) => r.nombre && (r.gan.size || r.intentos))
     .sort((a, b) => b.gan.size - a.gan.size || b.tope - a.tope || a.intentos - b.intentos).slice(0, 20);
   if (!lista.length) return;
   const medalla = ["masterball", "ultraball", "superball"];
@@ -213,7 +224,7 @@ function cargarPokes() {
   POKES_CARGADOS = new Promise((ok, mal) => {
     const sc = document.createElement("script");
     sc.src = "datos.js?t=" + Date.now();
-    sc.onload = () => ok(POKES); sc.onerror = () => mal(new Error("no se pudieron cargar los Pokémon"));
+    sc.onload = () => ok(POKES); sc.onerror = () => { POKES_CARGADOS = null; sc.remove(); mal(new Error("no se pudieron cargar los Pokémon")); };
     document.head.appendChild(sc);
   });
   return POKES_CARGADOS;
@@ -313,15 +324,17 @@ elegirModo();
 
 async function arrancar() {
   try {
-    DIA = await (await fresco("hoy.json")).json();
-    INDICE = await (await fresco("dias/indice.json")).json();
+    const nuevo = await (await fresco("hoy.json")).json();
+    INDICE = await fresco("dias/indice.json").then((r) => r.json()).catch(() => INDICE);      // sin el índice se puede jugar igual
+    DIA = nuevo; hoy = DIA.fecha; diaVisto = Date.now();
   } catch (e) {
+    if (DIA) return;                                   // ya había un día cargado: se sigue con ese
     $("dia-num").textContent = "SIN RETO";
     $("dia-fecha").textContent = "No se ha podido cargar el reto de hoy. Prueba en un rato.";
     $("bajar").disabled = true;
     return;
   }
-  hoy = DIA.fecha;
+  $("bajar").disabled = false;
   $("dia-num").textContent = `DÍA ${DIA.dia}`;
   $("dia-fecha").textContent = "Mismo equipo que en mi vídeo del día " + DIA.dia + ", " +
     new Date(DIA.fecha + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -340,7 +353,16 @@ function horaMadrid(d = new Date()) {
     .formatToParts(d).map((x) => [x.type, x.value]));
   return { fecha: `${p.year}-${p.month}-${p.day}`, seg: (Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second) };
 }
+let cuentaEnMarcha = false;
+// Para el cartel final del combate rápido: cuándo hay equipo nuevo, dicho en una frase
+function cuandoHayEquipo() {
+  const m = horaMadrid(), hora = `${HORA_SUBIDA[0]}:${String(HORA_SUBIDA[1]).padStart(2, "0")}`;
+  if (DIA.fecha === m.fecha) return `Equipo nuevo mañana a las ${hora}, más o menos.`;
+  return m.seg < HORA_SUBIDA[0] * 3600 + HORA_SUBIDA[1] * 60 ? `Equipo nuevo hoy a las ${hora}, más o menos.` : "El equipo nuevo está al caer.";
+}
 function cuentaAtras() {
+  if (cuentaEnMarcha) return;
+  cuentaEnMarcha = true;
   const el = $("cuenta");
   const pintar = () => {
     const m = horaMadrid(), obj = HORA_SUBIDA[0] * 3600 + HORA_SUBIDA[1] * 60;
@@ -404,14 +426,14 @@ function verMisNumeros(filas, cF, cM, cE, cJ) {
   const mias = filas.filter((f) => f[cJ] && etiquetaDe(f[cJ]) === yo);
   if (!mias.length) return;
   const jugados = mias.map((f) => f[cF]);
-  const ganados = mias.filter((f) => f[cE] === "victoria").map((f) => f[cF]);
+  const ganados = mias.filter((f) => /^(rapido-)?victoria$/.test(f[cE])).map((f) => f[cF]);
   const racha = rachaActual(jugados), mejor = mejorRacha(ganados);
-  const victorias = new Set(mias.filter((f) => f[cE] === "victoria").map((f) => f[cF] + "|" + f[cM])).size;
+  const gane = (e) => new Set(mias.filter((f) => f[cE] === e).map((f) => f[cF] + "|" + f[cM])).size, rapidas = gane("rapido-victoria"), victorias = gane("victoria") + rapidas;
   const dias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
   const frase = racha >= 7 ? "Esto ya es una adicción. Qué barbaridad." : racha >= 3 ? "Mucha calma, que vas lanzado." :
     racha ? "No la sueltes." : "Hoy toca volver, que se te enfría la racha.";
-  $("mis-numeros").innerHTML = `<b>Tus números</b><span>Racha: <b>${dias(racha)}</b> seguidos jugando</span>
-    <span>Mejor racha ganando: <b>${dias(mejor)}</b></span><span>Victorias: <b>${victorias}</b></span><em>${frase}</em>`;
+  $("mis-numeros").innerHTML = `<b>Tus números</b><span>Racha: <b>${dias(racha)}</b>${racha === 1 ? "" : " seguidos"} jugando</span>
+    <span>Mejor racha ganando: <b>${dias(mejor)}</b></span><span>Victorias: <b>${victorias}</b>${rapidas ? (rapidas === victorias ? " en combate rápido" : ` (${rapidas} en combate rápido)`) : ""}</span><em>${frase}</em>`;
   $("mis-numeros").hidden = false;
 }
 
@@ -427,7 +449,7 @@ function verDias() {
     const equipo = esHoy ? Array(6).fill('<img src="img/pokeball.png" alt="" width="40" height="40" class="tapado">').join("")
       : d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="64" height="64" loading="lazy">`).join("");
     const gan = r ? [...r.ganadores.values()].sort((a, b) => orden[a.modo] - orden[b.modo]) : [];
-    const chips = gan.slice(0, 15).map((g) => `<span class="ch ${g.modo}">${esc(g.nombre)}</span>`).join("") +
+    const chips = gan.slice(0, 15).map((g) => `<span class="ch ${g.modo}">${esc(g.nombre)}${g.rapido ? "<small>rápido</small>" : ""}</span>`).join("") +
       (gan.length > 15 ? `<span class="ch mas">y ${gan.length - 15} más</span>` : "");
     const datos = r ? `${r.intentos} ${r.intentos === 1 ? "intento" : "intentos"} · ${gan.length} ${gan.length === 1 ? "victoria" : "victorias"}` : "";
     const vacio = esHoy ? "Nadie todavía. ¿Serás el primero?" : "Nadie la ganó. Normal, con ese equipo.";
@@ -441,7 +463,7 @@ function verDias() {
 $("nombre").value = nombreGuardado();
 $("nombre").onchange = () => {
   const n = limpiarNombre($("nombre").value);
-  if (n) { localStorage.setItem("reto-cintia-nombre", n); $("nombre").value = n; $("estado-nombre").textContent = "Guardado."; }
+  if (n) { ALMACEN.setItem("reto-cintia-nombre", n); $("nombre").value = n; $("estado-nombre").textContent = "Guardado."; }
   else $("estado-nombre").textContent = "Pon de 3 a 16 letras o números.";
 };
 $("bajar").onclick = async () => {
@@ -457,12 +479,12 @@ $("bajar").onclick = async () => {
     if (m === "aleatorio") {
       const pokes = await cargarPokes(), eq = equipoAleatorio(pokes);
       sav = partidaAleatoria(sav, pokes, eq);
-      localStorage.setItem("reto-cintia-ultimo-aleatorio", JSON.stringify(fichaAleatoria(pokes, eq)));
+      ALMACEN.setItem("reto-cintia-ultimo-aleatorio", JSON.stringify(fichaAleatoria(pokes, eq)));
     }
     descargar(sav, "Cintia.sav");
     registrar("intento", modo());
     const ci = `reto-cintia-intentos-${hoy}-${m}`;
-    localStorage.setItem(ci, String(Number(localStorage.getItem(ci) || 0) + 1));
+    ALMACEN.setItem(ci, String(Number(ALMACEN.getItem(ci) || 0) + 1));
     $("perdi").disabled = false;
   } catch (e) { alert("No se pudo descargar la partida: " + e.message); }
 };
@@ -470,7 +492,7 @@ $("perdi").onclick = () => {
   registrar("derrota", modo());
   $("perdi").disabled = true;
   $("estado-res").className = "estado"; $("estado-res").textContent = "Apuntado. Este era el equipo:";
-  const ult = localStorage.getItem("reto-cintia-ultimo-aleatorio");
+  const ult = ALMACEN.getItem("reto-cintia-ultimo-aleatorio");
   const eq = modo() === "aleatorio" && ult ? JSON.parse(ult) : DIA.equipo;
   if (modo() === "aleatorio" && ult) revelar(80, eq); else revelar(nivel());
   tarjeta({ gano: false, modo: modo(), dia: DIA.dia, intentos: intentosHoy(modo()), equipo: eq, nombre: nombreGuardado() });
@@ -486,10 +508,10 @@ $("prueba").onchange = async (e) => {
   e.target.value = "";
   if (!r && buscarAleatorio(sav, await cargarPokes())) {
     const clave = `reto-cintia-gano-${hoy}-aleatorio`;
-    if (localStorage.getItem(clave) !== "1") { registrar("victoria", "aleatorio"); localStorage.setItem(clave, "1"); }
+    if (ALMACEN.getItem(clave) !== "1") { registrar("victoria", "aleatorio"); ALMACEN.setItem(clave, "1"); }
     est.className = "estado ok";
     est.textContent = "¡VICTORIA COMPROBADA EN MODO ALEATORIO! Le has ganado a Cintia a tope con un equipo al azar. Cuéntamelo en los comentarios.";
-    const ult = localStorage.getItem("reto-cintia-ultimo-aleatorio");
+    const ult = ALMACEN.getItem("reto-cintia-ultimo-aleatorio");
     if (ult) tarjeta({ gano: true, modo: "aleatorio", dia: DIA.dia, intentos: intentosHoy("aleatorio"), equipo: JSON.parse(ult), nombre: nombreGuardado() });
     verMarcador();
     return;
@@ -500,7 +522,7 @@ $("prueba").onchange = async (e) => {
     return;
   }
   const clave = `reto-cintia-gano-${r.fecha}-${r.modo}`;
-  if (r.fecha === hoy && localStorage.getItem(clave) !== "1") { registrar("victoria", r.modo); localStorage.setItem(clave, "1"); }
+  if (r.fecha === hoy && ALMACEN.getItem(clave) !== "1") { registrar("victoria", r.modo); ALMACEN.setItem(clave, "1"); }
   est.className = "estado ok";
   est.textContent = `¡VICTORIA COMPROBADA${r.modo === "tope" ? " EN MODO RENCLOT" : ""}! Le has ganado a Cintia con el equipo del día ${r.dia}.` +
     (r.fecha === hoy ? " Cuéntamelo en los comentarios." : " (Es de otro día: no cuenta para el marcador de hoy.)");
@@ -514,9 +536,11 @@ $("rom").onchange = (e) => e.target.files[0] && parchear(e.target.files[0]);
 arrancar();
 
 // ---------- tarjeta para compartir el resultado (14/12) ----------
-const intentosHoy = (m) => Number(localStorage.getItem(`reto-cintia-intentos-${hoy}-${m}`) || 0);
+const intentosHoy = (m) => Number(ALMACEN.getItem(`reto-cintia-intentos-${hoy}-${m}`) || 0);
 const NOMBRE_MODO = { tope: "Modo Renclot", aleatorio: "Modo Aleatorio", normal: "Modo Normal" };
-const ordinal = (n) => `${n}.º`;
+const WEB = "https://renclot.github.io/reto-cintia/";
+const textoReto = ({ gano, tumbados, intentos, dia, aleatorio }) => `Reto Cintia, día ${dia}: ${gano ? (intentos === 1 ? "le he ganado a la primera" : intentos > 1 ? `le he ganado en ${intentos} intentos` : "le he ganado") :
+  tumbados ? `le he tumbado a ${tumbados} de 6` : "me ha barrido"}. ${aleatorio ? "A ver tú." : gano ? "Es el mismo equipo, a ver tú." : "A ver si tú puedes, es el mismo equipo."}`;
 function cargarImg(src) {
   return new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 }
@@ -535,7 +559,7 @@ async function tarjetaDesdeEnlace() {
             intentos: Math.min(Number(q.get("i")) || 0, 999), equipo, nombre: limpiarNombre(q.get("n") || "") || "" });
 }
 
-async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, detalle }) {
+async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, tumbados = 0 }) {
   const c = $("tarjeta"), g = c.getContext("2d"), W = c.width, H = c.height;
   await document.fonts.load('700 40px "Chakra Petch"');
   const [cintia, logo, ...sprites] = await Promise.all([cargarImg("img/cintia.webp"), cargarImg("img/logo.png"),
@@ -553,13 +577,13 @@ async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, detalle }
   g.fillStyle = "#ffcb05"; g.font = T(64); g.fillText(`RETO CINTIA · DÍA ${dia}`, 60, 240);
   // resultado
   g.fillStyle = "#ffffff"; g.font = T(110);
-  const lineas = gano ? ["LE HE", "GANADO"] : ["ME HA", "BARRIDO"];
+  const lineas = gano ? ["LE HE", "GANADO"] : tumbados ? ["LE TUMBÉ", `A ${tumbados} DE 6`] : ["ME HA", "BARRIDO"];
   g.fillText(lineas[0], 60, 380); g.fillStyle = gano ? "#7be495" : "#ff5a4f"; g.fillText(lineas[1], 60, 490);
   g.fillStyle = "#e6e6ee"; g.font = T(40, 500);
-  const veces = intentos > 0 ? ` al ${ordinal(intentos)} intento` : "";
+  const veces = !intentos ? "" : gano ? (intentos === 1 ? ", a la primera" : `, en ${intentos} intentos`) : `, intento ${intentos}`;
   g.fillText(`${NOMBRE_MODO[m]}${veces}`, 60, 560);
   g.fillStyle = "#b9b9c2"; g.font = T(34, 500);
-  g.fillText(detalle || (gano ? "Renclot no se lo cree." : "No pasa nada, mañana hay otro."), 60, 612);
+  g.fillText(gano ? "Renclot no se lo cree." : "Cada día, un equipo nuevo.", 60, 612);
   if (nombre) { g.fillStyle = "#ffcb05"; g.font = T(36); g.fillText(nombre, 60, 680); }
   // equipo
   g.fillStyle = "rgba(20,20,22,.82)"; g.fillRect(40, 720, W - 80, 330);
@@ -593,7 +617,7 @@ async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, detalle }
     const f = new File([b], nombreFichero, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
       $("tarjeta-compartir").hidden = false;
-      $("tarjeta-compartir").onclick = () => navigator.share({ files: [f], text: "¿Le ganas tú? renclot.github.io/reto-cintia" }).catch(() => {});
+      $("tarjeta-compartir").onclick = () => navigator.share({ files: [f], text: textoReto({ gano, tumbados, intentos, dia, aleatorio: /aleatorio/.test(m) }) + " " + WEB }).catch(() => {});
     }
   });
 }

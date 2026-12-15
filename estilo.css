@@ -69,6 +69,8 @@ h1 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.08; margin: 14px 0 14px
 .marcador { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font-size: 15px; color: var(--suave); }
 .marcador b { color: var(--oro); font-size: 26px; margin-right: 4px; }
 
+.jugar-ya { margin: 4px 0 18px; } .jugar-ya .boton { font-size: 22px; padding: 16px 34px; } .jugar-ya p { margin: 12px 0 0; font-size: 15px; color: var(--suave); } .jugar-ya a { color: var(--oro); } .jugar-ya .aviso-carga { margin-top: 4px; color: var(--oro); } .aviso-carga:empty { display: none; }
+.ch small { margin-left: 5px; opacity: .75; }
 .acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .boton {
   display: inline-block; text-decoration: none; cursor: pointer; font-size: 18px; font-weight: 700;
@@ -157,6 +159,8 @@ footer img { height: auto; opacity: .9; }
   .barra { flex-direction: column; align-items: stretch; position: static; }
   .marca img { height: 40px; margin: 0 auto; }
   .redes { justify-content: center; }
+  .barra .redes { flex-wrap: nowrap; gap: 6px; } .barra .red { padding: 10px 11px; font-size: 14px; }
+  .jugar-ya .boton { width: 100%; box-sizing: border-box; } .solo-pc { display: none; }
   .portada { grid-template-columns: 1fr; padding-top: 24px; }
   .cintia { position: absolute; right: -30px; top: 10px; width: 46%; max-height: 330px; opacity: .35; z-index: -1; }
   .portada-texto { padding-bottom: 28px; }

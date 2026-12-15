@@ -28,7 +28,7 @@ const HAB_ES = {
   121: "Cambia de tipo según la tabla que lleve.", 122: "Con sol, más Ataque y Def. Especial.", 123: "Si el rival está dormido, le quita PS cada turno." };
 
 const ATAQUE_ES = {
-  facade: "El doble de fuerte si estás quemado, envenenado o paralizado.", uturn: "Pegas y te cambias por otro.", suckerpunch: "Pega antes, pero solo si el rival va a atacar.", pursuit: "El doble de fuerte si el rival se está cambiando.",
+  facade: "El doble de fuerte si estás envenenado o paralizado. Quemado pega como siempre.", uturn: "Pegas y te cambias por otro.", suckerpunch: "Pega antes, pero solo si el rival va a atacar.", pursuit: "El doble de fuerte si el rival se está cambiando.",
   payback: "El doble de fuerte si atacas después que el rival.", triattack: "20 % de quemar, congelar o paralizar.", uproar: "Dura varios turnos y nadie puede dormirse.", flail: "Más fuerte cuantos menos PS te quedan.",
   transform: "Te conviertes en el rival, con sus ataques.", eruption: "Más flojo cuantos menos PS te quedan.", waterspout: "Más flojo cuantos menos PS te quedan.", hiddenpower: "El tipo y la potencia dependen de cada Pokémon.",
   counter: "Devuelve el doble del último golpe físico. Va el último.", mirrorcoat: "Devuelve el doble del último golpe especial. Va el último.", destinybond: "Si te debilita antes de que vuelvas a moverte, cae contigo.",

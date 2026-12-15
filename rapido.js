@@ -98,7 +98,7 @@ function crearCombate(equipo, modoC, semilla) {
   if (b.requestState === "teampreview") b.makeChoices("default", "default");
   for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
   conRestaurar(b); conHabilidades(b);
-  return { b, modo: modoC, restaurar: 4, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
+  return { b, modo: modoC, reglas: 2, restaurar: 4, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
 }
 
 // ---------- guardar y rehacer un combate ----------
@@ -107,6 +107,7 @@ function crearCombate(equipo, modoC, semilla) {
 const huella = (R) => R.b.getAllPokemon().map((p) => [p.name, p.hp, p.status, ...p.moveSlots.map((m) => m.pp)].join()).join("|") + "|" + R.b.turn + "|" + R.b.prng.getSeed() + "|" + R.restaurar;
 function rehacerCombate(g) {
   const R = crearCombate(g.eq, g.modo, g.semilla);
+  R.reglas = g.reglas || 1;
   for (const [quien, que] of g.hechos) {
     if (!(que === "restaurar" ? restaurarTodo(R) : R.b.choose(quien, que))) throw new Error("el combate guardado no cuadra");
     R.hechos.push([quien, que]);
@@ -156,7 +157,8 @@ function decideCintia(R) {
   // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego
   const usados = 4 - R.restaurar;
   if (R.restaurar && p.hp < p.maxhp / 4 && (usados === 0 || ella.pokemonLeft <= 4 - usados + 1)) return "restaurar";
-  const ruido = R.modo === "normal" ? 0.45 : 0.12, lenta = p.getStat("spe") < yo.getStat("spe");
+  const ruido = R.modo === "normal" ? 0.02 : 0.12,      // en Normal, lo justo para desempatar, como en el juego
+     lenta = p.getStat("spe") < yo.getStat("spe");
   let mejor = ops[0], nota = -1, maximo = 0;
   for (const m of ops) maximo = Math.max(maximo, m.d = dano(b, p, yo, b.dex.moves.get(m.id)));
   for (const m of ops) {
@@ -187,7 +189,9 @@ function turnoDeCintia(R) {
 function restaurarTodo(R) {
   const ella = R.b.sides[1];
   if (!R.b.choose("p2", "default")) return false;
-  R.restaurar--;
+  // Como en el juego (TrainerAI_ShouldUseItem): al curarse se gastan también los huecos que ya podía usar por los pocos que le quedan vivos.
+  // Así no se cura cuatro veces seguidas con el último. Los combates guardados antes del cambio siguen con la cuenta vieja.
+  R.restaurar = R.reglas === 1 ? R.restaurar - 1 : Math.max(0, Math.min(R.restaurar - 1, ella.pokemonLeft - 2));
   ella.choice.actions = [{ choice: "event", event: "RestaurarTodo", pokemon: ella.active[0], order: 110, priority: 0, speed: 1 }];
   return true;
 }

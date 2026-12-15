@@ -114,7 +114,7 @@ async function jugarMovil() {
   if (!nombreGuardado()) {
     const n = limpiarNombre($("m-nombre").value);
     if (!n) { mestado("Pon primero tu nombre: de 3 a 16 letras o números.", "mal"); $("m-nombre").focus(); return; }
-    localStorage.setItem("reto-cintia-nombre", n); $("nombre").value = n;
+    ALMACEN.setItem("reto-cintia-nombre", n); $("nombre").value = n;
   }
   const m = mmodo();
   $("m-jugar").disabled = true;
@@ -128,7 +128,7 @@ async function jugarMovil() {
       sav = partidaAleatoria(sav, pokes, eq);
       equipo = fichaAleatoria(pokes, eq);
       ficha = { dia: DIA.dia, fecha: hoy, especies: eq.ids.map((i) => i + 1), pids: eq.ids.map((i, k) => u32(b64(pokes[i]["80"][eq.variantes[k]][0]), 0)) };
-      localStorage.setItem("reto-cintia-ultimo-aleatorio", JSON.stringify(equipo));
+      ALMACEN.setItem("reto-cintia-ultimo-aleatorio", JSON.stringify(equipo));
     }
     let rom;
     try { rom = new Uint8Array(await M.rom.arrayBuffer()); }
@@ -196,12 +196,12 @@ addEventListener("message", (e) => {
     M.partida.contada = true;
     const m = M.partida.modo, ci = `reto-cintia-intentos-${hoy}-${m}`;
     registrar("intento", m); contar("movil-partida-" + m);
-    localStorage.setItem(ci, String(Number(localStorage.getItem(ci) || 0) + 1));
+    ALMACEN.setItem(ci, String(Number(ALMACEN.getItem(ci) || 0) + 1));
   } else if (d.sav && !M.ganado) {
     if (!buscarEnSalon(new Uint8Array(d.sav), [M.partida.ficha])) return;
     M.ganado = true;
     const m = M.partida.modo, clave = `reto-cintia-gano-${hoy}-${m}`;
-    if (localStorage.getItem(clave) !== "1") { registrar("victoria", m); localStorage.setItem(clave, "1"); }
+    if (ALMACEN.getItem(clave) !== "1") { registrar("victoria", m); ALMACEN.setItem(clave, "1"); }
     contar("movil-victoria");
     dialogo("¡VICTORIA COMPROBADA!", "Le has ganado a Cintia. Estoy flipando. Ya estás en el ranking.", [
       ["Ver mi tarjeta", "oro", () => { cerrarJuego(); ensenar(true); verMarcador(); }],

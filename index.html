@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <link rel="icon" href="img/renclot.jpg">
-<link rel="stylesheet" href="estilo.css">
-<link rel="stylesheet" href="rapido.css?v=1215c">
+<link rel="stylesheet" href="estilo.css?v=1215d">
+<link rel="stylesheet" href="rapido.css?v=1215d">
 </head>
 <body>
 
@@ -42,7 +42,12 @@
   <div class="portada-texto">
     <p class="dia-num" id="dia-num">DÍA —</p>
     <h1>¿Le ganas a Cintia con mi equipo de hoy?</h1>
-    <p class="sub">Cada día la ruleta me da 6 Pokémon al azar y me planto delante de Cintia con las 8 medallas. Aquí tienes la misma partida y el mismo equipo sorpresa: no sabrás qué te ha tocado hasta el primer turno. Si la ganas tú y yo no, no pasa nada. Bueno, un poco sí.</p>
+    <div class="jugar-ya solo-rapido" hidden>
+      <button class="boton oro" id="ir-rapido">Jugar ya</button>
+      <p>Sin instalar nada y sin cuenta. <a href="#rapido">Elegir otro modo</a></p>
+      <p id="ir-rapido-aviso" class="aviso-carga" role="status"></p>
+    </div>
+    <p class="sub">Cada día la ruleta me da 6 Pokémon al azar y me planto delante de Cintia. Te dejo el mismo equipo sorpresa: no sabrás qué te ha tocado hasta el primer turno. Si la ganas tú y yo no, no pasa nada. Bueno, un poco sí.</p>
     <div class="kit">
       <div class="kit-fila">
         <span class="kit-nombre">Tu equipo</span>
@@ -60,8 +65,7 @@
     <div id="marcador" class="marcador" hidden></div>
     <div id="mis-numeros" class="mis-numeros" hidden></div>
     <div class="acciones">
-      <a class="boton oro solo-rapido" id="ir-rapido" href="#rapido" hidden>Combate rápido</a>
-      <a class="boton oro" href="RetoCintia.zip" download>Descargar para Windows</a>
+      <a class="boton linea solo-pc" href="RetoCintia.zip" download>Descargar para Windows</a>
       <a class="boton oro solo-movil" id="ir-jugar" href="#jugar" hidden>Jugar aquí mismo</a>
       <a class="boton linea" href="#a-mano">Móvil, Mac u otro emulador</a>
     </div>
@@ -76,7 +80,7 @@
 <main>
   <section class="bloque compartir" id="compartir" hidden>
     <h2 id="compartir-titulo">Tu resultado</h2>
-    <p class="nota">Súbela a tus historias o pégala en los comentarios de mi vídeo, que quiero verla.</p>
+    <p class="nota">Súbela a tus historias o mándasela a un colega, a ver si puede. Y ponme en los comentarios del vídeo a cuántos le has tumbado.</p>
     <div class="compartir-caja">
       <canvas id="tarjeta" width="1080" height="1350" aria-label="Tarjeta con tu resultado del reto"></canvas>
       <div class="compartir-botones">
@@ -90,19 +94,20 @@
     <p>Sin ROM y sin instalar nada. Le das y ya estás delante de Cintia, con mi equipo de hoy o con uno al azar.</p>
     <p id="r-prueba" class="aviso-app" hidden><b>Versión de prueba.</b> Todavía no cuenta en el ranking.</p>
     <div id="r-medias" class="aviso-app r-medias" hidden><p id="r-medias-texto"></p><button id="r-seguir" class="boton oro">Seguir donde lo dejaste</button></div>
-    <div id="r-nombre-caja">
-      <label for="r-nombre">Tu nombre para el ranking</label>
-      <input id="r-nombre" class="campo" maxlength="16" placeholder="3 a 16 letras o números" autocomplete="nickname">
-    </div>
     <fieldset class="m-modos">
       <legend>Modo</legend>
       <label><input type="radio" name="rmodo" value="tope" checked><span>Renclot</span></label>
       <label><input type="radio" name="rmodo" value="aleatorio"><span>Aleatorio</span></label>
       <label><input type="radio" name="rmodo" value="normal"><span>Normal</span></label>
     </fieldset>
+    <p id="r-modo-txt" class="r-modo-txt"></p>
     <p id="r-intentos" class="r-intentos"></p>
     <div class="m-botones"><button id="r-jugar" class="boton oro">A por Cintia</button></div>
     <p id="r-estado" class="estado" role="status"></p>
+    <div id="r-nombre-caja">
+      <label for="r-nombre">Tu nombre para el ranking, si quieres salir</label>
+      <input id="r-nombre" class="campo" maxlength="16" placeholder="Mejor un mote" autocomplete="off">
+    </div>
     <p class="nota">Es un simulador con las reglas del Platino: mismos Pokémon, niveles y ataques. Lleva su propio ranking, aparte del que se juega con el juego de verdad.</p>
   </section>
 
@@ -133,7 +138,7 @@
     <ul class="lista-modos">
       <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y objetos. Mi equipo del día a Nv 80. Vas a sufrir lo mismo que yo.</span></li>
       <li><b>Aleatorio</b><span>Cintia a tope y en cada intento un equipo al azar distinto, a Nv 80. Si te sale un Magikarp, mucha calma.</span></li>
-      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. Para calentar, que no pasa nada.</span></li>
+      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. Más fácil que el mío, pero también te revienta.</span></li>
     </ul>
     <p class="nota">El lanzador de Windows trae el emulador con los controles puestos. La primera vez eliges tu ROM de Platino en español y ya está: cada vez que le das a Jugar se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar, que el lanzador lo comprueba y te mete en el ranking. Sin trampas, que os conozco.</p>
   </section>
@@ -308,11 +313,11 @@
     <div><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js"></script>
-<script src="movil.js"></script>
-<script src="rapido_nombres.js?v=1215c"></script>
-<script src="rapido.js?v=1215c"></script>
-<script src="rapido_textos.js?v=1215c"></script>
-<script src="rapido_ui.js?v=1215c"></script>
+<script src="app.js?v=1215d"></script>
+<script src="movil.js?v=1215d"></script>
+<script src="rapido_nombres.js?v=1215d"></script>
+<script src="rapido.js?v=1215d"></script>
+<script src="rapido_textos.js?v=1215d"></script>
+<script src="rapido_ui.js?v=1215d"></script>
 </body>
 </html>
