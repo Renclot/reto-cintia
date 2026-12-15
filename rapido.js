@@ -91,14 +91,23 @@ function statAhora(b, p, k) {
   b.mirando = true;
   try { return Math.floor(p.getStat(k)) || p.storedStats[k]; } catch (e) { b.falloStat = `${p.ability} ${k} ${e.message}`; return p.calculateStat(k, p.boosts[k]); } finally { Object.assign(b, { mirando: false, eventDepth, event, effect, effectState }); }
 }
+// Cada modo: qué Cintia sale («tope» = Nv 80-84 con objetos; «normal» = la del juego, Nv 58-62), cuántos Restaurar Todo lleva,
+// cuánto se equivoca al elegir ataque (ruido), si cambia cuando no te hace nada (lista) y a qué nivel va tu equipo.
+const DIFICULTAD = {
+  tope: { cintia: "tope", restaurar: 4, ruido: 0.12, lista: true, nivel: 80 },
+  aleatorio: { cintia: "tope", restaurar: 4, ruido: 0.12, lista: true, nivel: 80 },
+  normal: { cintia: "normal", restaurar: 2, ruido: 0.1, nivel: 67 },
+  lloron: { cintia: "normal", restaurar: 0, ruido: 0.6, nivel: 72 },
+};
 function crearCombate(equipo, modoC, semilla) {
   const b = new SIM.Battle({ formatid: "gen4customgame", seed: semilla });
   b.setPlayer("p1", { name: "Tú", team: equipo.map((p) => aSet(p, b.dex)) });
-  b.setPlayer("p2", { name: "Cintia", team: NOMBRES_ES.cintia[modoC === "normal" ? "normal" : "tope"].map((p) => aSet(p, b.dex)) });
+  b.setPlayer("p2", { name: "Cintia", team: NOMBRES_ES.cintia[DIFICULTAD[modoC].cintia].map((p) => aSet(p, b.dex)) });
   if (b.requestState === "teampreview") b.makeChoices("default", "default");
   for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
   conRestaurar(b); conHabilidades(b);
-  return { b, modo: modoC, reglas: 2, restaurar: 4, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
+  const { restaurar, ruido } = DIFICULTAD[modoC];
+  return { b, modo: modoC, reglas: 3, restaurar, ruido, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
 }
 
 // ---------- guardar y rehacer un combate ----------
@@ -107,7 +116,7 @@ function crearCombate(equipo, modoC, semilla) {
 const huella = (R) => R.b.getAllPokemon().map((p) => [p.name, p.hp, p.status, ...p.moveSlots.map((m) => m.pp)].join()).join("|") + "|" + R.b.turn + "|" + R.b.prng.getSeed() + "|" + R.restaurar;
 function rehacerCombate(g) {
   const R = crearCombate(g.eq, g.modo, g.semilla);
-  R.reglas = g.reglas || 1;
+  R.reglas = g.reglas || 1; if (R.reglas < 3) R.restaurar = 4;      // los de antes de repartir la dificultad por modos (15/12)
   for (const [quien, que] of g.hechos) {
     if (!(que === "restaurar" ? restaurarTodo(R) : R.b.choose(quien, que))) throw new Error("el combate guardado no cuadra");
     R.hechos.push([quien, que]);
@@ -155,10 +164,9 @@ function decideCintia(R) {
   const ops = pet.active[0].moves.map((m, i) => ({ ...m, n: i + 1 })).filter((m) => !m.disabled);
   if (ops.length < 2) return "move " + (ops[0] ? ops[0].n : 1);      // forzada (recarga, Forcejeo)
   // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego
-  const usados = 4 - R.restaurar;
-  if (R.restaurar && p.hp < p.maxhp / 4 && (usados === 0 || ella.pokemonLeft <= 4 - usados + 1)) return "restaurar";
-  const ruido = R.modo === "normal" ? 0.02 : 0.12,      // en Normal, lo justo para desempatar, como en el juego
-     lenta = p.getStat("spe") < yo.getStat("spe");
+  const usados = DIFICULTAD[R.modo].restaurar - R.restaurar;
+  if (R.restaurar > 0 && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1)) return "restaurar";
+  const ruido = R.ruido, lenta = p.getStat("spe") < yo.getStat("spe");
   let mejor = ops[0], nota = -1, maximo = 0;
   for (const m of ops) maximo = Math.max(maximo, m.d = dano(b, p, yo, b.dex.moves.get(m.id)));
   for (const m of ops) {
@@ -172,7 +180,7 @@ function decideCintia(R) {
     n *= 1 + (Math.random() - 0.5) * 2 * ruido;
     if (n > nota) { nota = n; mejor = m; }
   }
-  if (R.modo !== "normal" && maximo === 0 && !pet.active[0].trapped && ella.pokemonLeft > 1) return cambioDeCintia(b);   // no le hace nada
+  if (DIFICULTAD[R.modo].lista && maximo === 0 && !pet.active[0].trapped && ella.pokemonLeft > 1) return cambioDeCintia(b);   // no le hace nada
   return "move " + mejor.n;
 }
 

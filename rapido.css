@@ -101,9 +101,8 @@
 .r-pareja { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .r-pareja > div { background: #2b2b32; border-radius: 10px; padding: 6px 8px; text-align: center; }
 .r-pareja img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; } .r-hoja .r-pareja p { font-size: 14px; line-height: 1.3; } .r-pareja p b { display: block; font-family: var(--titulos); font-size: 18px; }
 
-.r-par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .r-par .boton { padding-inline: 8px; } .r-copiar { box-sizing: border-box; max-width: none; resize: none; } .r-apuntate label[hidden] { display: none; }
+.r-par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .r-par .boton { padding-inline: 8px; } .r-copiar { box-sizing: border-box; max-width: none; resize: none; }
 .r-hoja .r-sigue { color: #fff; text-align: center; } .r-sigue a { color: var(--oro); font-weight: 700; } .r-hoja .r-cuando { text-align: center; font-size: 14px; }
-.r-apuntate label { display: block; font-weight: 700; margin-bottom: 6px; } .r-apuntate div { display: flex; gap: 8px; } .r-apuntate div[hidden] { display: none; } .r-apuntate .campo { flex: 1; min-width: 0; } .r-apuntate .boton { padding: 10px 14px; font-size: 16px; } .r-hoja .r-apuntate p { margin-top: 6px; color: var(--oro); }
 
 /* Ficha de un Pokémon y avisos */
 .r-hoja { position: absolute; inset: 0; background: rgba(0, 0, 0, .8); display: flex; padding: 12px; z-index: 5; }
@@ -112,20 +111,23 @@
 .r-hoja h3 { margin: 4px 0 0; font-family: var(--titulos); font-size: 17px; }
 .r-hoja p { margin: 0; color: var(--suave); } .r-hoja p b { color: #fff; }
 .r-hoja .r-llevas { display: block; color: var(--oro); font-family: var(--titulos); font-size: 20px; margin-bottom: 6px; }
-.r-ficha { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: center; }
-.r-ficha img { width: 88px; height: 88px; object-fit: contain; image-rendering: pixelated; background: #141416; border-radius: 12px; }
+.r-otros { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.r-otros button { padding: 2px 4px 5px; border: 2px solid transparent; border-radius: 10px; background: #2b2b32; cursor: pointer; } .r-otros .este { border-color: var(--oro); }
+.r-otros img { display: block; width: 100%; height: 34px; object-fit: contain; image-rendering: pixelated; }
+.r-ficha { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 12px; align-items: center; }
+.r-ficha img { width: 68px; height: 68px; object-fit: contain; image-rendering: pixelated; background: #141416; border-radius: 12px; }
 .r-ficha > div { display: grid; gap: 6px; } .r-ficha p { font-size: 15px; }
 .r-tipos { display: flex; flex-wrap: wrap; gap: 6px; } .r-tipos span { font-family: var(--titulos); font-weight: 700; font-size: 14px; line-height: 1.5; padding: 0 9px; border-radius: 5px; color: #141416; background: var(--t); }
 .r-vida { display: flex; align-items: center; gap: 10px; font-size: 14px; } .r-vida .ps { flex: 1; margin: 0; } .r-vida b { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.r-habilidad { font-size: 15px; line-height: 1.35; background: #2b2b32; border-radius: 10px; padding: 8px 12px; } .r-habilidad b { display: block; font-family: var(--titulos); font-size: 16px; }
+.r-habilidad { font-size: 14px; line-height: 1.3; background: #2b2b32; border-radius: 10px; padding: 6px 12px; } .r-habilidad b { display: block; font-family: var(--titulos); font-size: 16px; }
 .r-movs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .r-movs li { display: grid; grid-template-columns: minmax(0, 1fr) 56px 60px 58px; align-items: stretch; background: #2b2b32; border-radius: 10px; overflow: hidden; }
-.r-movs div { background: var(--t, #c9c9d2); color: #141416; padding: 6px 10px; } .r-movs div b { display: block; font-family: var(--titulos); font-size: 16px; line-height: 1.15; } .r-movs div small { font-size: 13px; font-weight: 600; }
+.r-movs div { background: var(--t, #c9c9d2); color: #141416; padding: 4px 10px; } .r-movs div b { display: block; font-family: var(--titulos); font-size: 16px; line-height: 1.15; } .r-movs div small { font-size: 13px; font-weight: 600; }
 .r-movs span { display: grid; align-content: center; justify-items: center; } .r-movs span small { font-size: 12px; color: #c9c9d2; } .r-movs span b { font-size: 16px; font-variant-numeric: tabular-nums; }
-.r-hoja .r-movs p { grid-column: 1 / -1; padding: 5px 10px 6px; font-size: 14px; line-height: 1.3; color: #e6e6ec; }
-.r-stats { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; font-size: 15px; }
-.r-stats div { display: grid; grid-template-columns: auto 1fr; align-items: baseline; } .r-stats dt { color: #d6d6de; } .r-stats dd { white-space: nowrap; margin: 0; text-align: right; font-variant-numeric: tabular-nums; } .r-stats dd s { font-size: 12px; color: #b9b9c2; margin-right: 6px; } .r-stats b { font-size: 17px; }
-.r-stats i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #3b3b44; overflow: hidden; margin-top: 3px; } .r-stats u { display: block; height: 100%; background: var(--oro); border-radius: 4px; }
+.r-hoja .r-movs p { grid-column: 1 / -1; padding: 3px 10px 4px; font-size: 14px; line-height: 1.25; color: #e6e6ec; }
+.r-stats { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 14px; font-size: 14px; }
+.r-stats div { display: grid; grid-template-columns: auto 1fr; align-items: baseline; } .r-stats dt { color: #d6d6de; } .r-stats dd { white-space: nowrap; margin: 0; text-align: right; font-variant-numeric: tabular-nums; } .r-stats dd s { font-size: 12px; color: #b9b9c2; margin-right: 6px; } .r-stats b { font-size: 16px; } @media (max-width: 440px) { .r-stats dd s { display: none; } }
+.r-stats i { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: #3b3b44; overflow: hidden; margin-top: 2px; } .r-stats u { display: block; height: 100%; background: var(--oro); border-radius: 4px; }
 .r-stats .sube b { color: #6fe081; } .r-stats .sube u { background: #6fe081; } .r-stats .baja b { color: #ff8278; } .r-stats .baja u { background: #ff8278; }
 .r-pie { position: sticky; bottom: -18px; margin: 4px -18px -18px; padding: 10px 18px 18px; background: var(--panel); display: flex; flex-wrap: wrap; gap: 10px; }
 .r-pie p { flex: 1 0 100%; } .r-pie .boton { flex: 1 1 0; padding-inline: 12px; } .r-pie .oro { flex-grow: 2; }
@@ -157,3 +159,15 @@
   .r-texto { font-size: 15px; height: calc(2.7em + 16px); padding: 4px 12px; border-block-width: 3px; } .r-equipo { padding: 6px 12px; min-height: 0; } .r-equipo img { height: 38px; } .r-redes { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .sprite, .r-cintia, .r-juego .ps i { transition: none; } .sprite.dano, .golpe .r-lado, .golpazo .r-lado, .r-destello.va, .r-destello.poco { animation: none; } }
+
+/* el nombre, antes del primer combate */
+.r-pide { border: 0; border-radius: 18px; padding: 22px; width: min(calc(100% - 24px), 420px); box-sizing: border-box; background: var(--panel); color: var(--texto); } .r-pide::backdrop { background: rgba(0, 0, 0, .8); }
+.r-pide[open] { display: block; } .r-pide form { display: grid; gap: 12px; } .r-pide h2, .r-pide p { margin: 0; } .r-pide p { color: var(--suave); } .r-pide .campo { width: 100%; max-width: none; box-sizing: border-box; font-size: 18px; } .r-pide .estado:empty { display: none; }
+
+/* ficha en móviles bajitos */
+@media (max-height: 700px) and (max-width: 560px) {
+  .r-hoja { padding: 6px; } .r-hoja > div { padding: 12px; gap: 7px; } .r-pie { bottom: -12px; margin: 0 -12px -12px; padding: 8px 12px 12px; } .r-pie .boton { font-size: 16px; padding: 10px 8px; }
+  .r-otros img { height: 24px; } .r-ficha { grid-template-columns: 52px minmax(0, 1fr); } .r-ficha img { width: 52px; height: 52px; } .r-ficha h2 { font-size: 20px; } .r-ficha > div { gap: 3px; }
+  .r-movs { gap: 4px; } .r-movs div { padding: 2px 8px; } .r-movs div b { font-size: 14.5px; } .r-movs div small { display: block; font-size: 12px; line-height: 1.2; } .r-movs span small { font-size: 11px; line-height: 1.1; } .r-movs span b { font-size: 14.5px; line-height: 1.15; } .r-hoja .r-movs p { font-size: 13px; padding: 1px 8px 2px; }
+  .r-stats { gap: 4px 12px; } .r-habilidad { padding: 4px 10px; font-size: 13px; } .r-habilidad b { font-size: 14px; }
+}

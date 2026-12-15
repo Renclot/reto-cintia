@@ -59,3 +59,86 @@ function efectoAtaque(mv) {
   if (mv.accuracy === true && mv.category !== "Status") t.push("No falla nunca");
   return t.length ? t.join(". ") + "." : "";
 }
+
+// ---------- frases del final (Pau, 15/12: variadas y rotando) ----------
+// Montones según a cuántos tumbaste. {n} = tumbados, {faltan} = los que quedaban, {verdugo} = quien más te hizo. Añadir líneas sin miedo.
+const FINAL = {
+  cero: [
+    ["Cintia te ha barrido", "Mucha calma, que ahora ya sabes lo que saca."],
+    ["Madre mía", "Ni uno le has tumbado. Ni uno."],
+    ["Qué barbaridad", "Seis a cero. Esto no se lo cuentes a nadie."],
+    ["Visto y no visto", "Has tardado más en elegir el modo."],
+    ["Buen entrenamiento", "Para ella, digo."],
+    ["A dormir", "Cintia no ha tenido ni que levantarse de la silla."],
+    ["Mucha calma", "A mí también me ha pasado. Más de una vez, te lo juro."],
+    ["¿Ya está?", "Se me ha hecho corto hasta a mí."],
+    ["No pasa nada", "Bueno, sí que pasa. Pero dale otra vez."],
+    ["Lo tuyo es espectacular", "Seis Pokémon y cero alegrías."],
+    ["Pero ¿qué ha sido eso?", "{verdugo} todavía se está riendo."],
+    ["Vamos a hacer una cosa", "Esta no cuenta. Bueno, en el ranking sí."],
+  ],
+  algo: [
+    ["Algo es algo", "Solo te faltaban {faltan}. Nada, un ratito."],
+    ["Cintia te ha barrido", "Pero se ha llevado un susto. Pequeñito."],
+    ["Vas entrando en calor", "Ya sabes cómo pega. Ahora dale tú."],
+    ["La has despeinado", "Un pelo, como mucho."],
+    ["Bueno, bueno", "Peor me ha ido a mí algún día."],
+    ["Te ha pasado por encima", "Y {verdugo} ha conducido."],
+    ["No está mal", "Tampoco está bien, te lo juro."],
+    ["Qué manera de pegar", "Y {verdugo} ni ha sudado."],
+    ["Por lo menos la has saludado", "La próxima, a hacer daño."],
+    ["Va, que ya la conoces", "Ahora sabes a quién no hay que sacar."],
+  ],
+  casi: [
+    ["Casi la tienes", "Le has tumbado a {n}. No lo dejes ahora."],
+    ["Ahí, ahí", "La tenías sudando. Otra y cae."],
+    ["¡Que la tenías!", "Y entonces ha aparecido {verdugo}."],
+    ["Esto ya es un combate", "Ahora no se ríe tanto."],
+    ["Estoy flipando", "No me lo esperaba ni yo. Venga, otra."],
+    ["Qué rabia", "Lo estabas haciendo bien. Es que es muy pesada."],
+    ["Te han faltado {faltan}", "Apunta lo que ha hecho {verdugo} y a por ella."],
+    ["Se ha puesto nerviosa", "Te lo juro, la he visto tragar saliva."],
+  ],
+  uno: [
+    ["¡Por uno!", "Le quedaba uno. Qué barbaridad. Otra y cae."],
+    ["No me lo creo", "Uno. Le quedaba uno. Esto duele, lo sé."],
+    ["¡Nooo!", "A un Pokémon de ganarle. Ven aquí, que te doy un abrazo."],
+    ["Esto es un robo", "Le quedaba uno. Yo pediría el VAR."],
+    ["Me duele hasta a mí", "Con lo cerca que estabas. Dale otra vez ya."],
+    ["Respira", "Le quedaba uno y lo sabes. La siguiente es tuya."],
+  ],
+  empate: [
+    ["¡Los dos a la vez!", "Y eso se lo lleva la Campeona. Qué barbaridad."],
+    ["Empate, y pierdes", "Las normas no las he puesto yo, te lo juro."],
+  ],
+  gano: [
+    ["¡Le has ganado a Cintia!", "Estoy flipando. Que se entere todo el mundo."],
+    ["¡Campeón de Sinnoh!", "Qué barbaridad. Esto hay que enseñarlo."],
+    ["¡Ha caído!", "Madre mía. Yo no puedo y tú sí."],
+    ["¡Toma ya!", "Cintia se va a casa andando."],
+  ],
+  ganoLloron: [
+    ["¡Le has ganado a Cintia!", "En modo Llorón, pero le has ganado. Ahora prueba el Normal."],
+    ["¡Ha caído!", "¿Ves como no era para llorar?"],
+    ["¡Toma ya!", "Cuenta. Un poco, pero cuenta."],
+    ["Se acabó el llorar", "Ya estás para modos de verdad."],
+  ],
+  en_aleatorio: [
+    ["El sorteo no te quiere", "Dale, que el siguiente equipo es otro."],
+    ["Culpa del equipo", "Eso digo yo siempre, y funciona."],
+    ["Te toca otro equipo", "Peor no puede ser. Creo."],
+  ],
+  en_lloron: [
+    ["¿En modo Llorón?", "Esto se queda entre nosotros."],
+    ["Es el modo fácil", "El de llorar. Ahora ya sabes por qué se llama así."],
+    ["No hay uno más fácil", "Lo he buscado, te lo juro. No hay."],
+    ["Ahora sí, llora", "Para eso está el modo."],
+    ["Vamos a ver", "Que le he quitado hasta las curas."],
+  ],
+  en_tope: [
+    ["Es el modo Renclot", "Está hecho para sufrir. Yo también sufro."],
+    ["Bienvenido a mi vida", "Esto me pasa a mí cada día, y con cámara."],
+  ],
+};
+const CAIDA = ["No te quedan Pokémon. Cintia ni se ha despeinado.", "No te quedan Pokémon. Madre mía.", "Ya está. No te queda ninguno.", "Se acabó. Ha caído el último.", "Tu último Pokémon al suelo. Qué barbaridad."];
+const SIGUE = ["Yo me peleo con ella cada día, con un equipo igual de malo.", "Si esto te ha dolido, mira cómo me va a mí.", "Yo lo intento cada día, y también acabo así.", "No eres el único. A mí me revienta en vídeo."];

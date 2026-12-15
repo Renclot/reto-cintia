@@ -154,7 +154,7 @@ async function verMarcador() {
     if ([cF, cM, cE, cJ].includes(-1)) return;
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
     const esRapido = (f) => (f[cE] || "").startsWith("rapido-"), filas = todas.filter((f) => !esRapido(f));
-    verRanking(todas.filter(esRapido).map((f) => f.map((x, k) => (k === cE ? x.slice(7) : x))), cF, cM, cE, cJ, "ranking-rapido");
+    verRankingRapido(todas.filter(esRapido).map((f) => f.map((x, k) => (k === cE ? x.slice(7) : x))), cF, cM, cE, cJ);
     const jug = new Set(), gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "");
     let intentos = 0, derrotas = 0;
     for (const f of todas) {
@@ -178,7 +178,7 @@ async function verMarcador() {
       if (!RESULTADOS.has(f[cF])) RESULTADOS.set(f[cF], { intentos: 0, ganadores: new Map() });
       const r = RESULTADOS.get(f[cF]);
       if (e === "intento") r.intentos++;
-      else if (e === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {
+      else if (e === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {      // el modo Llorón no entra en el muro
         const quien = etiquetaDe(f[cJ] || ""), nombre = nombres.get(quien);
         if (nombre) r.ganadores.set(quien + "|" + f[cM] + (rapido ? "|r" : ""), { nombre, modo: f[cM], rapido });
       }
@@ -214,6 +214,34 @@ function verRanking(filas, cF, cM, cE, cJ, donde = "ranking") {
   $(donde).hidden = false;
 }
 
+// Ranking del combate rápido (Pau, 15/12): salen todos los que han jugado con nombre, también quien solo ha perdido.
+// «Victorias» no cuenta las del modo Llorón, que van en su columna. Sin victorias, va antes quien más lo ha intentado.
+function verRankingRapido(filas, cF, cM, cE, cJ) {
+  const tabla = new Map(), yo = idJugador().slice(0, 4);
+  for (const f of filas) {
+    const j = f[cJ] || "", i = j.lastIndexOf("#"), quien = etiquetaDe(j);
+    if (!quien) continue;
+    if (!tabla.has(quien)) tabla.set(quien, { quien, nombre: "", gan: new Set(), tope: 0, aleatorio: 0, normal: 0, lloron: 0, intentos: 0, derrotas: 0 });
+    const r = tabla.get(quien);
+    if (i > 0) r.nombre = j.slice(0, i);
+    if (f[cE] === "intento") r.intentos++;
+    else if (f[cE] === "derrota") r.derrotas++;
+    else if (f[cE] === "victoria" && ["tope", "aleatorio", "normal", "lloron"].includes(f[cM])) {
+      const k = f[cF] + "|" + f[cM];
+      if (!r.gan.has(k)) { r.gan.add(k); r[f[cM]]++; }
+    }
+  }
+  for (const r of tabla.values()) { r.victorias = r.tope + r.aleatorio + r.normal; r.racha = mejorRacha([...r.gan].filter((k) => !k.endsWith("|lloron")).map((k) => k.split("|")[0])); }
+  const todos = [...tabla.values()].filter((r) => r.nombre && (r.gan.size || r.intentos))
+    .sort((a, b) => b.victorias - a.victorias || b.tope - a.tope || b.lloron - a.lloron || (a.gan.size ? a.intentos - b.intentos : b.intentos - a.intentos));
+  if (!todos.length) return;
+  const medalla = ["masterball", "ultraball", "superball"], mio = todos.findIndex((r) => r.quien === yo);
+  $("ranking-rapido-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) => `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.victorias ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.victorias}</b></td>
+    <td>${r.intentos}</td><td>${r.derrotas}</td><td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.lloron}</td><td>${r.racha ? r.racha + (r.racha === 1 ? " día" : " días") : "—"}</td></tr>`).join("");
+  $("ranking-rapido-cuantos").textContent = `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara.${mio >= 0 ? ` Tú vas el ${mio + 1}.` : ""}`;
+  $("ranking-rapido").hidden = false;
+}
+
 // ---------- modo Aleatorio: equipo nuevo en cada intento (Cintia a tope, Nv 80) ----------
 // datos.js (web_datos.py) = los 493 Pokémon ya cifrados a Nv 80, 2 variantes cada uno. Se pegan 6 en la partida del día.
 const OFF_N = 0x4009C, OFF_EQ = 0x400A0, TAM = 236, BLOQUE_INI = 0x40000, BLOQUE_FIN = 0x4CF18, OFF_CRC = 0x4CF2A;
@@ -238,9 +266,10 @@ function crc16(d, ini, fin) {
   return c;
 }
 function b64(s) { const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u; }
-function equipoAleatorio(pokes) {
+// «vale» decide quién entra en el sorteo. Con ROM: hasta 580. Combate rápido: solo últimas evoluciones, legendarios incluidos (Pau, 15/12).
+function equipoAleatorio(pokes, vale = (p) => p.b <= MAX_ALEATORIO) {
   const lista = [];
-  pokes.forEach((p, i) => { if (p.b <= MAX_ALEATORIO) lista.push(i); });
+  pokes.forEach((p, i) => { if (vale(p, i)) lista.push(i); });
   const r = crypto.getRandomValues(new Uint32Array(24));
   const ids = [], variantes = [];
   for (let k = 0; ids.length < 6; k++) {
@@ -539,7 +568,7 @@ arrancar();
 const intentosHoy = (m) => Number(ALMACEN.getItem(`reto-cintia-intentos-${hoy}-${m}`) || 0);
 const NOMBRE_MODO = { tope: "Modo Renclot", aleatorio: "Modo Aleatorio", normal: "Modo Normal" };
 const WEB = "https://renclot.github.io/reto-cintia/";
-const textoReto = ({ gano, tumbados, intentos, dia, aleatorio }) => `Reto Cintia, día ${dia}: ${gano ? (intentos === 1 ? "le he ganado a la primera" : intentos > 1 ? `le he ganado en ${intentos} intentos` : "le he ganado") :
+const textoReto = ({ gano, tumbados, intentos, dia, aleatorio, lloron }) => `Reto Cintia, día ${dia}${lloron ? ", modo Llorón" : ""}: ${gano ? (intentos === 1 ? "le he ganado a la primera" : intentos > 1 ? `le he ganado en ${intentos} intentos` : "le he ganado") :
   tumbados ? `le he tumbado a ${tumbados} de 6` : "me ha barrido"}. ${aleatorio ? "A ver tú." : gano ? "Es el mismo equipo, a ver tú." : "A ver si tú puedes, es el mismo equipo."}`;
 function cargarImg(src) {
   return new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -617,7 +646,7 @@ async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, tumbados 
     const f = new File([b], nombreFichero, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
       $("tarjeta-compartir").hidden = false;
-      $("tarjeta-compartir").onclick = () => navigator.share({ files: [f], text: textoReto({ gano, tumbados, intentos, dia, aleatorio: /aleatorio/.test(m) }) + " " + WEB }).catch(() => {});
+      $("tarjeta-compartir").onclick = () => navigator.share({ files: [f], text: textoReto({ gano, tumbados, intentos, dia, aleatorio: /aleatorio|lloron/.test(m), lloron: /lloron/.test(m) }) + " " + WEB }).catch(() => {});
     }
   });
 }

@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <link rel="icon" href="img/renclot.jpg">
-<link rel="stylesheet" href="estilo.css?v=1215d">
-<link rel="stylesheet" href="rapido.css?v=1215d">
+<link rel="stylesheet" href="estilo.css?v=1215e">
+<link rel="stylesheet" href="rapido.css?v=1215e">
 </head>
 <body>
 
@@ -94,22 +94,34 @@
     <p>Sin ROM y sin instalar nada. Le das y ya estás delante de Cintia, con mi equipo de hoy o con uno al azar.</p>
     <p id="r-prueba" class="aviso-app" hidden><b>Versión de prueba.</b> Todavía no cuenta en el ranking.</p>
     <div id="r-medias" class="aviso-app r-medias" hidden><p id="r-medias-texto"></p><button id="r-seguir" class="boton oro">Seguir donde lo dejaste</button></div>
-    <fieldset class="m-modos">
+    <fieldset class="m-modos cuatro">
       <legend>Modo</legend>
       <label><input type="radio" name="rmodo" value="tope" checked><span>Renclot</span></label>
       <label><input type="radio" name="rmodo" value="aleatorio"><span>Aleatorio</span></label>
       <label><input type="radio" name="rmodo" value="normal"><span>Normal</span></label>
+      <label><input type="radio" name="rmodo" value="lloron"><span>Llorón</span></label>
     </fieldset>
     <p id="r-modo-txt" class="r-modo-txt"></p>
     <p id="r-intentos" class="r-intentos"></p>
     <div class="m-botones"><button id="r-jugar" class="boton oro">A por Cintia</button></div>
     <p id="r-estado" class="estado" role="status"></p>
     <div id="r-nombre-caja">
-      <label for="r-nombre">Tu nombre para el ranking, si quieres salir</label>
+      <label for="r-nombre">Tu nombre en el ranking</label>
       <input id="r-nombre" class="campo" maxlength="16" placeholder="Mejor un mote" autocomplete="off">
     </div>
     <p class="nota">Es un simulador con las reglas del Platino: mismos Pokémon, niveles y ataques. Lleva su propio ranking, aparte del que se juega con el juego de verdad.</p>
   </section>
+
+  <dialog id="r-pide" class="r-pide">
+    <form id="r-pide-form">
+      <h2>¿Cómo te llamas?</h2>
+      <p>Es para el ranking: sales con tus intentos, tus derrotas y, si cae, tu victoria. Lo ve todo el mundo, así que mejor un mote.</p>
+      <input id="r-pide-nombre" class="campo" maxlength="16" placeholder="De 3 a 16 letras o números" aria-label="Tu nombre para el ranking" autocomplete="off" enterkeyhint="go">
+      <p id="r-pide-mal" class="estado mal" role="status"></p>
+      <button class="boton oro">A por Cintia</button>
+      <button type="button" id="r-pide-no" class="boton linea">Ahora no</button>
+    </form>
+  </dialog>
 
   <section class="bloque jugar" id="jugar" hidden>
     <h2>Juega aquí mismo</h2>
@@ -134,11 +146,12 @@
   </section>
 
   <section class="bloque modos">
-    <h2>Tres formas de jugar</h2>
+    <h2>Formas de jugar</h2>
     <ul class="lista-modos">
       <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y objetos. Mi equipo del día a Nv 80. Vas a sufrir lo mismo que yo.</span></li>
-      <li><b>Aleatorio</b><span>Cintia a tope y en cada intento un equipo al azar distinto, a Nv 80. Si te sale un Magikarp, mucha calma.</span></li>
-      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. Más fácil que el mío, pero también te revienta.</span></li>
+      <li><b>Aleatorio</b><span>Cintia a tope y en cada intento un equipo al azar distinto, a Nv 80. En el combate rápido salen solo últimas evoluciones, legendarios incluidos.</span></li>
+      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. En el combate rápido te lo subo a Nv 67 y ella lleva menos curas.</span></li>
+      <li><b>Llorón</b><span>Solo en el combate rápido. Un equipo al azar en cada intento, a Nv 72, contra la Cintia del juego y sin curas. Si pierdes aquí, lo hablamos.</span></li>
     </ul>
     <p class="nota">El lanzador de Windows trae el emulador con los controles puestos. La primera vez eliges tu ROM de Platino en español y ya está: cada vez que le das a Jugar se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar, que el lanzador lo comprueba y te mete en el ranking. Sin trampas, que os conozco.</p>
   </section>
@@ -180,9 +193,10 @@
 
   <section class="bloque" id="ranking-rapido" hidden>
     <h2>Ranking del combate rápido</h2>
-    <p class="nota">Victorias sin ROM, una por día y modo. Va aparte porque no es el juego de verdad, pero perder duele igual.</p>
-    <div class="tabla"><table>
-      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Intentos</th><th>Mejor racha</th></tr></thead>
+    <p class="nota">Aquí salís todos, también los que solo habéis perdido. Cuenta una victoria por día y modo. Las del Llorón van en su columna, que no es lo mismo.</p>
+    <p id="ranking-rapido-cuantos" class="r-cuantos"></p>
+    <div class="tabla alta" tabindex="0" role="region" aria-label="Ranking del combate rápido"><table>
+      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Intentos</th><th>Derrotas</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Llorón</th><th>Mejor racha</th></tr></thead>
       <tbody id="ranking-rapido-filas"></tbody>
     </table></div>
   </section>
@@ -313,11 +327,11 @@
     <div><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1215d"></script>
-<script src="movil.js?v=1215d"></script>
-<script src="rapido_nombres.js?v=1215d"></script>
-<script src="rapido.js?v=1215d"></script>
-<script src="rapido_textos.js?v=1215d"></script>
-<script src="rapido_ui.js?v=1215d"></script>
+<script src="app.js?v=1215e"></script>
+<script src="movil.js?v=1215e"></script>
+<script src="rapido_nombres.js?v=1215e"></script>
+<script src="rapido.js?v=1215e"></script>
+<script src="rapido_textos.js?v=1215e"></script>
+<script src="rapido_ui.js?v=1215e"></script>
 </body>
 </html>
