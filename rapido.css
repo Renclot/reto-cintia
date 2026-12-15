@@ -42,6 +42,16 @@
 .estado-poke.par { background: #ffcb05; } .estado-poke.brn { background: #ff8a5c; } .estado-poke.psn, .estado-poke.tox { background: #d49bff; }
 .estado-poke.slp { background: #c9c9d2; } .estado-poke.frz { background: #8fe3ff; }
 
+/* Golpes: los normales mueven un poco; supereficaz o crítico, sacudida y destello del color del tipo */
+.golpe .r-lado { animation: r-golpe .26s linear; } .golpazo .r-lado { animation: r-golpazo .46s linear; }
+@keyframes r-golpe { 25% { transform: translate(-4px, 2px); } 60% { transform: translate(4px, -1px); } }
+@keyframes r-golpazo { 12% { transform: translate(-13px, 6px); } 28% { transform: translate(12px, -7px); } 45% { transform: translate(-9px, 4px); } 64% { transform: translate(7px, -3px); } 82% { transform: translate(-3px, 1px); } }
+.r-destello { position: absolute; inset: 0; background: var(--t, #fff); opacity: 0; pointer-events: none; } .r-destello.va { animation: r-destello .42s ease-out; }
+@keyframes r-destello { 0% { opacity: 0; } 18% { opacity: .62; } 100% { opacity: 0; } }
+.placa .abajo { gap: 3px; } .placa .abajo .tipos { display: flex; gap: 3px; } .tipos span { font-family: var(--titulos); font-size: 12px; line-height: 18px; padding: 0 5px; border-radius: 4px; color: #141416; background: var(--t); }
+.placa .abajo .estado-poke { font-size: 12px; line-height: 18px; padding: 0 5px; } .placa .abajo .estado-poke:empty { display: none; }
+@media (max-width: 410px) { .placa .abajo .tipos span, .placa .abajo .estado-poke { padding: 0 3px; } }
+
 /* Subidas y bajadas, clima y cartel de habilidad */
 .placa { cursor: pointer; }
 .etiquetas { display: flex; flex-wrap: wrap; gap: 4px; } .etiquetas:empty { display: none; } .placa .etiquetas { margin-top: 5px; }
@@ -76,6 +86,14 @@
 .r-equipo .activo { border-color: var(--oro); } .r-equipo .caido img { filter: grayscale(1) brightness(.5); }
 .r-redes { margin: 0; padding: 2px 12px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; font-size: 13px; color: #b9b9c2; }
 .r-redes b { color: #fff; }
+
+/* Combate a medias y resumen final */
+.r-medias { margin: 14px 0; } .r-medias p { margin: 0 0 10px; }
+.r-resumen { display: grid; gap: 8px; } .r-resumen h3 { margin: 0; }
+.r-suyos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; background: #141416; border-radius: 10px; padding: 4px 6px; }
+.r-suyos img { width: 100%; height: 46px; object-fit: contain; image-rendering: pixelated; } .r-suyos .caido { filter: grayscale(1) brightness(.5); } .r-suyos .bola { height: 22px; align-self: center; image-rendering: auto; opacity: .5; }
+.r-pareja { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .r-pareja > div { background: #2b2b32; border-radius: 10px; padding: 6px 8px; text-align: center; }
+.r-pareja img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; } .r-hoja .r-pareja p { font-size: 14px; line-height: 1.3; } .r-pareja p b { display: block; font-family: var(--titulos); font-size: 18px; }
 
 /* Ficha de un Pokémon y avisos */
 .r-hoja { position: absolute; inset: 0; background: rgba(0, 0, 0, .8); display: flex; padding: 12px; z-index: 5; }
@@ -128,4 +146,4 @@
   .r-arriba { padding-block: 4px; } .r-ataques { min-height: 0; padding: 6px 12px; } .r-ataques button { min-height: 48px; padding: 5px 10px; } .r-ataques b { font-size: 15px; } .r-elige { font-size: 18px; }
   .r-texto { font-size: 15px; height: calc(2.7em + 16px); padding: 4px 12px; border-block-width: 3px; } .r-equipo { padding: 6px 12px; min-height: 0; } .r-equipo img { height: 38px; } .r-redes { font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .sprite, .r-cintia, .r-juego .ps i { transition: none; } .sprite.dano { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sprite, .r-cintia, .r-juego .ps i { transition: none; } .sprite.dano, .golpe .r-lado, .golpazo .r-lado, .r-destello.va { animation: none; } }

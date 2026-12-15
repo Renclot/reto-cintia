@@ -535,7 +535,7 @@ async function tarjetaDesdeEnlace() {
             intentos: Math.min(Number(q.get("i")) || 0, 999), equipo, nombre: limpiarNombre(q.get("n") || "") || "" });
 }
 
-async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre }) {
+async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, detalle }) {
   const c = $("tarjeta"), g = c.getContext("2d"), W = c.width, H = c.height;
   await document.fonts.load('700 40px "Chakra Petch"');
   const [cintia, logo, ...sprites] = await Promise.all([cargarImg("img/cintia.webp"), cargarImg("img/logo.png"),
@@ -559,7 +559,7 @@ async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre }) {
   const veces = intentos > 0 ? ` al ${ordinal(intentos)} intento` : "";
   g.fillText(`${NOMBRE_MODO[m]}${veces}`, 60, 560);
   g.fillStyle = "#b9b9c2"; g.font = T(34, 500);
-  g.fillText(gano ? "Renclot no se lo cree." : "No pasa nada, mañana hay otro.", 60, 612);
+  g.fillText(detalle || (gano ? "Renclot no se lo cree." : "No pasa nada, mañana hay otro."), 60, 612);
   if (nombre) { g.fillStyle = "#ffcb05"; g.font = T(36); g.fillText(nombre, 60, 680); }
   // equipo
   g.fillStyle = "rgba(20,20,22,.82)"; g.fillRect(40, 720, W - 80, 330);

@@ -8,7 +8,10 @@
 const RAPIDO_ABIERTO = false;
 const MOTOR = "https://esm.sh/@pkmn/sim@0.11.3?bundle";
 let SIM = null;
-async function cargarMotor() { return SIM || (SIM = await import(MOTOR)); }
+let motorEnCamino = null;                            // se puede pedir por adelantado; si falla, la próxima vez se vuelve a intentar
+function cargarMotor() {
+  return motorEnCamino || (motorEnCamino = import(MOTOR).then((m) => (SIM = m), (e) => { motorEnCamino = null; throw e; }));
+}
 
 // ---------- leer un Pokémon de la partida (236 bytes cifrados de la 4.ª gen.) ----------
 const ORDEN = ["0123", "0132", "0213", "0312", "0231", "0321", "1023", "1032", "2013", "3012", "2031", "3021",
@@ -95,7 +98,21 @@ function crearCombate(equipo, modoC, semilla) {
   if (b.requestState === "teampreview") b.makeChoices("default", "default");
   for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
   conRestaurar(b); conHabilidades(b);
-  return { b, modo: modoC, restaurar: 4, pos: 0 };
+  return { b, modo: modoC, restaurar: 4, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
+}
+
+// ---------- guardar y rehacer un combate ----------
+// No se guarda el motor: se apunta el sorteo inicial y cada jugada, y se vuelve a jugar de golpe (milésimas).
+// La huella comprueba que ha quedado exactamente igual; si no (p. ej. he cambiado el motor entre medias), no se usa.
+const huella = (R) => R.b.getAllPokemon().map((p) => [p.name, p.hp, p.status, ...p.moveSlots.map((m) => m.pp)].join()).join("|") + "|" + R.b.turn + "|" + R.b.prng.getSeed() + "|" + R.restaurar;
+function rehacerCombate(g) {
+  const R = crearCombate(g.eq, g.modo, g.semilla);
+  for (const [quien, que] of g.hechos) {
+    if (!(que === "restaurar" ? restaurarTodo(R) : R.b.choose(quien, que))) throw new Error("el combate guardado no cuadra");
+    R.hechos.push([quien, que]);
+  }
+  if (huella(R) !== g.huella) throw new Error("el combate guardado ha quedado distinto");
+  return R;
 }
 
 // ---------- cómo piensa Cintia ----------
@@ -162,15 +179,17 @@ function turnoDeCintia(R) {
   const { b } = R, ella = b.sides[1];
   if (b.ended || !ella.requestState || ella.isChoiceDone()) return;
   const que = decideCintia(R);
-  if (que === "restaurar") {
-    const soloYo = !b.sides[0].isChoiceDone();       // siempre elige antes que el jugador, así el turno no arranca a medias
-    if (soloYo && b.choose("p2", "default")) {
-      R.restaurar--;
-      ella.choice.actions = [{ choice: "event", event: "RestaurarTodo", pokemon: ella.active[0], order: 110, priority: 0, speed: 1 }];
-      return;
-    }
-  }
-  if (!b.choose("p2", que)) b.choose("p2", "default");
+  // siempre elige antes que el jugador, así el turno no arranca a medias
+  if (que === "restaurar" && !b.sides[0].isChoiceDone() && restaurarTodo(R)) return R.hechos.push(["p2", que]);
+  if (b.choose("p2", que)) return R.hechos.push(["p2", que]);
+  if (b.choose("p2", "default")) R.hechos.push(["p2", "default"]);
+}
+function restaurarTodo(R) {
+  const ella = R.b.sides[1];
+  if (!R.b.choose("p2", "default")) return false;
+  R.restaurar--;
+  ella.choice.actions = [{ choice: "event", event: "RestaurarTodo", pokemon: ella.active[0], order: 110, priority: 0, speed: 1 }];
+  return true;
 }
 // Juega lo que elige el jugador («move 1», «switch 3») y devuelve lo que ha pasado. null = no se puede elegir eso.
 // Si tumbas a uno de los suyos, Cintia saca al siguiente directamente, sin dejarte cambiar (Pau, 15/12).
@@ -178,6 +197,7 @@ function jugarTurno(R, mia) {
   const { b } = R;
   turnoDeCintia(R);
   if (!b.choose("p1", mia)) return null;
+  R.hechos.push(["p1", mia]);
   for (let i = 0; i < 10 && !b.ended && !b.sides[0].requestState && b.sides[1].requestState; i++) turnoDeCintia(R);   // solo le toca a ella
   return novedades(R);
 }
@@ -189,4 +209,22 @@ function novedades(R) {
     if (l) out.push(l.split("|").slice(1));
   }
   return out;
+}
+// Cuentas del combate para el cartel final: a cuántos tumbó cada uno y quién hizo más daño
+function resumenCombate(R) {
+  const act = {}, vida = {}, propio = {}, cuenta = { p1: {}, p2: {} };
+  const suma = (l, n, k, v) => { const o = (cuenta[l][n] = cuenta[l][n] || { n, dano: 0, ko: 0 }); o[k] += v; };
+  for (const l of novedades({ b: R.b, pos: 0 })) {
+    const [k, x, y, z] = l, L = (x || "").slice(0, 2), n = (x || "").replace(/^p\d\w?: /, ""), otro = L === "p1" ? "p2" : "p1", id = L + n;
+    if (k === "switch" || k === "drag") { act[L] = n; vida[id] = +z.split("/")[0]; suma(L, n, "ko", 0); }
+    else if (k === "-heal" || k === "-sethp") vida[id] = parseInt(y, 10) || 0;
+    else if (k === "-damage") {
+      const ps = parseInt(y, 10) || 0, desde = (l.find((q) => q.startsWith("[from]")) || "").slice(7);
+      const p = R.b.sides[L === "p1" ? 0 : 1].pokemon.find((q) => q.name === n);
+      if (!desde && act[otro] && p) suma(otro, act[otro], "dano", Math.max(0, vida[id] - ps) / p.maxhp);
+      vida[id] = ps; propio[id] = /recoil|confusion|life ?orb|jump kick/i.test(desde);      // se lo hizo él solo
+    } else if (k === "faint" && act[otro] && vida[id] === 0 && !propio[id]) suma(otro, act[otro], "ko", 1);
+  }
+  const top = (l) => Object.values(cuenta[l]).filter((o) => o.ko || o.dano).sort((a, b) => b.ko - a.ko || b.dano - a.dano)[0] || null;
+  return { tumbados: R.b.sides[1].pokemon.filter((p) => p.fainted).length, mejor: top("p1"), verdugo: top("p2"), vistos: new Set(Object.keys(cuenta.p2)), turnos: R.b.turn };
 }

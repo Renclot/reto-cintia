@@ -89,6 +89,7 @@
     <h2>Combate rápido</h2>
     <p>Sin ROM y sin instalar nada. Le das y ya estás delante de Cintia, con mi equipo de hoy o con uno al azar.</p>
     <p id="r-prueba" class="aviso-app" hidden><b>Versión de prueba.</b> Todavía no cuenta en el ranking.</p>
+    <div id="r-medias" class="aviso-app r-medias" hidden><p id="r-medias-texto"></p><button id="r-seguir" class="boton oro">Seguir donde lo dejaste</button></div>
     <div id="r-nombre-caja">
       <label for="r-nombre">Tu nombre para el ranking</label>
       <input id="r-nombre" class="campo" maxlength="16" placeholder="3 a 16 letras o números" autocomplete="nickname">
@@ -291,8 +292,9 @@
   <div class="r-arriba"><button id="r-salir">Salir</button><div id="r-bolas-yo" class="r-bolas" role="img"></div><span id="r-num"></span><div id="r-bolas-ella" class="r-bolas" role="img"></div><button id="r-vel" aria-label="Combate más rápido">x2</button></div>
   <div class="r-escena" id="r-escena">
     <img class="r-cintia" src="img/cintia.webp" alt="">
+    <div id="r-destello" class="r-destello"></div>
     <span id="r-clima" class="r-clima" hidden></span>
-    <div id="r-ella" class="r-lado vacia"><div class="placa" role="button" tabindex="0" aria-label="Ver ficha"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="estado-poke"></span><span class="ps-num"></span></div><div class="etiquetas"></div></div><img class="sprite fuera" alt=""><div class="r-hab" aria-live="polite"></div></div>
+    <div id="r-ella" class="r-lado vacia"><div class="placa" role="button" tabindex="0" aria-label="Ver ficha"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="tipos"></span><span class="estado-poke"></span><span class="ps-num"></span></div><div class="etiquetas"></div></div><img class="sprite fuera" alt=""><div class="r-hab" aria-live="polite"></div></div>
     <div id="r-yo" class="r-lado vacia"><div class="placa" role="button" tabindex="0" aria-label="Ver ficha"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="estado-poke"></span><span class="ps-num"></span></div><div class="etiquetas"></div></div><img class="sprite fuera" alt=""><div class="r-hab" aria-live="polite"></div></div>
   </div>
   <p class="r-texto" id="r-texto" aria-live="polite"></p>
