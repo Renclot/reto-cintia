@@ -194,7 +194,7 @@ async function verMarcador() {
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let RANKING = [];
 const RK = (n) => document.querySelector(`input[name=${n}]:checked`).value;
-const CABECERA = { victorias: "Victorias", mejor: "Mejor", intentos: "Intentos", derrotas: "Derrotas", racha: "Mejor racha" };
+const CABECERA = { victorias: "Victorias", mejor: "Tumbados", intentos: "Intentos", derrotas: "Derrotas", racha: "Mejor racha" };
 // Orden: victorias, luego a cuántos le has tumbado en tu mejor intento («Mejor»), luego menos intentos.
 // «Hoy» es el día del reto (cambia con el equipo nuevo); si ganas, ahí cuentan los intentos hasta ganar.
 function verRanking() {
@@ -227,7 +227,7 @@ function verRanking() {
   $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) =>
     `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.gan.size ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(nombres.get(r.quien))}</td>${columnas.map((c) => `<td class="c-${c}">${celda[c](r)}</td>`).join("")}</tr>`
   ).join("") || `<tr><td colspan="${columnas.length + 2}" class="nadie">${deHoy ? "Hoy no ha jugado nadie en este modo. ¿Serás el primero?" : "Aquí no ha jugado nadie todavía. ¿Serás el primero?"}</td></tr>`;
-  $("ranking-nota").textContent = (rapido ? "Sin ROM, jugando aquí mismo. «Mejor» es a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.")
+  $("ranking-nota").textContent = (rapido ? "Sin ROM, jugando aquí mismo. «Tumbados» es a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.")
     + (deHoy ? " Se pone a cero cada tarde, con el equipo nuevo." : " Cuenta una victoria por día.");
   $("ranking-cuantos").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara${deHoy ? " hoy" : ""}.${mio >= 0 ? ` Tú vas en el puesto ${mio + 1}.` : ""}` : "";
   $("ranking-tabla").scrollTop = 0;
