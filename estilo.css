@@ -342,3 +342,7 @@ html.jugando { overflow: hidden; }
   #ranking .tabla td:nth-child(2) { max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ranking .racha { display: none; }
   .rk-modos span { padding: 10px 12px; }
 }
+
+/* portada: jugar y ranking juntos */
+.jugar-botones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.jugar-botones .boton { text-align: center; }

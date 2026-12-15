@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <link rel="icon" href="img/renclot.jpg">
-<link rel="stylesheet" href="estilo.css?v=1215g">
-<link rel="stylesheet" href="rapido.css?v=1215g">
+<link rel="stylesheet" href="estilo.css?v=1215h">
+<link rel="stylesheet" href="rapido.css?v=1215h">
 </head>
 <body>
 
@@ -43,7 +43,10 @@
     <p class="dia-num" id="dia-num">DÍA —</p>
     <h1>¿Le ganas a Cintia con mi equipo de hoy?</h1>
     <div class="jugar-ya solo-rapido" hidden>
-      <button class="boton oro" id="ir-rapido">Jugar ya</button>
+      <div class="jugar-botones">
+        <button class="boton oro" id="ir-rapido">Jugar ya</button>
+        <a class="boton linea" href="#ranking-ir">Ver el ranking</a>
+      </div>
       <p>Sin instalar nada y sin cuenta. <a href="#rapido">Elegir otro modo</a></p>
       <p id="ir-rapido-aviso" class="aviso-carga" role="status"></p>
     </div>
@@ -145,42 +148,6 @@
     <p class="nota">Tu ROM se queda en tu móvil: no se sube a ningún sitio. Si ganas, espera a los créditos y la victoria se apunta sola. <a href="#que-rom">¿Qué ROM necesito?</a></p>
   </section>
 
-  <section class="bloque modos">
-    <h2>Formas de jugar</h2>
-    <ul class="lista-modos">
-      <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y objetos. Mi equipo del día a Nv 80. Vas a sufrir lo mismo que yo.</span></li>
-      <li><b>Aleatorio</b><span>Cintia a tope y en cada intento un equipo al azar distinto, a Nv 80. En el combate rápido salen solo últimas evoluciones, legendarios incluidos.</span></li>
-      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. En el combate rápido te lo subo a Nv 67 y ella lleva menos curas.</span></li>
-      <li><b>Llorón</b><span>Solo en el combate rápido. Un equipo al azar en cada intento, a Nv 72, contra la Cintia del juego y sin curas. Si pierdes aquí, lo hablamos.</span></li>
-    </ul>
-    <p class="nota">El lanzador de Windows trae el emulador con los controles puestos. La primera vez eliges tu ROM de Platino en español y ya está: cada vez que le das a Jugar se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar, que el lanzador lo comprueba y te mete en el ranking. Sin trampas, que os conozco.</p>
-  </section>
-
-  <section class="bloque que-rom" id="que-rom">
-    <h2>¿Qué ROM necesito?</h2>
-    <p>La de <b>Pokémon Platino en español</b>, sacada de tu propio cartucho. Solo te la pide la primera vez.</p>
-    <ul>
-      <li><b>Tiene que ser esa.</b> Diamante, Perla, Platino en inglés o una versión modificada no valen.</li>
-      <li><b>El archivo acaba en <code>.nds</code></b> y pesa 128 MB. Si lo tienes en un <code>.zip</code>, descomprímelo antes.</li>
-      <li><b>Si te sale «no es Pokémon Platino en español sin tocar»,</b> es otro idioma, está recortada o lleva cambios. Saca una copia limpia de tu cartucho y prueba otra vez.</li>
-      <li><b>Tu ROM no se toca ni se sube a ningún sitio.</b> Se hace una copia en tu equipo y se juega con esa.</li>
-    </ul>
-    <p class="nota"><b>«¿Me la pasas?»</b> No puedo, chicos, que Nintendo no perdona. Todo lo demás lo tienes aquí.</p>
-  </section>
-
-  <section class="bloque rival">
-    <h2>El equipo de Cintia</h2>
-    <p class="nota">En Modo Renclot y Aleatorio, Cintia sube 22 niveles y tiene la IA mejorada, IV perfectos y un objeto en cada Pokémon. Garchomp a Nv 84 con Baya Zidra. Qué barbaridad. Entre paréntesis, el nivel en Normal.</p>
-    <ul class="rival-equipo">
-      <li><img src="img/cintia_equipo/442.png" alt="" width="80" height="80"><b>Spiritomb</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
-      <li><img src="img/cintia_equipo/407.png" alt="" width="80" height="80"><b>Roserade</b><span>Nv 80 <small>(58)</small></span><small>Lodo Negro</small></li>
-      <li><img src="img/cintia_equipo/468.png" alt="" width="80" height="80"><b>Togekiss</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
-      <li><img src="img/cintia_equipo/448.png" alt="" width="80" height="80"><b>Lucario</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
-      <li><img src="img/cintia_equipo/350.png" alt="" width="80" height="80"><b>Milotic</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
-      <li><img src="img/cintia_equipo/445.png" alt="" width="80" height="80"><b>Garchomp</b><span>Nv 84 <small>(62)</small></span><small>Baya Zidra</small></li>
-    </ul>
-  </section>
-
   <span id="ranking-ir"></span>
   <section class="bloque" id="ranking" hidden>
     <h2>Ranking</h2>
@@ -209,6 +176,30 @@
     <p class="nota">Cada día, el equipo que me tocó y quién le ganó a Cintia con él. Algunos equipos dan pena, ya lo sé. El de hoy no se enseña hasta mañana, que no se destripa. Si sales aquí, haz captura.</p>
     <p class="leyenda"><span class="ch tope">Modo Renclot</span><span class="ch aleatorio">Aleatorio</span><span class="ch normal">Normal</span></p>
     <div id="dias-lista" class="dias"></div>
+  </section>
+
+  <section class="bloque modos">
+    <h2>Formas de jugar</h2>
+    <ul class="lista-modos">
+      <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y objetos. Mi equipo del día a Nv 80. Vas a sufrir lo mismo que yo.</span></li>
+      <li><b>Aleatorio</b><span>Cintia a tope y en cada intento un equipo al azar distinto, a Nv 80. En el combate rápido salen solo últimas evoluciones, legendarios incluidos.</span></li>
+      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. En el combate rápido te lo subo a Nv 67 y ella lleva menos curas.</span></li>
+      <li><b>Llorón</b><span>Solo en el combate rápido. Un equipo al azar en cada intento, a Nv 72, contra la Cintia del juego y sin curas. Si pierdes aquí, lo hablamos.</span></li>
+    </ul>
+    <p class="nota">El lanzador de Windows trae el emulador con los controles puestos. La primera vez eliges tu ROM de Platino en español y ya está: cada vez que le das a Jugar se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar, que el lanzador lo comprueba y te mete en el ranking. Sin trampas, que os conozco.</p>
+  </section>
+
+  <section class="bloque rival">
+    <h2>El equipo de Cintia</h2>
+    <p class="nota">En Modo Renclot y Aleatorio, Cintia sube 22 niveles y tiene la IA mejorada, IV perfectos y un objeto en cada Pokémon. Garchomp a Nv 84 con Baya Zidra. Qué barbaridad. Entre paréntesis, el nivel en Normal.</p>
+    <ul class="rival-equipo">
+      <li><img src="img/cintia_equipo/442.png" alt="" width="80" height="80"><b>Spiritomb</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
+      <li><img src="img/cintia_equipo/407.png" alt="" width="80" height="80"><b>Roserade</b><span>Nv 80 <small>(58)</small></span><small>Lodo Negro</small></li>
+      <li><img src="img/cintia_equipo/468.png" alt="" width="80" height="80"><b>Togekiss</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
+      <li><img src="img/cintia_equipo/448.png" alt="" width="80" height="80"><b>Lucario</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
+      <li><img src="img/cintia_equipo/350.png" alt="" width="80" height="80"><b>Milotic</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
+      <li><img src="img/cintia_equipo/445.png" alt="" width="80" height="80"><b>Garchomp</b><span>Nv 84 <small>(62)</small></span><small>Baya Zidra</small></li>
+    </ul>
   </section>
 
   <section class="contenido" id="contenido">
@@ -243,6 +234,18 @@
       <div id="videos-largos" class="videos"></div>
       <div id="videos-shorts" class="videos shorts"></div>
     </div>
+  </section>
+
+  <section class="bloque que-rom" id="que-rom">
+    <h2>¿Qué ROM necesito?</h2>
+    <p>La de <b>Pokémon Platino en español</b>, sacada de tu propio cartucho. Solo te la pide la primera vez.</p>
+    <ul>
+      <li><b>Tiene que ser esa.</b> Diamante, Perla, Platino en inglés o una versión modificada no valen.</li>
+      <li><b>El archivo acaba en <code>.nds</code></b> y pesa 128 MB. Si lo tienes en un <code>.zip</code>, descomprímelo antes.</li>
+      <li><b>Si te sale «no es Pokémon Platino en español sin tocar»,</b> es otro idioma, está recortada o lleva cambios. Saca una copia limpia de tu cartucho y prueba otra vez.</li>
+      <li><b>Tu ROM no se toca ni se sube a ningún sitio.</b> Se hace una copia en tu equipo y se juega con esa.</li>
+    </ul>
+    <p class="nota"><b>«¿Me la pasas?»</b> No puedo, chicos, que Nintendo no perdona. Todo lo demás lo tienes aquí.</p>
   </section>
 
   <details class="manual" id="a-mano">
@@ -330,11 +333,11 @@
     <div><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1215g"></script>
-<script src="movil.js?v=1215g"></script>
-<script src="rapido_nombres.js?v=1215g"></script>
-<script src="rapido.js?v=1215g"></script>
-<script src="rapido_textos.js?v=1215g"></script>
-<script src="rapido_ui.js?v=1215g"></script>
+<script src="app.js?v=1215h"></script>
+<script src="movil.js?v=1215h"></script>
+<script src="rapido_nombres.js?v=1215h"></script>
+<script src="rapido.js?v=1215h"></script>
+<script src="rapido_textos.js?v=1215h"></script>
+<script src="rapido_ui.js?v=1215h"></script>
 </body>
 </html>
