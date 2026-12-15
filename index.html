@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <link rel="icon" href="img/renclot.jpg">
 <link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="rapido.css">
 </head>
 <body>
 
@@ -60,6 +61,7 @@
     <div id="mis-numeros" class="mis-numeros" hidden></div>
     <div class="acciones">
       <a class="boton oro" href="RetoCintia.zip" download>Descargar para Windows</a>
+      <a class="boton oro solo-rapido" id="ir-rapido" href="#rapido" hidden>Combate rápido</a>
       <a class="boton oro solo-movil" id="ir-jugar" href="#jugar" hidden>Jugar aquí mismo</a>
       <a class="boton linea" href="#a-mano">Móvil, Mac u otro emulador</a>
     </div>
@@ -83,6 +85,25 @@
       </div>
     </div>
   </section>
+  <section class="bloque rapido" id="rapido" hidden>
+    <h2>Combate rápido</h2>
+    <p>Sin ROM y sin instalar nada. Le das y ya estás delante de Cintia, con mi equipo de hoy o con uno al azar.</p>
+    <p id="r-prueba" class="aviso-app" hidden><b>Versión de prueba.</b> Todavía no cuenta en el ranking.</p>
+    <div id="r-nombre-caja">
+      <label for="r-nombre">Tu nombre para el ranking</label>
+      <input id="r-nombre" class="campo" maxlength="16" placeholder="3 a 16 letras o números" autocomplete="nickname">
+    </div>
+    <fieldset class="m-modos">
+      <legend>Modo</legend>
+      <label><input type="radio" name="rmodo" value="tope" checked><span>Renclot</span></label>
+      <label><input type="radio" name="rmodo" value="aleatorio"><span>Aleatorio</span></label>
+      <label><input type="radio" name="rmodo" value="normal"><span>Normal</span></label>
+    </fieldset>
+    <div class="m-botones"><button id="r-jugar" class="boton oro">A por Cintia</button></div>
+    <p id="r-estado" class="estado" role="status"></p>
+    <p class="nota">Es un simulador con las reglas del Platino: mismos Pokémon, niveles y ataques. Lleva su propio ranking, aparte del que se juega con el juego de verdad.</p>
+  </section>
+
   <section class="bloque jugar" id="jugar" hidden>
     <h2>Juega aquí mismo</h2>
     <p>Sin instalar nada: móvil, tablet, Mac o PC. Eliges tu ROM una vez y te dejo delante de Cintia.</p>
@@ -147,6 +168,15 @@
     <div class="tabla"><table>
       <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Intentos</th><th>Mejor racha</th></tr></thead>
       <tbody id="ranking-filas"></tbody>
+    </table></div>
+  </section>
+
+  <section class="bloque" id="ranking-rapido" hidden>
+    <h2>Ranking del combate rápido</h2>
+    <p class="nota">Victorias sin ROM, una por día y modo. Va aparte porque no es el juego de verdad, pero perder duele igual.</p>
+    <div class="tabla"><table>
+      <thead><tr><th>#</th><th>Jugador</th><th>Victorias</th><th>Renclot</th><th>Aleatorio</th><th>Normal</th><th>Intentos</th><th>Mejor racha</th></tr></thead>
+      <tbody id="ranking-rapido-filas"></tbody>
     </table></div>
   </section>
 
@@ -252,10 +282,23 @@
 
 <footer>
   <img src="img/logo.png" alt="Renclot" width="150">
-  <p class="letra">Aquí no hay ROM: necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Imágenes de los Pokémon: PokeAPI.<span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span></p>
+  <p class="letra">Aquí no hay ROM: necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span></p>
 </footer>
 
 <script src="config.js"></script>
+<div id="r-juego" class="r-juego" role="dialog" aria-label="Combate contra Cintia" hidden>
+  <div class="r-arriba"><button id="r-salir">Salir</button><div id="r-bolas-yo" class="r-bolas" role="img"></div><span>contra</span><div id="r-bolas-ella" class="r-bolas" role="img"></div><button id="r-vel" aria-label="Combate más rápido">x2</button></div>
+  <div class="r-escena" id="r-escena">
+    <img class="r-cintia" src="img/cintia.webp" alt="">
+    <div id="r-ella" class="r-lado vacia"><div class="placa"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="estado-poke"></span><span class="ps-num"></span></div></div><img class="sprite fuera" alt=""></div>
+    <div id="r-yo" class="r-lado vacia"><div class="placa"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="estado-poke"></span><span class="ps-num"></span></div></div><img class="sprite fuera" alt=""></div>
+  </div>
+  <p class="r-texto" id="r-texto" aria-live="polite"></p>
+  <div class="r-ataques" id="r-ataques"></div>
+  <div class="r-equipo" id="r-equipo"></div>
+  <p class="r-redes"><span>Reto Cintia de <b>RENCLOT</b></span><span>TikTok <b>@renclot</b></span><span>Instagram <b>@renclot_lives</b></span></p>
+  <div class="r-hoja" id="r-hoja" hidden><div id="r-hoja-dentro"></div></div>
+</div>
 <div id="m-juego" class="m-juego" hidden>
   <div id="m-dialogo" class="m-dialogo" role="dialog" aria-modal="true" aria-labelledby="m-d-titulo" hidden>
     <div><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
@@ -263,5 +306,8 @@
 </div>
 <script src="app.js"></script>
 <script src="movil.js"></script>
+<script src="rapido_nombres.js"></script>
+<script src="rapido.js"></script>
+<script src="rapido_ui.js"></script>
 </body>
 </html>

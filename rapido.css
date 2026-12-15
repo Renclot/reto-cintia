@@ -1,0 +1,100 @@
+/* Reto Cintia · combate rápido. Colores de la web (negro, rojo y amarillo de Poké Ball) y los de cada tipo en los ataques. */
+.rapido { border-color: var(--oro); scroll-margin-top: 80px; }
+.rapido label[for] { display: block; margin: 14px 0 6px; font-weight: 600; }
+
+.r-juego { position: fixed; inset: 0; z-index: 1000; background: var(--noche); color: #fff; display: grid;
+  grid-template: auto minmax(0, 1fr) auto auto auto auto / minmax(0, 1fr); height: 100dvh; overscroll-behavior: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.r-arriba { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); }
+.r-arriba button { font-family: var(--titulos); font-weight: 700; font-size: 16px; color: #fff; background: #2b2b32; border: 0; border-radius: 10px; min-height: 44px; min-width: 60px; padding: 0 12px; cursor: pointer; }
+.r-arriba button.on { background: var(--oro); color: #2a1300; }
+.r-arriba > span { font-size: 15px; color: #b9b9c2; }
+.r-bolas { display: grid; grid-template-columns: repeat(3, 17px); gap: 2px; } .r-bolas img { width: 17px; height: 17px; } .r-bolas img.fuera { filter: grayscale(1) brightness(.45); }
+
+/* Escena */
+.r-escena { position: relative; overflow: hidden; background: linear-gradient(#2a1416 0 46%, #3a1a1b 46% 100%); }
+.r-cintia { position: absolute; right: 30%; top: 3%; height: 120%; opacity: .14; transition: opacity .5s, transform .5s; pointer-events: none; }
+.entrada .r-cintia { opacity: 1; }
+.r-lado { position: absolute; left: 3%; right: 3%; height: 48%; display: flex; justify-content: space-between; }
+#r-ella { top: 3%; align-items: flex-start; }
+#r-yo { bottom: 3%; flex-direction: row-reverse; align-items: flex-end; }
+.sprite { height: 100%; max-width: 46%; object-fit: contain; image-rendering: pixelated; transition: transform .25s, opacity .3s; }
+#r-yo .sprite { object-position: bottom; margin-bottom: -3%; height: 112%; }
+.sprite.fuera { opacity: 0; transform: scale(.3); }
+.sprite.ko { opacity: 0; transform: translateY(45%); }
+.sprite.pega-yo { transform: translate(18%, -10%); }
+.sprite.pega-ella { transform: translate(-18%, 10%); }
+.sprite.dano { animation: r-dano .4s steps(2) 1; }
+@keyframes r-dano { 0%, 50% { opacity: .1; } 25%, 75% { opacity: 1; } }
+.placa { background: #141416; border-left: 5px solid var(--oro); border-radius: 4px 12px 12px 4px; padding: 8px 12px; width: min(52%, 270px); box-sizing: border-box; transition: opacity .3s; }
+#r-ella .placa { border-left-color: #d8342b; }
+.vacia .placa { opacity: 0; }
+.placa .fila { display: flex; align-items: baseline; gap: 5px; font-family: var(--titulos); font-weight: 700; font-size: 17px; line-height: 1.2; }
+.placa .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.placa .nivel { margin-left: auto; font-size: 14px; white-space: nowrap; color: #d6d6de; }
+.sexo.f { color: #ff8fb1; } .sexo.m { color: #7cc4ff; }
+.r-juego .ps { display: block; height: 9px; background: #3b3b44; border-radius: 5px; overflow: hidden; margin-top: 6px; }
+.r-juego .ps i { display: block; height: 100%; background: #58d06a; border-radius: 5px; transition: width .6s linear; }
+.r-juego .ps i.medio { background: #ffcb05; } .r-juego .ps i.poco { background: #ff5a4f; }
+.placa .abajo { display: flex; justify-content: space-between; min-height: 18px; margin-top: 4px; font-size: 14px; font-weight: 700; }
+.placa .ps-num { margin-left: auto; font-variant-numeric: tabular-nums; }
+.estado-poke { font-family: var(--titulos); font-size: 13px; padding: 0 7px; border-radius: 4px; color: #141416; }
+.estado-poke.par { background: #ffcb05; } .estado-poke.brn { background: #ff8a5c; } .estado-poke.psn, .estado-poke.tox { background: #d49bff; }
+.estado-poke.slp { background: #c9c9d2; } .estado-poke.frz { background: #8fe3ff; }
+
+/* Texto y botones */
+.r-texto { margin: 0; padding: 10px 16px; background: #f4f4f6; color: #17171a; font-size: 18px; font-weight: 600; line-height: 1.35; height: calc(2.7em + 28px); box-sizing: border-box;
+  display: flex; align-items: center; border-block: 4px solid #d8342b; }
+.r-ataques { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px 6px; min-height: 148px; align-content: center; box-sizing: border-box; }
+.r-ataques button { min-height: 62px; border: 0; border-radius: 12px; padding: 8px 12px; text-align: left; color: #141416; background: var(--t, #c9c9d2); cursor: pointer; font-family: var(--titulos); }
+.r-ataques b { display: block; font-size: 17px; line-height: 1.15; }
+.r-ataques small { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-top: 4px; }
+.r-ataques button:active { transform: translateY(2px); }
+.r-juego button:disabled { opacity: .45; cursor: default; }
+.r-juego button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.r-elige { grid-column: 1 / -1; text-align: center; font-family: var(--titulos); font-weight: 700; font-size: 22px; margin: 0; color: var(--oro); }
+.r-ataques .r-seguir { grid-column: 1 / -1; background: var(--oro); text-align: center; }
+.r-equipo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 4px 12px 8px; min-height: 78px; box-sizing: border-box; }
+.r-equipo button { background: #26262c; border: 2px solid transparent; border-radius: 10px; padding: 2px 4px 6px; cursor: pointer; min-width: 0; }
+.r-equipo img { width: 100%; height: 50px; object-fit: contain; image-rendering: pixelated; display: block; }
+.r-equipo .ps { margin-top: 0; height: 6px; }
+.r-equipo .activo { border-color: var(--oro); } .r-equipo .caido img { filter: grayscale(1) brightness(.5); }
+.r-redes { margin: 0; padding: 2px 12px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; font-size: 13px; color: #b9b9c2; }
+.r-redes b { color: #fff; }
+
+/* Ficha de un Pokémon y avisos */
+.r-hoja { position: absolute; inset: 0; background: rgba(0, 0, 0, .75); display: grid; place-items: center; padding: 16px; z-index: 5; overflow: auto; }
+.r-hoja > div { background: var(--panel); border-radius: 18px; padding: 20px; width: min(100%, 400px); box-sizing: border-box; display: grid; gap: 12px; }
+.r-hoja h2 { margin: 0; } .r-hoja p { margin: 0; color: var(--suave); }
+.r-ficha { display: flex; gap: 14px; align-items: center; } .r-ficha img { width: 96px; height: 96px; image-rendering: pixelated; }
+.r-hoja ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.r-hoja li { border-left: 6px solid var(--t, #c9c9d2); background: #2b2b32; border-radius: 4px 10px 10px 4px; padding: 7px 12px; }
+.r-hoja li b { display: flex; justify-content: space-between; font-family: var(--titulos); } .r-hoja li b span { color: var(--t); font-size: 14px; }
+.r-hoja li small { font-size: 13px; color: #d6d6de; }
+
+/* Color de cada tipo */
+.t-normal { --t: #cfcab2; } .t-fire { --t: #ff9a54; } .t-water { --t: #7fb0ff; } .t-electric { --t: #ffdc45; } .t-grass { --t: #8ddc74; } .t-ice { --t: #a5e8e6; }
+.t-fighting { --t: #f0887c; } .t-poison { --t: #d695dd; } .t-ground { --t: #e8cb80; } .t-flying { --t: #bcaeff; } .t-psychic { --t: #ff92b4; } .t-bug { --t: #c3d049; }
+.t-rock { --t: #d6c274; } .t-ghost { --t: #ab9ad6; } .t-dragon { --t: #a98bff; } .t-dark { --t: #b29f90; } .t-steel { --t: #cfcfe2; }
+
+/* PC o móvil tumbado: escena a la izquierda, botones a la derecha */
+@media (min-width: 800px), (orientation: landscape) and (max-height: 520px) {
+  .r-juego { grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1.6fr) minmax(320px, 1fr); }
+  .r-arriba { grid-column: 1 / -1; }
+  .r-escena { grid-column: 1; grid-row: 2 / 4; }
+  .r-ataques { grid-column: 2; grid-row: 2; align-content: center; padding: 12px 20px; }
+  .r-texto { grid-column: 2; grid-row: 3; }
+  .r-equipo { grid-column: 2; grid-row: 4; padding: 12px 20px; }
+  .r-redes { grid-column: 1; grid-row: 4; align-self: center; font-size: 15px; }
+}
+@media (min-width: 800px) and (min-height: 600px) {
+  .r-texto { font-size: 20px; } .r-ataques button { min-height: 84px; } .r-ataques b { font-size: 19px; }
+  .placa .fila { font-size: 20px; } .r-bolas { grid-template-columns: repeat(6, 24px); } .r-bolas img { width: 24px; height: 24px; }
+}
+@media (max-height: 640px) and (max-width: 799px) and (orientation: portrait) {
+  .r-redes { display: none; } .r-ataques { min-height: 126px; } .r-ataques button { min-height: 52px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .r-arriba { padding-block: 4px; } .r-ataques { min-height: 0; padding: 6px 12px; } .r-ataques button { min-height: 48px; padding: 5px 10px; } .r-ataques b { font-size: 15px; } .r-elige { font-size: 18px; }
+  .r-texto { font-size: 15px; height: calc(2.7em + 16px); padding: 4px 12px; border-block-width: 3px; } .r-equipo { padding: 6px 12px; min-height: 0; } .r-equipo img { height: 38px; } .r-redes { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .sprite, .r-cintia, .r-juego .ps i { transition: none; } .sprite.dano { animation: none; } }

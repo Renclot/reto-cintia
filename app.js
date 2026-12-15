@@ -139,10 +139,13 @@ async function verMarcador() {
   if (!CONFIG.marcador_csv) return;
   try {
     const t = await (await fetch(CONFIG.marcador_csv + (CONFIG.marcador_csv.includes("?") ? "&" : "?") + "t=" + Date.now())).text();
-    const [cab, ...filas] = leerCSV(t);
+    const [cab, ...todas] = leerCSV(t);
     const col = (n) => cab.findIndex((h) => h.trim().toLowerCase() === n);
     const cF = col("fecha"), cM = col("modo"), cE = col("evento"), cJ = col("jugador");
     if ([cF, cM, cE, cJ].includes(-1)) return;
+    // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
+    const esRapido = (f) => (f[cE] || "").startsWith("rapido-"), filas = todas.filter((f) => !esRapido(f));
+    verRanking(todas.filter(esRapido).map((f) => f.map((x, k) => (k === cE ? x.slice(7) : x))), cF, cM, cE, cJ, "ranking-rapido");
     const jug = new Set(), gan = { tope: new Set(), normal: new Set(), aleatorio: new Set() };
     let intentos = 0, derrotas = 0;
     for (const f of filas) {
@@ -175,7 +178,7 @@ async function verMarcador() {
 // Ranking de siempre: victorias comprobadas (una por jugador, día y modo), luego las del modo Renclot, luego menos intentos.
 // Solo jugadores con nombre («Nombre#ab12»); se agrupa por la etiqueta y se enseña su último nombre.
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function verRanking(filas, cF, cM, cE, cJ) {
+function verRanking(filas, cF, cM, cE, cJ, donde = "ranking") {
   const tabla = new Map();
   for (const f of filas) {
     const j = f[cJ] || "", i = j.lastIndexOf("#");
@@ -195,9 +198,9 @@ function verRanking(filas, cF, cM, cE, cJ) {
     .sort((a, b) => b.gan.size - a.gan.size || b.tope - a.tope || a.intentos - b.intentos).slice(0, 20);
   if (!lista.length) return;
   const medalla = ["masterball", "ultraball", "superball"];
-  $("ranking-filas").innerHTML = lista.map((r, n) => `<tr><td>${n < 3 ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.gan.size}</b></td>
+  $(donde + "-filas").innerHTML = lista.map((r, n) => `<tr><td>${n < 3 ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(r.nombre)}</td><td><b>${r.gan.size}</b></td>
     <td>${r.tope}</td><td>${r.aleatorio}</td><td>${r.normal}</td><td>${r.intentos}</td><td>${r.racha ? r.racha + (r.racha === 1 ? " día" : " días") : "—"}</td></tr>`).join("");
-  $("ranking").hidden = false;
+  $(donde).hidden = false;
 }
 
 // ---------- modo Aleatorio: equipo nuevo en cada intento (Cintia a tope, Nv 80) ----------

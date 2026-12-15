@@ -1,0 +1,182 @@
+// Reto Cintia · combate rápido sin ROM (15/12). Motor: @pkmn/sim (Pokémon Showdown, licencia MIT), reglas de 4.ª generación.
+// El equipo sale de la partida del día que ya publica la web (hoy_tope.sav / hoy_normal.sav) o de datos.js (Aleatorio):
+// mismos ataques, naturaleza, IV y habilidad que en el juego. Cintia sale de la ROM con web_rapido.py (rapido_nombres.js).
+// Este archivo: datos, Cintia y textos. La pantalla está en rapido_ui.js. Usa las funciones de app.js.
+"use strict";
+
+// false = solo se ve con ?rapido en la dirección y no apunta nada en el ranking. true = abierto a todos.
+const RAPIDO_ABIERTO = false;
+const MOTOR = "https://esm.sh/@pkmn/sim@0.11.3?bundle";
+let SIM = null;
+async function cargarMotor() { return SIM || (SIM = await import(MOTOR)); }
+
+// ---------- leer un Pokémon de la partida (236 bytes cifrados de la 4.ª gen.) ----------
+const ORDEN = ["0123", "0132", "0213", "0312", "0231", "0321", "1023", "1032", "2013", "3012", "2031", "3021",
+  "1203", "1302", "2103", "3102", "2301", "3201", "1230", "1320", "2130", "3120", "2310", "3210"];
+function leerPK4(d, o) {
+  const pid = u32(d, o), suma = d[o + 6] | (d[o + 7] << 8), e = new Uint8Array(d.slice(o, o + 236));
+  const quita = (ini, fin, sem) => {
+    for (let i = ini; i < fin; i += 2) {
+      sem = (Math.imul(sem, 0x41C64E6D) + 0x6073) >>> 0;
+      e[i] ^= (sem >>> 16) & 0xFF; e[i + 1] ^= sem >>> 24;
+    }
+  };
+  quita(8, 136, suma); quita(136, 236, pid);
+  const p = new Uint8Array(e), ord = ORDEN[((pid >>> 13) & 31) % 24];
+  for (let b = 0; b < 4; b++) p.set(e.subarray(8 + 32 * +ord[b], 40 + 32 * +ord[b]), 8 + 32 * b);
+  const w = (x) => p[x] | (p[x + 1] << 8);
+  let c = 0; for (let i = 8; i < 136; i += 2) c = (c + w(i)) & 0xFFFF;
+  if (c !== suma) throw new Error("no se ha podido leer el equipo");
+  const iv = u32(p, 0x38), v = (n) => (iv >>> (5 * n)) & 31;
+  return { especie: w(8), pid, nat: pid % 25, hab: p[0x15], sexo: p[0x40] & 4 ? 2 : p[0x40] & 2 ? 1 : 0, nivel: p[0x8C],
+    iv: [v(0), v(1), v(2), v(4), v(5), v(3)], ataques: [0x28, 0x2A, 0x2C, 0x2E].map(w).filter((x) => x) };
+}
+const leerEquipo = (sav) => Array.from({ length: sav[OFF_N] }, (_, k) => leerPK4(sav, OFF_EQ + k * TAM));
+
+// ---------- pasar esos datos al motor ----------
+const NATURALEZAS = ["Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish", "Lax", "Timid", "Hasty", "Serious",
+  "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful", "Rash", "Calm", "Gentle", "Sassy", "Careful", "Quirky"];
+const OBJETO = { 234: "leftovers", 281: "blacksludge", 270: "lifeorb", 158: "sitrusberry" };
+let MAPA = null;
+function mapas(dex) {
+  if (MAPA) return MAPA;
+  const por = (t, vale = () => true) => new Map(t.all().filter((x) => x.num > 0 && vale(x)).map((x) => [x.num, x]).reverse());
+  return (MAPA = { ataque: por(dex.moves, (x) => x.id !== "hiddenpower" + x.type.toLowerCase()), habilidad: por(dex.abilities),
+    especie: por(dex.species, (x) => x.baseSpecies === x.name) });
+}
+function aSet(p, dex) {
+  const m = mapas(dex), [hp, atk, def, spa, spd, spe] = p.iv;
+  return { name: NOMBRES_ES.pokemon[p.especie], species: m.especie.get(p.especie).name, level: p.nivel, gender: "MFN"[p.sexo],
+    ability: m.habilidad.get(p.hab).name, nature: NATURALEZAS[p.nat], item: OBJETO[p.objeto] || "",
+    moves: p.ataques.map((a) => m.ataque.get(a).id), ivs: { hp, atk, def, spa, spd, spe }, evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }, happiness: 255 };
+}
+function conRestaurar(b) {
+  const orig = b.runEvent;                           // Cintia gasta el turno en un Restaurar Todo: entra como un «evento» antes de los ataques
+  b.runEvent = function (id, objetivo, ...r) {
+    if (id !== "RestaurarTodo") return orig.call(this, id, objetivo, ...r);
+    b.add("restaurar", objetivo);
+    objetivo.cureStatus(true); objetivo.removeVolatile("confusion");
+    objetivo.sethp(objetivo.maxhp); b.add("-heal", objetivo, objetivo.getHealth, "[silent]");
+    return true;
+  };
+}
+function crearCombate(equipo, modoC, semilla) {
+  const b = new SIM.Battle({ formatid: "gen4customgame", seed: semilla });
+  b.setPlayer("p1", { name: "Tú", team: equipo.map((p) => aSet(p, b.dex)) });
+  b.setPlayer("p2", { name: "Cintia", team: NOMBRES_ES.cintia[modoC === "normal" ? "normal" : "tope"].map((p) => aSet(p, b.dex)) });
+  if (b.requestState === "teampreview") b.makeChoices("default", "default");
+  for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
+  conRestaurar(b);
+  return { b, modo: modoC, restaurar: 4, pos: 0 };
+}
+
+// ---------- cómo piensa Cintia ----------
+const INMUNE = { levitate: "Ground", waterabsorb: "Water", dryskin: "Water", voltabsorb: "Electric", motordrive: "Electric", flashfire: "Fire" };
+// Daño medio que haría un ataque (cuenta de la 4.ª gen., sin críticos)
+function dano(b, at, df, mv) {
+  if (mv.category === "Status" || !mv.basePower) return 0;
+  const hab = at.hasAbility("moldbreaker") ? "" : df.ability;
+  if (!b.dex.getImmunity(mv.type, df.getTypes()) || INMUNE[hab] === mv.type) return 0;
+  const ef = df.getTypes().reduce((s, t) => s + b.dex.getEffectiveness(mv.type, t), 0);
+  if (hab === "wonderguard" && ef <= 0) return 0;
+  const fis = mv.category === "Physical", A = fis ? "atk" : "spa", D = fis ? "def" : "spd";
+  let d = Math.floor(Math.floor(Math.floor(2 * at.level / 5 + 2) * mv.basePower * at.calculateStat(A, at.boosts[A]) / df.calculateStat(D, df.boosts[D])) / 50);
+  if (fis && at.status === "brn" && at.ability !== "guts") d /= 2;
+  if (df.side.sideConditions[fis ? "reflect" : "lightscreen"]) d /= 2;
+  if (hab === "thickfat" && (mv.type === "Fire" || mv.type === "Ice")) d /= 2;
+  const clima = b.field.effectiveWeather();
+  if (clima === "raindance") d *= mv.type === "Water" ? 1.5 : mv.type === "Fire" ? 0.5 : 1;
+  if (clima === "sunnyday") d *= mv.type === "Fire" ? 1.5 : mv.type === "Water" ? 0.5 : 1;
+  if (at.hasItem("lifeorb")) d *= 1.3;
+  if (at.hasType(mv.type)) d *= at.ability === "adaptability" ? 2 : 1.5;
+  const golpes = Array.isArray(mv.multihit) ? 3 : mv.multihit || 1;
+  return (d + 2) * Math.pow(2, ef) * 0.925 * golpes;
+}
+const mejorDano = (b, at, df) => Math.max(0, ...at.moveSlots.filter((s) => s.pp > 0).map((s) => dano(b, at, df, b.dex.moves.get(s.id)) * 1));
+function cambioDeCintia(b) {                         // al que más daño haga, que aguante algo
+  const yo = b.sides[0].active[0], ella = b.sides[1];
+  let mejor = 0, nota = -1;
+  ella.pokemon.forEach((p, i) => {
+    if (p.fainted || p.isActive) return;
+    const n = Math.min(1, mejorDano(b, p, yo) / Math.max(1, yo.hp)) - 0.4 * Math.min(1, mejorDano(b, yo, p) / p.hp) + Math.random() * 0.05;
+    if (n > nota || !mejor) { nota = n; mejor = i + 1; }
+  });
+  return "switch " + mejor;
+}
+function decideCintia(R) {
+  const b = R.b, ella = b.sides[1], p = ella.active[0], yo = b.sides[0].active[0], pet = ella.activeRequest;
+  if (ella.requestState === "switch") return cambioDeCintia(b);
+  const ops = pet.active[0].moves.map((m, i) => ({ ...m, n: i + 1 })).filter((m) => !m.disabled);
+  if (ops.length < 2) return "move " + (ops[0] ? ops[0].n : 1);      // forzada (recarga, Forcejeo)
+  // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego
+  const usados = 4 - R.restaurar;
+  if (R.restaurar && p.hp < p.maxhp / 4 && (usados === 0 || ella.pokemonLeft <= 4 - usados + 1)) return "restaurar";
+  const ruido = R.modo === "normal" ? 0.45 : 0.12, lenta = p.getStat("spe") < yo.getStat("spe");
+  let mejor = ops[0], nota = -1, maximo = 0;
+  for (const m of ops) maximo = Math.max(maximo, m.d = dano(b, p, yo, b.dex.moves.get(m.id)));
+  for (const m of ops) {
+    const mv = b.dex.moves.get(m.id), prec = mv.accuracy === true ? 1 : mv.accuracy / 100;
+    let n = Math.min(1, m.d / yo.hp) * prec;
+    if (m.d * 0.92 >= yo.hp) n = prec + (mv.priority > 0 && lenta ? 0.6 : 0.2) - (mv.flags.recharge ? 0.5 : 0);   // lo tumba
+    else if (mv.flags.recharge) n *= 0.5;
+    if (m.id === "toxic") n = !yo.status && !yo.hasType(["Poison", "Steel"]) && !yo.hasAbility(["immunity", "magicguard", "poisonheal"]) && !yo.volatiles.substitute && yo.hp > yo.maxhp * 0.6 && maximo < yo.hp * 0.5 ? 0.45 : 0;
+    if (m.id === "confuseray") n = !yo.volatiles.confusion && !yo.hasAbility("owntempo") && !yo.volatiles.substitute && maximo < yo.hp * 0.4 ? 0.35 : 0;
+    if (m.id === "mirrorcoat") n = yo.lastMove && yo.lastMove.category === "Special" && p.hp > p.maxhp * 0.5 && maximo < yo.hp * 0.5 ? 0.4 : 0;
+    n *= 1 + (Math.random() - 0.5) * 2 * ruido;
+    if (n > nota) { nota = n; mejor = m; }
+  }
+  if (R.modo !== "normal" && maximo === 0 && !pet.active[0].trapped && ella.pokemonLeft > 1) return cambioDeCintia(b);   // no le hace nada
+  return "move " + mejor.n;
+}
+
+// ---------- turno ----------
+function turnoDeCintia(R) {
+  const { b } = R, ella = b.sides[1];
+  if (b.ended || !ella.requestState || ella.isChoiceDone()) return;
+  const que = decideCintia(R);
+  if (que === "restaurar") {
+    const soloYo = !b.sides[0].isChoiceDone();       // siempre elige antes que el jugador, así el turno no arranca a medias
+    if (soloYo && b.choose("p2", "default")) {
+      R.restaurar--;
+      ella.choice.actions = [{ choice: "event", event: "RestaurarTodo", pokemon: ella.active[0], order: 110, priority: 0, speed: 1 }];
+      return;
+    }
+  }
+  if (!b.choose("p2", que)) b.choose("p2", "default");
+}
+// Juega lo que elige el jugador («move 1», «switch 3») y devuelve lo que ha pasado. null = no se puede elegir eso.
+// Como en el juego con el estilo «Cambio»: si tumbas a uno de los suyos, R.libre avisa de quién sale ahora y puedes cambiar («switch 3») o no («seguir»).
+function jugarTurno(R, mia) {
+  const { b } = R, yo = b.sides[0];
+  if (R.libre) {
+    const { que } = R.libre;
+    if (mia.startsWith("switch")) {
+      yo.active[0].switchFlag = true; b.makeRequest("switch");
+      if (!b.choose("p1", mia)) { yo.active[0].switchFlag = false; b.makeRequest("switch"); return null; }
+    } else if (mia !== "seguir") return null;
+    R.libre = null;
+    if (!b.choose("p2", que)) b.choose("p2", "default");
+  } else {
+    turnoDeCintia(R);
+    if (!b.choose("p1", mia)) return null;
+  }
+  for (let i = 0; i < 10 && !b.ended && !yo.requestState && b.sides[1].requestState; i++) {     // solo le toca a ella
+    const act = yo.active[0];
+    if (b.sides[1].active[0].fainted && act && !act.fainted && yo.pokemonLeft > 1) {
+      const que = cambioDeCintia(b);
+      R.libre = { que, quien: b.sides[1].pokemon[+que.slice(7) - 1].name };
+      break;
+    }
+    turnoDeCintia(R);
+  }
+  return novedades(R);
+}
+function novedades(R) {
+  const log = R.b.log, out = [];
+  for (; R.pos < log.length; R.pos++) {
+    let l = log[R.pos];
+    if (l.startsWith("|split|")) { l = log[R.pos + 1]; R.pos += 2; }       // línea con los PS exactos
+    if (l) out.push(l.split("|").slice(1));
+  }
+  return out;
+}

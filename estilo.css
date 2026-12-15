@@ -95,11 +95,11 @@ h3 { font-size: 20px; margin: 0 0 12px; display: flex; align-items: center; gap:
 .lista-modos span { color: var(--suave); font-size: 15px; }
 
 .tabla { overflow-x: auto; }
-#ranking table { width: 100%; border-collapse: collapse; font-size: 16px; }
-#ranking th, #ranking td { padding: 9px 10px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--lila) 40%, transparent); }
-#ranking th { color: var(--suave); font-weight: 500; font-size: 14px; }
-#ranking td:nth-child(2) { text-align: left; font-weight: 700; }
-#ranking tbody tr:nth-child(-n+3) td:first-child { color: var(--oro); font-weight: 900; font-size: 19px; }
+:is(#ranking, #ranking-rapido) table { width: 100%; border-collapse: collapse; font-size: 16px; }
+:is(#ranking, #ranking-rapido) th, :is(#ranking, #ranking-rapido) td { padding: 9px 10px; text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--lila) 40%, transparent); }
+:is(#ranking, #ranking-rapido) th { color: var(--suave); font-weight: 500; font-size: 14px; }
+:is(#ranking, #ranking-rapido) td:nth-child(2) { text-align: left; font-weight: 700; }
+:is(#ranking, #ranking-rapido) tbody tr:nth-child(-n+3) td:first-child { color: var(--oro); font-weight: 900; font-size: 19px; }
 
 /* Mis redes con mi cara */
 .sigueme { display: grid; grid-template-columns: 180px 1fr; gap: 28px; align-items: center;
