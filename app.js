@@ -187,38 +187,38 @@ async function verMarcador() {
   } catch (e) { /* sin marcador */ }
 }
 
-// Un solo ranking con selector (Pau, 15/12): cómo se jugó (combate rápido o con el juego) y modo («todos» o uno).
+// Un solo ranking con selector (Pau, 15/12): cómo se jugó (combate rápido o con el juego) y modo. Se abre en Renclot y no hay suma de modos (Pau).
 // Salen todos los que han jugado con nombre («Nombre#ab12»), también quien solo ha perdido; se agrupa por la etiqueta y se enseña su último nombre.
-// Una victoria por día y modo. En «todos», las del Llorón no suman. Sin victorias, va antes quien más lo ha intentado.
+// Una victoria por día. Sin victorias, va antes quien más lo ha intentado.
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let RANKING = [];
-const NOTA_RANKING = { rapido: "Sin ROM, jugando aquí mismo. Salís todos, también los que solo habéis perdido. Cuenta una victoria por día y modo.",
-  juego: "Con el Platino de verdad. Cada victoria está comprobada en el Salón de la Fama, una por día y modo." };
+const NOTA_RANKING = { rapido: "Sin ROM, jugando aquí mismo. Salís todos, también los que solo habéis perdido. Cuenta una victoria por día.",
+  juego: "Con el Platino de verdad. Cada victoria está comprobada en el Salón de la Fama, una por día." };
 function verRanking() {
   const que = document.querySelector("input[name=rk-que]:checked").value, rapido = que === "rapido", lloron = $("rk-lloron");
   lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
-  if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=todos]").checked = true;
+  if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=tope]").checked = true;
   const m = document.querySelector("input[name=rk-modo]:checked").value, tabla = new Map(), nombres = new Map(), yo = idJugador().slice(0, 4);
   for (const f of RANKING) {
     const i = f.jugador.lastIndexOf("#"), quien = etiquetaDe(f.jugador);
     if (!quien) continue;
     if (i > 0) nombres.set(quien, f.jugador.slice(0, i));
-    if (f.rapido !== rapido || (m !== "todos" && f.modo !== m)) continue;
-    if (!tabla.has(quien)) tabla.set(quien, { quien, gan: new Set(), tope: new Set(), intentos: 0, derrotas: 0 });
+    if (f.rapido !== rapido || f.modo !== m) continue;
+    if (!tabla.has(quien)) tabla.set(quien, { quien, gan: new Set(), intentos: 0, derrotas: 0 });
     const r = tabla.get(quien);
     if (f.evento === "intento") r.intentos++;
     else if (f.evento === "derrota") r.derrotas++;
-    else if (f.evento === "victoria" && (f.modo !== "lloron" || m === "lloron")) { r.gan.add(f.fecha + "|" + f.modo); if (f.modo === "tope") r.tope.add(f.fecha); }
+    else if (f.evento === "victoria") r.gan.add(f.fecha);
   }
   const todos = [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.gan.size || r.intentos))
-    .sort((a, b) => b.gan.size - a.gan.size || b.tope.size - a.tope.size || (a.gan.size ? a.intentos - b.intentos : b.intentos - a.intentos));
+    .sort((a, b) => b.gan.size - a.gan.size || (a.gan.size ? a.intentos - b.intentos : b.intentos - a.intentos));
   const medalla = ["masterball", "ultraball", "superball"], mio = todos.findIndex((r) => r.quien === yo);
   $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) => {
-    const racha = mejorRacha([...r.gan].map((k) => k.split("|")[0]));
+    const racha = mejorRacha([...r.gan]);
     return `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.gan.size ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(nombres.get(r.quien))}</td><td><b>${r.gan.size}</b></td>
       <td>${r.intentos}</td><td>${r.derrotas}</td><td class="racha">${racha ? racha + (racha === 1 ? " día" : " días") : "—"}</td></tr>`;
   }).join("") || '<tr><td colspan="6" class="nadie">Aquí no ha jugado nadie todavía. ¿Serás el primero?</td></tr>';
-  $("ranking-nota").textContent = NOTA_RANKING[que] + (rapido && m === "todos" ? " Las del Llorón solo valen en su pestaña, que no es lo mismo." : "");
+  $("ranking-nota").textContent = NOTA_RANKING[que];
   $("ranking-cuantos").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara.${mio >= 0 ? ` Tú vas en el puesto ${mio + 1}.` : ""}` : "";
   $("ranking-tabla").scrollTop = 0;
   $("ranking").hidden = false;
