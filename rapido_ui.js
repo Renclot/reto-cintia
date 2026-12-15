@@ -33,7 +33,7 @@ function frase(l) {
   const [k, x, y] = l;
   const desde = (l.find((z) => z.startsWith("[from]")) || "").slice(6).trim(), of = (l.find((z) => z.startsWith("[of]")) || "").slice(4).trim();
   if (l.includes("[silent]")) return "";
-  const hab = desde.startsWith("ability") ? ` (${efecto(desde)})` : "", ef = (y || "").replace(/^(move|ability|item): ?/, "");
+  const hab = desde.startsWith("ability") ? ` (${efecto(desde)}${of && of !== x ? " " + de(of) : ""})` : "", ef = (y || "").replace(/^(move|ability|item): ?/, "");
   switch (k) {
     case "switch": case "drag": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡Cintia saca a ${nom(x).replace(" enemigo", "")}!`;
     case "move": return `¡${El(x)} usó ${efecto(y)}!`;
@@ -63,8 +63,7 @@ function frase(l) {
       if (!desde) return `${El(x)} ha recuperado PS.`;
       if (/drain/.test(desde)) return `¡${El(x)} ha absorbido energía!`;
       return `${El(x)} recupera PS con ${efecto(desde)}.`;
-    case "-status": return { par: `¡${El(x)} está paralizado! Quizá no se pueda mover.`, brn: `¡${El(x)} se ha quemado!`, psn: `¡${El(x)} se ha envenenado!`,
-      tox: `¡${El(x)} se ha envenenado gravemente!`, slp: `¡${El(x)} se ha dormido!`, frz: `¡${El(x)} se ha congelado!` }[y] || "";
+    case "-status": { const e = { par: "está paralizado", brn: "se ha quemado", psn: "se ha envenenado", tox: "se ha envenenado gravemente", slp: "se ha dormido", frz: "se ha congelado" }[y]; return e ? `¡${El(x)} ${e}${hab}!` : ""; }
     case "-curestatus": return { slp: `¡${El(x)} se ha despertado!`, frz: `¡${El(x)} ya no está congelado!` }[y] || `${El(x)} se ha curado.`;
     case "-cureteam": return "¡El equipo se ha curado!";
     case "cant": return { par: `¡${El(x)} está paralizado! ¡No se puede mover!`, slp: `${El(x)} está dormido como un tronco.`, frz: `¡${El(x)} está congelado!`,
@@ -87,9 +86,9 @@ function frase(l) {
     case "-item": return `${of ? El(of) + " ve que " + el(x) : El(x)} lleva ${efecto("item:" + y)}.`;
     case "-enditem": return l.includes("[eat]") ? `¡${El(x)} se ha comido su ${efecto("item:" + y)}!` : `¡${El(x)} se ha quedado sin ${efecto("item:" + y)}!`;
     case "-start":
-      if (ef === "confusion") return `¡${El(x)} está confuso!`;
+      if (ef === "confusion") return `¡${El(x)} está confuso${hab}!`;
       if (ef === "typechange") return `${El(x)} es ahora de tipo ${(l[3] || "").split("/").map((t) => TIPO_ES[t] || t).join("/")}${hab}.`;
-      if (ef === "Attract") return `¡${El(x)} se ha enamorado!`;
+      if (ef === "Attract") return `¡${El(x)} se ha enamorado${hab}!`;
       if (ef === "Substitute") return `¡${El(x)} ha creado un sustituto!`;
       if (ef === "Leech Seed") return `¡${El(x)} tiene drenadoras!`;
       if (ef === "Encore") return `¡${El(x)} tiene que repetir ataque!`;
@@ -111,6 +110,7 @@ function frase(l) {
     case "-sideend": return `Se acaba ${efecto(y)}.`;
     case "-fieldstart": return `¡${efecto(x)}!`;
     case "-fieldend": return `Se acaba ${efecto(x)}.`;
+    case "-formechange": return `¡${El(x)} ha cambiado de forma${hab}!`;
     case "-transform": return `¡${El(x)} se ha transformado en ${nom(y).replace(" enemigo", "")}!`;
     case "-nothing": return "¡Pero no pasa nada!";
     default: return "";
@@ -134,7 +134,7 @@ function ponerPS(l, ps, max, estado) {
   b.style.width = por + "%"; b.className = por > 50 ? "" : por > 20 ? "medio" : "poco";
   c.querySelector(".ps-num").textContent = l === "p1" ? `${ps}/${max}` : "";
   if (estado !== undefined) { const e = c.querySelector(".estado-poke"); e.textContent = ESTADO_ES[estado] || ""; e.className = "estado-poke " + (estado || ""); }
-  P.ver[l] = { ps, max };
+  P.ver[l] = { ...P.ver[l], ps, max };
 }
 const leerPS = (t) => {
   const [v, estado] = (t || "0").split(" "), [x, m] = v.split("/").map(Number);
@@ -147,11 +147,56 @@ function ponerBolas() {
     $(id).setAttribute("aria-label", `${k ? "Cintia" : "Tú"}: quedan ${vivos}`);
   });
 }
+// Subidas, bajadas y estados que duran, siempre a la vista en la placa
+const CORTO = { atk: "Ataque", def: "Defensa", spa: "At. Esp.", spd: "Def. Esp.", spe: "Velocidad", accuracy: "Precisión", evasion: "Evasión" };
+const DURAN = { confusion: "Confuso", attract: "Enamorado", leechseed: "Drenadoras", substitute: "Sustituto", encore: "Otra vez", disable: "Anulado", flashfire: "Fuego potenciado", uproar: "Alboroto", destinybond: "Mismo destino" };
+const CLIMA_ES = { RainDance: ["Lluvia", "water"], SunnyDay: ["Sol", "fire"], Sandstorm: ["Tormenta de arena", "ground"], Hail: ["Granizo", "ice"] };
+const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
+const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => `<span class="${boosts[k] > 0 ? "sube" : "baja"}">${CORTO[k]} ${conSigno(boosts[k])}</span>`)
+  .concat([...duran].filter((v) => DURAN[v]).map((v) => `<span>${DURAN[v]}</span>`)).join("");
+function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
+function ponerClima() { const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c; if (c) { $("r-clima").textContent = c[0]; $("r-clima").className = "r-clima t-" + c[1]; } }
+const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
+  const L = lado(x), v = P.ver[L];
+  if (k === "-clearallboost") { for (const q of ["p1", "p2"]) { P.ver[q].boosts = {}; ponerEtiquetas(q); } return; }
+  if (!v || !v.boosts || !/^p\d\w:/.test(x)) return;
+  if (k === "-boost" || k === "-unboost") v.boosts[y] = Math.max(-6, Math.min(6, (v.boosts[y] || 0) + (k === "-boost" ? +z : -z)));
+  else if (k === "-setboost") v.boosts[y] = +z;
+  else if (k === "-clearboost") v.boosts = {};
+  else if (k === "-transform") v.boosts = { ...(P.ver[lado(y)] || {}).boosts };
+  else if (k === "-start") v.duran.add(aId(y));
+  else if (k === "-end") v.duran.delete(aId(y));
+  else return;
+  ponerEtiquetas(L);
+}
+// Cartel de habilidad al lado de quien la tiene
+let quitaCartel = {};
+function cartelHabilidad(id, hab, extra = "") {
+  const L = lado(id), c = caja(L).querySelector(".r-hab"), n = nom(id).replace(" enemigo", "");
+  (P.visto[L + n] = P.visto[L + n] || { movs: new Set() }).hab = hab;
+  c.innerHTML = `<b>${efecto(hab)}</b>${extra ? `<small>${extra}</small>` : ""}`;
+  c.classList.remove("sale"); void c.offsetWidth; c.classList.add("sale");
+  clearTimeout(quitaCartel[L]); quitaCartel[L] = setTimeout(() => c.classList.remove("sale"), P.rapida ? 1300 : 2200);
+}
+function mirarHabilidad(l) {
+  const [k, x, y, z] = l, desde = (l.find((q) => q.startsWith("[from] ability")) || "").slice(7), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
+  if (k === "habilidad") return cartelHabilidad(x, y, z);
+  if (k === "-ability") return cartelHabilidad(x, "ability: " + y);
+  if (/^(-activate|-start|-end|cant)$/.test(k) && /^ability/.test(y || "")) return cartelHabilidad(x, y);
+  if (desde) return cartelHabilidad(/^-(damage|status|start|weather|item|heal|immune|unboost|boost)$/.test(k) && of ? of : /^p\d/.test(x) ? x : of, desde);
+  if (k === "move") {                                  // dos que el motor mete directamente en la cuenta
+    const p = P.R.b.sides[lado(x) === "p1" ? 0 : 1].pokemon.find((q) => q.name === nom(x).replace(" enemigo", "")), mv = P.R.b.dex.moves.get(y);
+    if (p && mv.basePower > 1 && ((p.ability === "adaptability" && p.hasType(mv.type)) || (p.ability === "hustle" && mv.category === "Physical"))) cartelHabilidad(x, "ability: " + p.getAbility().name, "más daño");
+  }
+}
 async function mostrar(lineas) {
   const R = P.R;
   for (const l of lineas) {
     if (P.R !== R) return;
     const [k, x, y, z] = l, t = frase(l), mia = lado(x) === "p1", L = lado(x);
+    mirarHabilidad(l);
+    if (k === "habilidad") continue;
     if (k === "switch" || k === "drag") {
       const [esp, nv] = y.split(", "), p = leerPS(z), c = caja(x), im = c.querySelector(".sprite"), e = R.b.dex.species.get(esp).num, src = mia ? spriteEspalda(e) : sprite(e);
       im.classList.add("fuera"); $("r-texto").textContent = t;
@@ -163,11 +208,15 @@ async function mostrar(lineas) {
       const sexo = /, F/.test(y) ? "♀" : /, M/.test(y) ? "♂" : "", s = c.querySelector(".sexo");
       s.textContent = sexo; s.className = "sexo " + (sexo === "♀" ? "f" : "m");
       ponerPS(L, p.ps, p.max, p.estado);
+      Object.assign(P.ver[L], { boosts: {}, duran: new Set() }); ponerEtiquetas(L);
       c.classList.remove("vacia"); im.classList.remove("fuera", "ko");
       await espera(900); continue;
     }
     if (t) $("r-texto").textContent = t;
+    apuntarCambio(l);
+    if (k === "-weather") ponerClima();
     if (k === "move") {
+      const n = L + nom(x).replace(" enemigo", ""); (P.visto[n] = P.visto[n] || { movs: new Set() }).movs.add(y);
       const im = caja(x).querySelector(".sprite");
       im.classList.add(mia ? "pega-yo" : "pega-ella"); setTimeout(() => im.classList.remove("pega-yo", "pega-ella"), 260);
       await espera(850);
@@ -184,7 +233,7 @@ async function mostrar(lineas) {
       if (k === "-status" && enCampo) ponerPS(L, P.ver[L].ps, P.ver[L].max, y);
       if (k === "-curestatus" && enCampo) ponerPS(L, P.ver[L].ps, P.ver[L].max, "");
       if (k === "-transform") { const e = R.b.dex.species.get((R.b.sides[mia ? 0 : 1].active[0] || {}).species).num; if (e) caja(x).querySelector(".sprite").src = mia ? spriteEspalda(e) : sprite(e); }
-      if (t) await espera(950);
+      if (t) await espera(/boost$|^-(status|start|ability|weather|formechange)$/.test(k) ? 1350 : 1000);   // lo que cambia el combate, más rato
     }
   }
 }
@@ -205,40 +254,52 @@ function pintarBotones() {
 }
 function bloquear() { document.querySelectorAll("#r-ataques button, #r-equipo button").forEach((x) => (x.disabled = true)); }
 function cerrarHoja() { $("r-hoja").hidden = true; P.hoja = 0; }
-const STATS_FICHA = [["hp", "PS"], ["atk", "Ataque"], ["def", "Defensa"], ["spa", "At. Especial"], ["spd", "Def. Especial"], ["spe", "Velocidad"]];
+const STATS_FICHA = [["hp", "PS"], ["spe", "Velocidad"], ["atk", "Ataque"], ["def", "Defensa"], ["spa", "At. Especial"], ["spd", "Def. Especial"]];
+const dato = (n, v) => `<span><small>${n}</small><b>${v}</b></span>`;
+function filaAtaque(mv, pp) {
+  const ef = efectoAtaque(mv);
+  return `<li class="t-${mv.type.toLowerCase()}"><div><b>${nombreAtaque(mv)}</b><small>${TIPO_ES[mv.type]}, ${CLASE_ES[mv.category].toLowerCase()}</small></div>
+    ${dato("Potencia", mv.basePower > 1 ? mv.basePower : "—")}${dato("Precisión", mv.accuracy === true ? "—" : mv.accuracy)}${dato("PP", pp)}${ef ? `<p>${ef}</p>` : ""}</li>`;
+}
+const cabecera = (p, vida, hab, extra) => `<div class="r-ficha"><img src="${sprite(p.species.num)}" alt=""><div>
+    <h2>${esc(p.name)} <small>Nv ${p.level}</small></h2>
+    <p class="r-tipos">${p.getTypes().map((t) => `<span class="t-${t.toLowerCase()}">${TIPO_ES[t]}</span>`).join("")}${p.status && !p.fainted ? `<span class="estado-poke ${p.status}">${ESTADO_ES[p.status]}</span>` : ""}</p>
+    <div class="r-vida">${barra(p)}<b>${vida}</b></div></div></div>
+  ${extra ? `<div class="etiquetas">${extra}</div>` : ""}<p class="r-habilidad">${hab}</p>`;
+const textoHab = (h) => `<b>${efecto("ability:" + h.name)}</b>${HAB_ES[h.num] || ""}`;
+const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, Object.keys(p.volatiles)) : "");
+function abrirHoja(html, botones) {
+  $("r-hoja-dentro").innerHTML = html + '<div class="r-pie"></div>';
+  const pie = $("r-hoja-dentro").querySelector(".r-pie");
+  for (const [t, clase, f] of botones) { const x = document.createElement("button"); x.className = "boton " + clase; x.textContent = t; x.onclick = f; pie.append(x); }
+  $("r-hoja").hidden = false; $("r-hoja-dentro").scrollTop = 0; pie.lastElementChild.focus({ preventScroll: true });
+}
 function verPoke(i) {
   const { b } = P.R, s = b.sides[0], p = s.pokemon[i - 1], at = s.activeRequest && s.activeRequest.active && s.activeRequest.active[0];
   const otro = !p.fainted && !p.isActive && s.requestState, puede = otro && !(at && at.trapped);
-  const valor = (q, k) => (k === "hp" ? q.maxhp : q.storedStats[k]);
-  const tope = Math.max(...s.pokemon.flatMap((q) => STATS_FICHA.map(([k]) => valor(q, k))));      // la barra más larga es la mejor estadística del equipo
-  $("r-hoja-dentro").innerHTML = `<div class="r-ficha"><img src="${sprite(p.baseSpecies.num)}" alt=""><div>
-      <h2>${esc(p.name)} <small>Nv ${p.level}</small></h2>
-      <p class="r-tipos">${p.getTypes().map((t) => `<span class="t-${t.toLowerCase()}">${TIPO_ES[t]}</span>`).join("")}${p.status && !p.fainted ? `<span class="estado-poke ${p.status}">${ESTADO_ES[p.status]}</span>` : ""}</p>
-      <div class="r-vida">${barra(p)}<b>${p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`}</b></div>
-      <p>Habilidad: <b>${efecto("ability:" + p.getAbility().name)}</b></p></div></div>
-    <h3>Ataques</h3>
-    <ul class="r-movs">${p.baseMoveSlots.map((m) => {
-      const mv = b.dex.moves.get(m.id), mm = p.moveSlots.find((q) => q.id === m.id) || m;
-      const dato = (n, v) => `<span><small>${n}</small><b>${v}</b></span>`;
-      return `<li class="t-${mv.type.toLowerCase()}"><div><b>${nombreAtaque(mv)}</b><small>${TIPO_ES[mv.type]}, ${CLASE_ES[mv.category].toLowerCase()}</small></div>
-        ${dato("Potencia", mv.basePower > 1 ? mv.basePower : "—")}${dato("Precisión", mv.accuracy === true ? "—" : mv.accuracy)}${dato("PP", `${mm.pp}/${mm.maxpp}`)}</li>`;
-    }).join("")}</ul>
+  const tope = Math.max(...s.pokemon.flatMap((q) => STATS_FICHA.map(([k]) => statAhora(b, q, k))));      // la barra más larga es la mejor estadística del equipo
+  P.hoja = i;
+  abrirHoja(`${cabecera(p, p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`, textoHab(p.getAbility()), misEtiquetas(p))}
     <h3>Estadísticas</h3>
     <dl class="r-stats">${STATS_FICHA.map(([k, n]) => {
-      const v = valor(p, k), e = k === "hp" || !p.isActive ? 0 : p.boosts[k];
-      return `<dt>${n}</dt><dd><i><u style="width:${v / tope * 100}%"></u></i><b>${v}</b><em class="${e > 0 ? "sube" : e < 0 ? "baja" : ""}">${e ? (e > 0 ? "+" : "−") + Math.abs(e) : ""}</em></dd>`;
+      const v = statAhora(b, p, k), base = k === "hp" ? v : p.storedStats[k];
+      return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;
     }).join("")}</dl>
-    <div class="r-pie">${otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}</div>`;
-  const pie = $("r-hoja-dentro").querySelector(".r-pie");
-  const boton = (t, clase, f) => { const x = document.createElement("button"); x.className = "boton " + clase; x.textContent = t; x.onclick = f; pie.append(x); };
-  boton("Volver", "linea", cerrarHoja);
-  if (puede) boton(`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); });
-  P.hoja = i; $("r-hoja").hidden = false; $("r-hoja-dentro").scrollTop = 0; pie.querySelector("button:last-child").focus({ preventScroll: true });
+    <h3>Ataques</h3>
+    <ul class="r-movs">${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(b.dex.moves.get(m.id), `${m.pp}/${m.maxpp}`)).join("")}</ul>${otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
+  [["Volver", "linea", cerrarHoja], ...(puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
+}
+function verRival() {                                  // de Cintia solo se enseña lo que ya se ha visto en el combate
+  const { b } = P.R, p = b.sides[1].active[0], v = P.visto["p2" + p.name] || { movs: new Set() };
+  P.hoja = -1;
+  abrirHoja(`${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p))}
+    <h3>Ataques que ya ha usado</h3>${v.movs.size ? `<ul class="r-movs">${[...v.movs].map((m) => filaAtaque(b.dex.moves.get(m), "?")).join("")}</ul>` : "<p>De momento, ninguno.</p>"}`, [["Volver", "linea", cerrarHoja]]);
 }
 function pedirJugada() {
   const s = P.R.b.sides[0];
   P.ocupado = false; ponerBolas(); pintarBotones();
-  P.R.b.sides.forEach((q, k) => { const p = q.active[0]; if (p && !p.fainted) ponerPS("p" + (k + 1), p.hp, p.maxhp, p.status); });   // por si alguna línea rara no movió la barra
+  P.R.b.sides.forEach((q, k) => { const p = q.active[0]; if (!p || p.fainted) return;
+    const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: new Set(Object.keys(p.volatiles)) }); ponerEtiquetas(L); });   // por si alguna línea rara no movió la barra
   $("r-texto").textContent = s.requestState === "switch" ? "Elige a tu siguiente Pokémon." : `¿Qué debería hacer ${s.active[0].name}?`;
 }
 async function elegir(que) {
@@ -302,7 +363,7 @@ async function empezarRapido() {
       if (!r.ok) throw new Error("no está el equipo de hoy");
       eq = leerEquipo(new Uint8Array(await r.arrayBuffer())); P.equipo = DIA.equipo;
     }
-    Object.assign(P, { R: crearCombate(eq, P.modo), ver: {}, empezado: false, ocupado: true, clima: null, roto: false });
+    Object.assign(P, { R: crearCombate(eq, P.modo), ver: {}, visto: {}, empezado: false, ocupado: true, clima: null, roto: false }); ponerClima();
     await Promise.all(P.R.b.sides.flatMap((s, k) => s.pokemon.flatMap((p) => [traerImg(sprite(p.species.num)), k ? null : traerImg(spriteEspalda(p.species.num))])));
     avisar("");
     abrirRapido();
@@ -351,7 +412,7 @@ function acabar(gano) {
   const tarj = ["Ver mi tarjeta", gano ? "oro" : "linea", () => { cerrarRapido(); ensenarRapido(gano); }], otra = ["Otra vez", gano ? "linea" : "oro", empezarRapido];
   const n = intentosHoy("rapido-" + P.modo), llevas = `<b class="r-llevas">${gano ? (n === 1 ? "¡A la primera!" : `Te ha costado ${cuantos(n)}`) : `Llevas ${cuantos(n)} hoy`} en ${NOMBRE_CORTO[P.modo]}</b>`;
   dialogoRapido(gano ? "¡Le has ganado a Cintia!" : "Cintia te ha barrido",
-    llevas + (gano ? "Estoy flipando. Saca la tarjeta y que se entere todo el mundo." : quedan === 1 ? "¡Le quedaba uno! Qué barbaridad. Otra y cae." : `Le quedaban ${quedan}. No pasa nada, mucha calma y otra vez.`),
+    llevas + (gano ? "Estoy flipando. Saca la tarjeta y que se entere todo el mundo." : !quedan ? "Habéis caído los dos a la vez, y eso se lo lleva la Campeona. Qué barbaridad." : quedan === 1 ? "¡Le quedaba uno! Qué barbaridad. Otra y cae." : `Le quedaban ${quedan}. No pasa nada, mucha calma y otra vez.`),
     [...(gano ? [tarj, otra] : [otra, tarj]), ["Salir", "linea", cerrarRapido]]);
 }
 
@@ -372,6 +433,9 @@ function acabar(gano) {
   $("r-vel").onclick = () => { P.rapida = !P.rapida; localStorage.setItem("reto-cintia-rapida", P.rapida ? "1" : "0"); vel(); };
   $("r-ataques").onclick = (e) => { const b = e.target.closest("[data-mov]"); if (b) elegir("move " + b.dataset.mov); };
   $("r-equipo").onclick = (e) => { const b = e.target.closest("[data-poke]"); if (b && !P.ocupado) verPoke(+b.dataset.n); };
+  [["r-yo", () => { const i = P.R.b.sides[0].pokemon.findIndex((p) => p.isActive && !p.fainted); if (i >= 0) verPoke(i + 1); }], ["r-ella", verRival]].forEach(([id, f]) => {
+    $(id).querySelector(".placa").onclick = (e) => { if (P.R && !P.ocupado) { e.stopPropagation(); f(); } };
+  });
   $("r-escena").onclick = $("r-texto").onclick = () => { if (P.saltar) P.saltar(); };
   addEventListener("keydown", (e) => {
     if ($("r-juego").hidden) return;

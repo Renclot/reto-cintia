@@ -60,13 +60,41 @@ function conRestaurar(b) {
     return true;
   };
 }
+// El motor aplica las habilidades que cambian el daño (Espesura, Potencia, Sebo…) sin decir nada. Aquí se apunta una línea
+// «habilidad|quién|cuál|más o menos» una vez por ataque, para que la pantalla lo enseñe. No cambia ningún cálculo.
+const EV_DANO = ["BasePower", "ModifyAtk", "ModifySpA", "ModifyDef", "ModifySpD", "ModifyDamage"];
+function conHabilidades(b) {
+  const orig = b.chainModify;
+  let ataque = null, dichas = null;
+  b.chainModify = function (n, d) {
+    const e = this.effect, quien = this.effectState && this.effectState.target, f = Array.isArray(n) ? n[0] / n[1] : n / (d || 1), mov = this.activeMove;
+    if (e && e.effectType === "Ability" && quien && quien.side && mov && this.activePokemon && !this.mirando && f !== 1 && EV_DANO.includes(this.event.id)) {
+      if (ataque !== mov) { ataque = mov; dichas = new Set(); }
+      const k = quien.side.id + e.id;
+      if (!dichas.has(k)) {
+        dichas.add(k);
+        const sube = f > 1 !== /ModifyDef|ModifySpD/.test(this.event.id);
+        this.add("habilidad", quien, "ability: " + e.name, sube ? "más daño" : "menos daño");
+      }
+    }
+    return orig.call(this, n, d);
+  };
+}
+// Estadística de verdad en este momento: con subidas, bajadas, estado, clima, objeto y habilidad
+function statAhora(b, p, k) {
+  if (k === "hp") return p.maxhp;
+  if (!p.isActive || p.fainted) return p.storedStats[k];
+  const { eventDepth, event, effect, effectState } = b;      // solo se mira: pase lo que pase, el motor se queda como estaba
+  b.mirando = true;
+  try { return Math.floor(p.getStat(k)) || p.storedStats[k]; } catch (e) { b.falloStat = `${p.ability} ${k} ${e.message}`; return p.calculateStat(k, p.boosts[k]); } finally { Object.assign(b, { mirando: false, eventDepth, event, effect, effectState }); }
+}
 function crearCombate(equipo, modoC, semilla) {
   const b = new SIM.Battle({ formatid: "gen4customgame", seed: semilla });
   b.setPlayer("p1", { name: "Tú", team: equipo.map((p) => aSet(p, b.dex)) });
   b.setPlayer("p2", { name: "Cintia", team: NOMBRES_ES.cintia[modoC === "normal" ? "normal" : "tope"].map((p) => aSet(p, b.dex)) });
   if (b.requestState === "teampreview") b.makeChoices("default", "default");
   for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
-  conRestaurar(b);
+  conRestaurar(b); conHabilidades(b);
   return { b, modo: modoC, restaurar: 4, pos: 0 };
 }
 
