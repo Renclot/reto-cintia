@@ -1,5 +1,8 @@
 """Reto Cintia: equipo nuevo cada día a las 00:00 de España, sin que nadie lo sepa antes (ni Renclot).
 
+APAGADO mientras dure la serie de vídeos: entonces el equipo es el del vídeo de las 19:00 y lo sube el PC de Renclot.
+Se enciende con «desde» en .github/automatico.json (lo pone web_diario.py --fin-serie): primer día con equipo automático.
+
 Lo ejecuta GitHub (.github/workflows/equipo_diario.yml) y, de reserva, el PC de Renclot (web_diario.py).
 Saca 6 Pokémon al azar (estadísticas base de 420 a 580, sin repetir los de los últimos 20 días) y los pone en la partida:
   hoy_tope.sav (Nv 80, de datos.js), hoy_normal.sav (los mismos a Nv 60, de .github/nivel60.json), hoy.json y dias/indice.json.
@@ -11,8 +14,6 @@ Sale con «NUEVO» en la última línea si ha cambiado el equipo.
 import base64, datetime, json, os, secrets, struct, subprocess, sys, time
 
 WEB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INICIO = datetime.date(2026, 12, 16)          # primer equipo automático (Día 6); los anteriores los puso Renclot
-DIA_INICIO = 6
 MIN, MAX, SIN_REPETIR = 420, 580, 20
 ESPERA_MAX = 70 * 60
 OFF_N, OFF_EQ, TAM, BLOQUE_INI, BLOQUE_FIN, OFF_CRC = 0x4009C, 0x400A0, 236, 0x40000, 0x4CF18, 0x4CF2A
@@ -57,8 +58,13 @@ def poner(base, crudos):
     return bytes(d)
 
 
+def inicio():
+    d = leer(".github", "automatico.json")["desde"]
+    return datetime.date.fromisoformat(d) if d else datetime.date.max
+
+
 def falta(fecha):
-    return fecha >= INICIO and leer("hoy.json")["fecha"] < fecha.isoformat()
+    return fecha >= inicio() and leer("hoy.json")["fecha"] < fecha.isoformat()
 
 
 def hacer(fecha):
@@ -81,13 +87,13 @@ def hacer(fecha):
             break
     if any(len(c) != TAM for c in tope + normal) or pids != [struct.unpack_from("<I", c, 0)[0] for c in normal]:
         sys.exit("datos raros: no se cambia el equipo")
-    dia = DIA_INICIO + (fecha - INICIO).days
+    dia = max(d["dia"] for d in indice) + 1
     hoy = fecha.isoformat()
     equipo = [{"n": pokes[i]["n"], "especie": i + 1, "pid": p, "t": pokes[i]["t"], "ataques": pokes[i]["80"][v][1]}
               for i, v, p in zip(ids, var, pids)]
     open(ruta("hoy_tope.sav"), "wb").write(poner(base, tope))
     open(ruta("hoy_normal.sav"), "wb").write(poner(base, normal))
-    escribir({"fecha": hoy, "dia": dia, "equipo": equipo}, "hoy.json")
+    escribir({"fecha": hoy, "dia": dia, "cambia": 0, "equipo": equipo}, "hoy.json")
     indice = [d for d in indice if d["fecha"] != hoy and d["dia"] != dia]
     indice.append({"fecha": hoy, "dia": dia, "pids": pids, "especies": [i + 1 for i in ids]})
     escribir(indice, "dias", "indice.json")
@@ -105,7 +111,7 @@ def publicar():
         git("reset", "-q", "--hard", "origin/main")
         fecha = ahora().date()
         if not falta(fecha):
-            print("el equipo de hoy ya está:", leer("hoy.json")["fecha"])
+            print("nada que hacer; equipo publicado:", leer("hoy.json")["fecha"], "| automático desde:", leer(".github", "automatico.json")["desde"])
             return False
         dia = hacer(fecha)
         git("add", "hoy.json", "hoy_tope.sav", "hoy_normal.sav", "dias/indice.json")
@@ -124,7 +130,7 @@ if __name__ == "__main__":
     if not falta(a.date()) and "--esperar" in sys.argv:
         manana = datetime.datetime.combine(a.date() + datetime.timedelta(days=1), datetime.time(0, 0, 2))
         s = (manana - a).total_seconds()
-        if s > ESPERA_MAX or manana.date() < INICIO:
+        if s > ESPERA_MAX or manana.date() < inicio():
             sys.exit(print(f"son las {a:%H:%M} en España: aún no toca"))
         print(f"son las {a:%H:%M} en España: espero {s / 60:.0f} min", flush=True)
         time.sleep(s)
