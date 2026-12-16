@@ -782,14 +782,19 @@ function mandarRecords() {
   $("rapido").hidden = false;
   document.querySelectorAll(".solo-rapido").forEach((x) => (x.hidden = false));
   $("r-prueba").hidden = RAPIDO_ABIERTO;
-  $("r-pide-form").onsubmit = (e) => {
-    e.preventDefault();
+  $("r-pide-form").onsubmit = async (e) => {
+    e.preventDefault(); const si = $("r-pide-si"); if (si.disabled) return;
     const n = limpiarNombre($("r-pide-nombre").value);
     if (!n) { $("r-pide-mal").textContent = "De 3 a 16 letras o números."; $("r-pide-nombre").focus(); return; }
+    if (n !== nombreGuardado()) {                       // los nombres con cuenta son de su dueño (cuenta.js)
+      si.disabled = true; const de = await nombreOcupado(n); si.disabled = false;
+      if (!$("r-pide").open) return;
+      if (de) { $("r-pide-mal").textContent = "Ese nombre ya tiene dueño. Si eres tú, entra desde «Tu entrenador»."; $("r-pide-nombre").focus(); return; }
+    }
     ponerNombre(n); cerrarNombre(); if (trasNombre) trasNombre();
   };
   $("r-pide-no").onclick = cerrarNombre;
-  $("r-cambiar").onclick = () => pedirNombre(pintarIntentos, true);
+  $("r-cambiar").onclick = () => (CUENTAS && laCuenta() ? abreCuenta(laCuenta().ficha ? "mia" : "entrar") : pedirNombre(pintarIntentos, true));
   const vel = () => { $("r-vel").classList.toggle("on", P.rapida); $("r-vel").setAttribute("aria-pressed", P.rapida); };
   vel();
   const pintarSon = () => { for (const [id, k, n, si, no] of [["r-musica", "musica", "Música", "puesta", "quitada"], ["r-sonidos", "efectos", "Sonidos", "puestos", "quitados"]]) { $(id).innerHTML = `${n} <b>${SON.on[k] ? si : no}</b>`; $(id).setAttribute("aria-pressed", SON.on[k]); } };

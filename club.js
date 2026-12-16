@@ -119,22 +119,27 @@ function logrosDelCombate(R, gano) {
 // ---------- las cuentas de cada uno ----------
 // filas = sus filas del registro, en orden. mio = lo apuntado en este navegador, que va por delante del registro unos minutos.
 const vacio = () => ({ i: 0, d: 0, v: 0, m: -1, iv: 0 });
-function clubDe(filas, mio) {
-  const dias = new Map(), hechos = new Set(), compras = new Set(); let lleva = {};
-  const casilla = (f, m) => { if (!dias.has(f)) dias.set(f, {}); const d = dias.get(f); return d[m] || (d[m] = vacio()); };
-  const puesto = (t) => Object.fromEntries(t.split(".").filter((x) => COSA.has(x)).map((x) => [x[0], x.slice(1)]));
-  const suelto = (e) => { const x = /^(compra|lleva|logro)-(.+)$/.exec(e); if (!x) return; if (x[1] === "compra") compras.add(x[2]); else if (x[1] === "logro") hechos.add(x[2]); else lleva = puesto(x[2]); };
+const enDia = (dias, f, m) => { if (!dias.has(f)) dias.set(f, {}); const d = dias.get(f); return d[m] || (d[m] = vacio()); };
+function casillas(filas, suelto = () => {}) {          // el registro, día a día y modo a modo
+  const dias = new Map();
   for (const f of filas) {
     const e = (f.evento || "").replace(/^rapido-/, ""), x = /^(?:derrota|mejor)-([0-6])$/.exec(e);
     if (f.modo === "club") { suelto(e); continue; }
     if (!PB_MODO[f.modo]) continue;
-    const c = casilla(f.fecha, f.modo);
+    const c = enDia(dias, f.fecha, f.modo);
     if (x) c.m = Math.max(c.m, +x[1]);
     if (e === "intento") c.i += f.n; else if (e.startsWith("derrota")) c.d += f.n; else if (e === "victoria" && !c.v) { c.v = 1; c.m = 6; c.iv = c.i; }
   }
+  return dias;
+}
+function clubDe(filas, mio) {
+  const hechos = new Set(), compras = new Set(); let lleva = {};
+  const puesto = (t) => Object.fromEntries(t.split(".").filter((x) => COSA.has(x)).map((x) => [x[0], x.slice(1)]));
+  const suelto = (e) => { const x = /^(compra|lleva|logro)-(.+)$/.exec(e); if (!x) return; if (x[1] === "compra") compras.add(x[2]); else if (x[1] === "logro") hechos.add(x[2]); else lleva = puesto(x[2]); };
+  const dias = casillas(filas, suelto);
   if (mio) {
     for (const [f, d] of Object.entries(mio.dias)) for (const [m, x] of Object.entries(d)) {
-      const c = casilla(f, m); if (x.v && !c.v) c.iv = x.iv;
+      const c = enDia(dias, f, m); if (x.v && !c.v) c.iv = x.iv;
       c.i = Math.max(c.i, x.i); c.d = Math.max(c.d, x.d); c.m = Math.max(c.m, x.m); c.v = c.v || x.v;
     }
     mio.otros.forEach(suelto); if (mio.lleva) lleva = puesto(mio.lleva);
@@ -180,14 +185,15 @@ const deSerie = (quien) => String([...quien].reduce((n, x) => n + x.charCodeAt(0
 const MIO = "reto-cintia-club";
 let FILAS_DE = new Map(), OBJETIVO = ALMACEN.getItem("reto-cintia-objetivo") || "";
 const loMio = () => { try { const m = JSON.parse(ALMACEN.getItem(MIO)); if (m && m.dias) return m; } catch (e) {} return { dias: {}, otros: [], lleva: "" }; };
-const guardaMio = (m) => ALMACEN.setItem(MIO, JSON.stringify(m));
+const guardaMio = (m) => { ALMACEN.setItem(MIO, JSON.stringify(m)); if (typeof cuentaSucia === "function") cuentaSucia(); };      // cuenta.js
+const ponObjetivo = (x) => { OBJETIVO = x; if (x) ALMACEN.setItem("reto-cintia-objetivo", x); else ALMACEN.removeItem("reto-cintia-objetivo"); guardaMio({ ...loMio(), ot: Date.now() }); };
 function miClub() { const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio()); if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
 function clubDeOtro(quien) { if (quien === idJugador()) return miClub(); const c = clubDe(FILAS_DE.get(quien) || []); if (!c.lleva.s) c.lleva.s = deSerie(quien); return c; }
 // Cada cosa que se apunta en el registro desde rapido_ui.js pasa antes por aquí
 function apuntaMio(evento, modo) {
   if (!PB_MODO[modo]) return;
   const m = loMio(), d = (m.dias[hoy] = m.dias[hoy] || {}), c = (d[modo] = d[modo] || vacio()), x = /-([0-6])$/.exec(evento);
-  if (evento === "intento") c.i++; else if (evento === "victoria") { if (!c.v) c.iv = intentosHoy("rapido-" + modo); c.v = 1; c.m = 6; } else if (evento.startsWith("derrota")) { c.d++; c.m = Math.max(c.m, x ? +x[1] : -1); }
+  if (evento === "intento") c.i++; else if (evento === "victoria") { if (!c.v) c.iv = Math.max(intentosHoy("rapido-" + modo), c.i); c.v = 1; c.m = 6; } else if (evento.startsWith("derrota")) { c.d++; c.m = Math.max(c.m, x ? +x[1] : -1); }
   guardaMio(m);
 }
 // Lo que falta por mandar se queda en m.faltan hasta que tenga nombre; de los cambios de ropa solo se manda el último
@@ -195,7 +201,7 @@ let envio = 0;
 function apuntaClub(evento) {
   const m = loMio(), ropa = evento.startsWith("lleva-"); if (!ropa && m.otros.includes(evento)) return;
   m.faltan = (m.faltan || []).filter((x) => !ropa || !x.startsWith("lleva-")).concat(evento);
-  if (ropa) m.lleva = evento.slice(6); else m.otros.push(evento);
+  if (ropa) { m.lleva = evento.slice(6); m.t = Date.now(); } else m.otros.push(evento);
   guardaMio(m); clearTimeout(envio); envio = setTimeout(mandarClub, 5000);
 }
 function mandarClub() {
@@ -276,7 +282,7 @@ function verClub() {
     : `<p><b>${x.n}</b>Te faltan ${x.p - c.saldo} PB.</p>${OBJETIVO === queMiro ? "<p>Ya es tu objetivo.</p>" : `<button type="button" class="boton oro" data-meta="${queMiro}">Ponerlo de objetivo</button>`}`;
   const m = $("mis-numeros"); m.hidden = !c.dias;
   if (c.dias) m.innerHTML = `<a href="#club">${ent(+v.s, 1)}<span><b>${c.saldo} PB</b>${hecho ? `Racha: día ${va} de 7` : va ? `Racha: hoy toca el día ${va + 1}` : "Hoy empiezas racha"}</span></a>`;
-  $("club").hidden = false;
+  if ($("club").hidden) { $("club").hidden = false; if (location.hash === "#club") $("club").scrollIntoView(); }
 }
 const ponerse = (x) => { const v = { ...miClub().lleva, [x[0]]: x.slice(1) }; apuntaClub("lleva-" + Object.entries(v).map(([k, id]) => k + id).join(".")); };
 $("club").onclick = (e) => {
@@ -288,8 +294,8 @@ $("club").onclick = (e) => {
   else if (d.compra) {
     if (!nombreGuardado()) return pedirNombre(() => verClub());
     const x = COSA.get(d.compra); if (miClub().saldo < x.p) return verClub();
-    apuntaClub("compra-" + d.compra); ponerse(d.compra); if (OBJETIVO === d.compra) ALMACEN.removeItem("reto-cintia-objetivo"), OBJETIVO = ""; queMiro = ""; contar("club-compra-" + x.k);
-  } else if (d.meta) { OBJETIVO = d.meta; ALMACEN.setItem("reto-cintia-objetivo", OBJETIVO); queMiro = ""; }
+    apuntaClub("compra-" + d.compra); ponerse(d.compra); if (OBJETIVO === d.compra) ponObjetivo(""); queMiro = ""; contar("club-compra-" + x.k); trasComprar();
+  } else if (d.meta) { ponObjetivo(d.meta); queMiro = ""; }
   else return;
   verClub(); if (RANKING.length) verRanking();
 };

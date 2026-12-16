@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="icon" href="img/platino/icono.png">
-<link rel="stylesheet" href="estilo.css?v=1218g">
-<link rel="stylesheet" href="rapido.css?v=1218g">
+<link rel="stylesheet" href="estilo.css?v=1219a">
+<link rel="stylesheet" href="rapido.css?v=1219a">
 </head>
 <body>
 
@@ -113,6 +113,12 @@
     </form>
   </dialog>
 
+  <dialog id="mi-cuenta" class="cuenta">
+    <button type="button" id="mi-cuenta-cerrar">Cerrar</button>
+    <div id="mi-cuenta-arriba"></div>
+    <form id="mi-cuenta-form" novalidate></form>
+  </dialog>
+
   <span id="ranking-ir"></span>
   <div class="dupla claro">
   <section class="bloque" id="ranking" hidden>
@@ -147,6 +153,7 @@
     <h2>Tu entrenador</h2>
     <p class="nota">Juega cada día y gana Puntos de Batalla (PB). Sirven para cambiar cómo sales en el ranking y en el combate. No dan ninguna ventaja, aquí se viene a sufrir.</p>
     <div id="club-ficha" class="ficha"></div>
+    <div id="club-cuenta" class="club-cuenta" hidden></div>
     <div class="club-racha"><ol id="club-racha"></ol><p id="club-racha-que"></p></div>
     <div id="club-meta" hidden></div>
     <div id="club-pestanas" role="tablist" aria-label="Qué quieres ver">
@@ -302,7 +309,7 @@
 <footer>
   <span class="marca">RENCLOT</span>
   <p class="pie-yt">¿Has llegado hasta aquí abajo? Pues ya que estás. <a class="enlace" data-yt="pie" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></p>
-  <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Gráficos, letra, música y sonidos: Pokémon Platino, de Nintendo, Creatures y Game Freak. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span></p>
+  <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Gráficos, letra, música y sonidos: Pokémon Platino, de Nintendo, Creatures y Game Freak. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span> <a href="privacidad.html">Qué guardo y qué no</a>.</p>
 </footer>
 
 <script src="config.js"></script>
@@ -329,15 +336,16 @@
     <div class="ventana"><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1218g"></script>
-<script src="movil.js?v=1218g"></script>
-<script src="sonido.js?v=1218g"></script>
-<script src="platino_alturas.js?v=1218g"></script>
-<script src="rapido_nombres.js?v=1218g"></script>
-<script src="rapido.js?v=1218g"></script>
-<script src="rapido_textos.js?v=1218g"></script>
-<script src="rapido_ui.js?v=1218g"></script>
-<script src="victoria.js?v=1218g"></script>
-<script src="club.js?v=1218g"></script>
+<script src="app.js?v=1219a"></script>
+<script src="movil.js?v=1219a"></script>
+<script src="sonido.js?v=1219a"></script>
+<script src="platino_alturas.js?v=1219a"></script>
+<script src="rapido_nombres.js?v=1219a"></script>
+<script src="rapido.js?v=1219a"></script>
+<script src="rapido_textos.js?v=1219a"></script>
+<script src="rapido_ui.js?v=1219a"></script>
+<script src="victoria.js?v=1219a"></script>
+<script src="club.js?v=1219a"></script>
+<script src="cuenta.js?v=1219a"></script>
 </body>
 </html>
