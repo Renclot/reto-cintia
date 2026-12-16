@@ -168,44 +168,70 @@ function quienEsQuien(jugadores) {
 // La portada es el marcador del día: Cintia contra todos los que juegan, solo en modo Renclot (Pau, 16/12)
 const miles = (n) => n.toLocaleString("es-ES", { useGrouping: "always" });
 function ponerTanteo(k, n, que) { $("mc-" + k).textContent = miles(n); $(`mc-${k}-que`).textContent = que; $("mc-" + k).hidden = $(`mc-${k}-que`).hidden = false; }
+// El registro crece con cada combate. dias/ranking.json (resumen_ranking.py) lo lleva resumido hasta una fila, y a la hoja solo se le piden las de después.
+// Si el resumen falta o no cuadra, se baja la hoja entera. Cada fila: { fecha, modo, evento, jugador, n } (n = cuántas veces).
+let RESUMEN;
+const COLUMNAS = "Marca temporal,fecha,modo,evento,jugador";
+const aFilas = (csv) => csv.map(([, fecha, modo, evento, jugador]) => ({ fecha, modo, evento, jugador: jugador || "", n: 1 }));
+function abrirResumen(r) {
+  const filas = [], pon = (f, evento, n) => { if (n) filas.push({ ...f, evento, n }); };
+  for (const g of r.grupos.split(" ")) {
+    const [j, d, m, rap, mejor = 0, a = 0, b = 0, v = 0, c = 0, e = 0] = g.split(",").map(Number), x = rap ? "rapido-" : "";
+    const f = { fecha: r.fechas[d], modo: r.modos[m], jugador: r.jugadores[j] };
+    pon(f, x + "intento", a); pon(f, x + "derrota", b); if (mejor) pon(f, "rapido-mejor-" + (mejor - 1), 1);
+    if (v) pon({ ...f, orden: v }, x + "victoria", 1); pon(f, x + "intento", c); pon(f, x + "derrota", e);
+  }
+  return filas.concat(r.repes.map(([fecha, modo, evento, jugador]) => ({ fecha, modo, evento, jugador, n: 1 })));
+}
+async function filasMarcador() {
+  const pide = async (rango) => leerCSV(await (await fetch(CONFIG.marcador_csv + (rango ? "&range=" + rango : "") + "&t=" + Date.now())).text());
+  if (RESUMEN === undefined) {
+    try { const r = await (await fetch("dias/ranking.json")).json(); RESUMEN = { fila: r.fila, ultima: r.ultima.join(), filas: abrirResumen(r) }; } catch (e) { RESUMEN = null; }
+  }
+  if (RESUMEN) {
+    const [primera, ...nuevas] = await pide(`A${RESUMEN.fila}:E1000000`);
+    if (primera && primera.join() === RESUMEN.ultima) return RESUMEN.filas.concat(aFilas(nuevas));
+    RESUMEN = null;                                    // han tocado la hoja: el resumen ya no vale
+  }
+  const [cab, ...todas] = await pide();
+  return cab.join() === COLUMNAS ? aFilas(todas) : null;
+}
 async function verMarcador() {
   if (!CONFIG.marcador_csv) return;
   try {
-    const t = await (await fetch(CONFIG.marcador_csv + (CONFIG.marcador_csv.includes("?") ? "&" : "?") + "t=" + Date.now())).text();
-    const [cab, ...todas] = leerCSV(t);
-    const col = (n) => cab.findIndex((h) => h.trim().toLowerCase() === n);
-    const cF = col("fecha"), cM = col("modo"), cE = col("evento"), cJ = col("jugador");
-    if ([cF, cM, cE, cJ].includes(-1)) return;
+    const todas = await filasMarcador();
+    if (!todas) return;
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
-    const esRapido = (f) => (f[cE] || "").startsWith("rapido-");
-    const QUIEN = quienEsQuien(todas.map((f) => f[cJ] || "")), quienDe = (f) => QUIEN.get(f[cJ] || "") || "";
+    const esRapido = (f) => (f.evento || "").startsWith("rapido-");
+    const QUIEN = quienEsQuien(todas.map((f) => f.jugador)), quienDe = (f) => QUIEN.get(f.jugador) || "";
     const gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "").replace(/-\d$/, "");      // «rapido-derrota-4» = perdió tumbándole a 4
     const tumbados = (e) => { const x = /^rapido-\w+-([0-6])$/.exec(e || ""); return x ? Number(x[1]) : -1; };
     let derrotas = 0;
     for (const f of todas) {
-      if (f[cF] !== hoy || f[cM] !== "tope") continue;
-      const e = sinRapido(f[cE]);
-      if (e === "derrota") derrotas++;
+      if (f.fecha !== hoy || f.modo !== "tope") continue;
+      const e = sinRapido(f.evento);
+      if (e === "derrota") derrotas += f.n;
       else if (e === "victoria") gan.add(quienDe(f));
     }
     ponerTanteo("ella", derrotas, derrotas === 1 ? "paliza hoy" : "palizas hoy"); ponerTanteo("tu", gan.size, gan.size === 1 ? "victoria hoy" : "victorias hoy");
-    RANKING = todas.map((f) => ({ fecha: f[cF], modo: f[cM], evento: sinRapido(f[cE]), jugador: f[cJ] || "", quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f[cE]) }));
+    RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), n: f.n }));
     verRanking();
-    verMisNumeros(todas.filter((f) => quienDe(f) === idJugador()), cF, cM, cE);
+    verMisNumeros(todas.filter((f) => quienDe(f) === idJugador()));
     RESULTADOS = new Map();
     const nombres = new Map();                         // quién -> su último nombre, aunque ganara antes de ponérselo
-    for (const f of todas) { const n = partir(f[cJ] || "")[0]; if (n) nombres.set(quienDe(f), n); }
+    for (const f of todas) { const n = partir(f.jugador)[0]; if (n) nombres.set(quienDe(f), n); }
     for (const f of todas) {
-      if (f[cM] !== "tope") continue;                  // en el muro solo cuenta el modo Renclot (Pau, 16/12)
-      const e = sinRapido(f[cE]), rapido = esRapido(f);
-      if (!RESULTADOS.has(f[cF])) RESULTADOS.set(f[cF], { intentos: 0, ganadores: new Map() });
-      const r = RESULTADOS.get(f[cF]);
-      if (e === "intento") r.intentos++;
+      if (f.modo !== "tope") continue;                  // en el muro solo cuenta el modo Renclot (Pau, 16/12)
+      const e = sinRapido(f.evento), rapido = esRapido(f);
+      if (!RESULTADOS.has(f.fecha)) RESULTADOS.set(f.fecha, { intentos: 0, ganadores: new Map() });
+      const r = RESULTADOS.get(f.fecha);
+      if (e === "intento") r.intentos += f.n;
       else if (e === "victoria") {
         const quien = quienDe(f), nombre = nombres.get(quien);
-        if (nombre) r.ganadores.set(quien + (rapido ? "|r" : ""), { nombre, rapido });
+        if (nombre) r.ganadores.set(quien + (rapido ? "|r" : ""), { nombre, rapido, orden: f.orden || 1e9 });
       }
     }
+    for (const r of RESULTADOS.values()) r.ganadores = new Map([...r.ganadores].sort((a, b) => a[1].orden - b[1].orden));
     verDias();
   } catch (e) { /* sin marcador */ }
 }
@@ -233,8 +259,8 @@ function verRanking() {
     if (f.tumbados > r.mejor) r.mejor = f.tumbados;
     if (f.evento === "victoria") { r.gan.add(f.fecha); r.mejor = 6; }
     if (deHoy && r.gan.size) continue;
-    if (f.evento === "intento") r.intentos++;
-    else if (f.evento === "derrota") r.derrotas++;
+    if (f.evento === "intento") r.intentos += f.n;
+    else if (f.evento === "derrota") r.derrotas += f.n;
   }
   const todos = [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.gan.size || r.intentos))
     .sort((a, b) => b.gan.size - a.gan.size || b.mejor - a.mejor || a.intentos - b.intentos);
@@ -467,12 +493,12 @@ function rachaActual(fechas) {
   while (n.has(d)) { c++; d--; }
   return c;
 }
-function verMisNumeros(mias, cF, cM, cE) {
+function verMisNumeros(mias) {
   if (!mias.length) return;
-  const jugados = mias.map((f) => f[cF]);
-  const ganados = mias.filter((f) => /^(rapido-)?victoria$/.test(f[cE]) && f[cM] !== "reto").map((f) => f[cF]);
+  const jugados = mias.map((f) => f.fecha);
+  const ganados = mias.filter((f) => /^(rapido-)?victoria$/.test(f.evento) && f.modo !== "reto").map((f) => f.fecha);
   const racha = rachaActual(jugados), mejor = mejorRacha(ganados);
-  const gane = (e) => new Set(mias.filter((f) => f[cE] === e && f[cM] !== "reto").map((f) => f[cF] + "|" + f[cM])).size, rapidas = gane("rapido-victoria"), victorias = gane("victoria") + rapidas;
+  const gane = (e) => new Set(mias.filter((f) => f.evento === e && f.modo !== "reto").map((f) => f.fecha + "|" + f.modo)).size, rapidas = gane("rapido-victoria"), victorias = gane("victoria") + rapidas;
   const dias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
   const frase = racha >= 7 ? "Esto ya es una adicción. Qué barbaridad." : racha >= 3 ? "Mucha calma, que vas lanzado." :
     racha ? "No la sueltes." : "Hoy toca volver, que se te enfría la racha.";
