@@ -229,8 +229,8 @@ const tituloDe = (t) => (t && t !== "0" ? COSA.get("t" + t).n : "");
 let HOJA;
 const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.png"; }));
 async function recorte(s, alto) {                      // un entrenador suelto, para la pantalla de combate
-  const i = await hojaEnt(), c = document.createElement("canvas"), h = alto || 80; c.width = 80; c.height = h;
-  c.getContext("2d").drawImage(i, s % 15 * 80, Math.floor(s / 15) * 80 + (alto ? 79 - ALTO[s] : 0), 80, h, 0, 0, 80, h);
+  const i = await hojaEnt(), c = document.createElement("canvas"), h = alto ? Math.min(alto, ALTO[s]) : 80; c.width = 80; c.height = h;
+  c.getContext("2d").drawImage(i, s % 15 * 80, Math.floor(s / 15) * 80 + (alto ? 80 - ALTO[s] : 0), 80, h, 0, 0, 80, h);
   return c.toDataURL();
 }
 const ESPALDA = { 0: 0, 1: 1, 63: 2, 90: 3, 91: 4, 92: 5, 93: 6, 94: 7, 95: 8, 96: 9 };
