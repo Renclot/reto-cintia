@@ -272,7 +272,7 @@ function verRanking() {
     const veces = `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}`, tumbo = r.mejor < 0 ? "" : `Ha tumbado a ${r.mejor} de 6`;
     const que = !gano ? veces : deHoy ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : `${gano} ${gano === 1 ? "victoria" : "victorias"}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
     if ((gano && n < MAX_BANDAS) || n === mio) return `<li class="banda${n === 0 && gano ? " k1" : ""}${n === mio ? " yo" : ""}" style="${banda(n === 0 && gano && v.b === "azul" ? "cintia" : v.b)}">
-      <span class="pos">${miles(n + 1)}</span><div class="t"><b>${nombre}</b>${titulo ? `<em>${titulo}</em>` : ""}<small>${!gano && r.mejor >= 0 ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${gano ? ballDe(v.p) : ""}${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
+      <span class="pos">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t"><b>${nombre}</b>${titulo ? `<em>${titulo}</em>` : ""}<small>${!gano && r.mejor >= 0 ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
     return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div><b>${nombre}</b>${titulo ? `<em>${titulo}</em>` : ""}<small>${que}</small></div>${gano ? ballDe(v.p) : r.mejor < 0 ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
   };
   $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < (rkTodos ? 200 : 10) || n === mio).map(({ r, n }) => fila(r, n)).join("")

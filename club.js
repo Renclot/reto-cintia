@@ -35,7 +35,7 @@ const CATALOGO = {
   p: [["poke", "Poké Ball", 0], ["super", "Super Ball", 25], ["ultra", "Ultra Ball", 60], ["safari", "Safari Ball", 90], ["turno", "Turno Ball", 120], ["ocaso", "Ocaso Ball", 120], ["veloz", "Veloz Ball", 120],
     ["master", "Master Ball", { si: (c) => c.ganados.tope >= 3, como: "Gánale tres días en modo Renclot" }]],
   t: [["0", "Sin título", 0], ["1", "Carne de Garchomp", 10], ["2", "Vengo a perder", 10], ["3", "Mucha calma", 15], ["4", "Una y me voy", 15], ["5", "Hoy sí que sí", 20], ["6", "Qué barbaridad", 25], ["7", "Esto estaba ganado", 30],
-    ["8", "Culpa del equipo", 30], ["9", "Con seis Magikarp también", 40], ["10", "Cintia me tiene miedo", 60],
+    ["8", "Culpa del equipo", 30], ["9", "Con seis Magikarp", 40], ["10", "Cintia me tiene miedo", 60],
     ...[["20", "Nadie me juzga", "sinjuicio"], ["21", "Cabeza de Shuckle", "cabezon"], ["22", "A esto he venido", "cien"], ["23", "Vivo aquí", "quinientas"], ["24", "Casi", "cinco"], ["25", "A la primera", "primera"],
       ["26", "De milagro", "milagro"], ["27", "Ni un rasguño", "intocable"], ["28", "Toda la semana", "semana"], ["29", "Pesadilla de Cintia", "tresreyes"], ["30", "A estas horas", "noche"]]
       .map(([id, n, l]) => [id, n, { si: (c) => c.logros.has(l), como: () => `Logro «${(LOGRO.get(l) || {}).n}»` }])],
