@@ -503,7 +503,7 @@ function pintarIntentos() {
 const EN_PRUEBAS = /^(localhost|127\.)/.test(location.hostname);      // en mi ordenador no se manda nada al ranking de verdad
 // La derrota lleva a cuántos le tumbaste («rapido-derrota-4»). Con el equipo al azar de un colega va como modo «reto»: no entra en el ranking,
 // que si no bastaría con pasarse un enlace con seis legendarios.
-function apuntar(evento) { if (EN_PRUEBAS) return; const m = conSuEquipo() ? "reto" : P.modo; if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
+function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (EN_PRUEBAS) return; if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
 const conSuEquipo = () => !!P.reto && alAzar(P.modo);
 const claveLocal = () => "rapido-" + (conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
 function dialogoRapido(titulo, texto, botones, extra = "") {
@@ -598,7 +598,7 @@ function abrirPantalla(intento) {
 }
 async function abrirRapido() {
   const R = P.R, j = $("r-juego"), n = intentosHoy(claveLocal());
-  abrirPantalla(n);
+  abrirPantalla(n); await vestirCombate(); if (P.R !== R) return;
   $("r-texto").textContent = "¡Cintia, la Campeona, quiere luchar!";
   j.classList.add("entrada", "vs"); ponerBolas();
   await espera(n > 1 ? 1200 : 1900);                    // la revancha, sin tanta ceremonia
@@ -658,12 +658,13 @@ const claveMejor = () => `reto-cintia-mejor-${hoy}-${claveLocal()}`;
 const mejorDeHoy = (n) => { if (n > Number(ALMACEN.getItem(claveMejor()) || 0)) ALMACEN.setItem(claveMejor(), String(n)); };
 function apuntarFinal(R) {
   const gano = R.b.winner === "Tú", k = `reto-cintia-gano-${hoy}-${claveLocal()}`, n = 6 - R.b.sides[1].pokemonLeft;
-  mejorDeHoy(n);
+  const antes = miClub(); mejorDeHoy(n);
   if (!gano) apuntar("derrota-" + n);
   else if (ALMACEN.getItem(k) !== "1") {
     apuntar("victoria"); ALMACEN.setItem(k, "1");
     if (P.modo === "tope" && R.reglas === 3 && RAPIDO_ABIERTO && !EN_PRUEBAS) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
   }
+  P.premio = premioDelCombate(antes, R, gano);
   if (RAPIDO_ABIERTO) setTimeout(verMarcador, 4000);
 }
 // Las frases del final van rotando: no se repite ninguna hasta que han salido todas las de su montón
@@ -707,7 +708,7 @@ function acabar(gano) {
   const llevas = gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} turnos. ` : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img src="img/renclot_${gano ? "gana" : "pierde"}.webp" alt="" width="800" height="619"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
-    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${cartelResumen(gano)}
+    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${cartelPremio(P.premio)}${cartelResumen(gano)}
       <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
         <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
         <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>

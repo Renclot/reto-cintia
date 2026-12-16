@@ -238,5 +238,5 @@ function resumenCombate(R) {
     } else if (k === "faint" && act[otro] && vida[id] === 0 && !propio[id]) suma(otro, act[otro], "ko", 1);
   }
   const top = (l) => Object.values(cuenta[l]).filter((o) => o.ko || o.dano).sort((a, b) => b.ko - a.ko || b.dano - a.dano)[0] || null;
-  return { tumbados: R.b.sides[1].pokemon.filter((p) => p.fainted).length, mejor: top("p1"), verdugo: top("p2"), vistos: new Set(Object.keys(cuenta.p2)), turnos: R.b.turn };
+  return { tumbados: R.b.sides[1].pokemon.filter((p) => p.fainted).length, mejor: top("p1"), verdugo: top("p2"), verdugos: Object.values(cuenta.p2), vistos: new Set(Object.keys(cuenta.p2)), turnos: R.b.turn };
 }

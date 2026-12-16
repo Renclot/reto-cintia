@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="icon" href="img/platino/icono.png">
-<link rel="stylesheet" href="estilo.css?v=1218a">
-<link rel="stylesheet" href="rapido.css?v=1218a">
+<link rel="stylesheet" href="estilo.css?v=1218e">
+<link rel="stylesheet" href="rapido.css?v=1218e">
 </head>
 <body>
 
@@ -28,6 +28,7 @@
   <nav class="menu" aria-label="Secciones">
     <a href="#reto">El reto</a>
     <a href="#ranking-ir">Ranking</a>
+    <a href="#club">Tu entrenador</a>
     <a href="#contenido">Quién soy</a>
   </nav>
   <nav class="redes" aria-label="Mis redes">
@@ -128,10 +129,7 @@
       <label id="rk-lloron"><input type="radio" name="rk-modo" value="lloron"><span>Llorón</span></label>
     </fieldset>
     <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
-    <table id="ranking-tabla">
-      <thead><tr id="ranking-cab"></tr></thead>
-      <tbody id="ranking-filas"></tbody>
-    </table>
+    <ol id="ranking-filas"></ol>
     <button type="button" id="ranking-mas" class="boton" hidden></button>
     <p id="ranking-nota" class="nota"></p>
     <button type="button" id="rk-que" class="enlace"></button>
@@ -144,6 +142,20 @@
     <p class="nota">Slowpoke tardó tres años en suscribirse. Tú puedes ir más rápido.</p>
   </section>
   </div>
+
+  <section class="bloque" id="club" hidden>
+    <h2>Tu entrenador</h2>
+    <p class="nota">Juega cada día y gana Puntos de Batalla (PB). Sirven para cambiar cómo sales en el ranking y en el combate. No dan ninguna ventaja, aquí se viene a sufrir.</p>
+    <div id="club-ficha" class="ficha"></div>
+    <div class="club-racha"><ol id="club-racha"></ol><p id="club-racha-que"></p></div>
+    <div id="club-meta" hidden></div>
+    <div id="club-pestanas" role="tablist" aria-label="Qué quieres ver">
+      <button type="button" role="tab" data-p="s">Skins</button><button type="button" role="tab" data-p="b">Bandas</button><button type="button" role="tab" data-p="p">Balls</button><button type="button" role="tab" data-p="t">Títulos</button><button type="button" role="tab" data-p="l">Logros</button>
+    </div>
+    <div id="club-cosas"></div>
+    <button type="button" id="club-mas" class="boton" hidden></button>
+    <div id="club-elige" class="club-elige" role="status" hidden></div>
+  </section>
 
   <section class="bloque" id="dias" hidden>
     <h2>Muro de la fama</h2>
@@ -317,14 +329,15 @@
     <div class="ventana"><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1218a"></script>
-<script src="movil.js?v=1218a"></script>
-<script src="sonido.js?v=1218a"></script>
-<script src="platino_alturas.js?v=1218a"></script>
-<script src="rapido_nombres.js?v=1218a"></script>
-<script src="rapido.js?v=1218a"></script>
-<script src="rapido_textos.js?v=1218a"></script>
-<script src="rapido_ui.js?v=1218a"></script>
-<script src="victoria.js?v=1218a"></script>
+<script src="app.js?v=1218e"></script>
+<script src="movil.js?v=1218e"></script>
+<script src="sonido.js?v=1218e"></script>
+<script src="platino_alturas.js?v=1218e"></script>
+<script src="rapido_nombres.js?v=1218e"></script>
+<script src="rapido.js?v=1218e"></script>
+<script src="rapido_textos.js?v=1218e"></script>
+<script src="rapido_ui.js?v=1218e"></script>
+<script src="victoria.js?v=1218e"></script>
+<script src="club.js?v=1218e"></script>
 </body>
 </html>
