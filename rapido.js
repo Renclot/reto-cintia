@@ -95,7 +95,7 @@ function statAhora(b, p, k) {
 // Cada modo: qué Cintia sale («tope» = Nv 80-84 con objetos; «normal» = la del juego, Nv 58-62), cuántos Restaurar Todo lleva,
 // cuánto se equivoca al elegir ataque (ruido), si cambia cuando no te hace nada (lista) y a qué nivel va tu equipo.
 const DIFICULTAD = {
-  tope: { cintia: "tope", restaurar: 4, ruido: 0.04, lista: true, nivel: 80 },
+  tope: { cintia: "tope", restaurar: 4, ruido: 0.12, lista: true, nivel: 80 },
   aleatorio: { cintia: "tope", restaurar: 4, ruido: 0.04, lista: true, nivel: 80 },
   normal: { cintia: "normal", restaurar: 2, ruido: 0.1, nivel: 67 },
   lloron: { cintia: "normal", restaurar: 0, ruido: 0.6, nivel: 72 },
@@ -208,11 +208,48 @@ function decideCintia(R) {
   return "move " + mejor.n;
 }
 
+// SOLO HOY (16/12): la Cintia de antes, para los modos que no son el Aleatorio hasta que salga el Día 7. Se quita deshaciendo este cambio.
+function cambioDeAntes(b) {                         // al que más daño haga, que aguante algo
+  const yo = b.sides[0].active[0], ella = b.sides[1];
+  let mejor = 0, nota = -1;
+  ella.pokemon.forEach((p, i) => {
+    if (p.fainted || p.isActive) return;
+    const n = Math.min(1, mejorDano(b, p, yo) / Math.max(1, yo.hp)) - 0.4 * Math.min(1, mejorDano(b, yo, p) / p.hp) + Math.random() * 0.05;
+    if (n > nota || !mejor) { nota = n; mejor = i + 1; }
+  });
+  return "switch " + mejor;
+}
+function decideAntes(R) {
+  const b = R.b, ella = b.sides[1], p = ella.active[0], yo = b.sides[0].active[0], pet = ella.activeRequest;
+  if (ella.requestState === "switch") return cambioDeAntes(b);
+  const ops = pet.active[0].moves.map((m, i) => ({ ...m, n: i + 1 })).filter((m) => !m.disabled);
+  if (ops.length < 2) return "move " + (ops[0] ? ops[0].n : 1);      // forzada (recarga, Forcejeo)
+  // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego
+  const usados = DIFICULTAD[R.modo].restaurar - R.restaurar;
+  if (R.restaurar > 0 && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1)) return "restaurar";
+  const ruido = R.ruido, lenta = p.getStat("spe") < yo.getStat("spe");
+  let mejor = ops[0], nota = -1, maximo = 0;
+  for (const m of ops) maximo = Math.max(maximo, m.d = dano(b, p, yo, b.dex.moves.get(m.id)));
+  for (const m of ops) {
+    const mv = b.dex.moves.get(m.id), prec = mv.accuracy === true ? 1 : mv.accuracy / 100;
+    let n = Math.min(1, m.d / yo.hp) * prec;
+    if (m.d * 0.92 >= yo.hp) n = prec + (mv.priority > 0 && lenta ? 0.6 : 0.2) - (mv.flags.recharge ? 0.5 : 0);   // lo tumba
+    else if (mv.flags.recharge) n *= 0.5;
+    if (m.id === "toxic") n = !yo.status && !yo.hasType(["Poison", "Steel"]) && !yo.hasAbility(["immunity", "magicguard", "poisonheal"]) && !yo.volatiles.substitute && yo.hp > yo.maxhp * 0.6 && maximo < yo.hp * 0.5 ? 0.45 : 0;
+    if (m.id === "confuseray") n = !yo.volatiles.confusion && !yo.hasAbility("owntempo") && !yo.volatiles.substitute && maximo < yo.hp * 0.4 ? 0.35 : 0;
+    if (m.id === "mirrorcoat") n = yo.lastMove && yo.lastMove.category === "Special" && p.hp > p.maxhp * 0.5 && maximo < yo.hp * 0.5 ? 0.4 : 0;
+    n *= 1 + (Math.random() - 0.5) * 2 * ruido;
+    if (n > nota) { nota = n; mejor = m; }
+  }
+  if (DIFICULTAD[R.modo].lista && maximo === 0 && !pet.active[0].trapped && ella.pokemonLeft > 1) return cambioDeAntes(b);   // no le hace nada
+  return "move " + mejor.n;
+}
+
 // ---------- turno ----------
 function turnoDeCintia(R) {
   const { b } = R, ella = b.sides[1];
   if (b.ended || !ella.requestState || ella.isChoiceDone()) return;
-  const que = decideCintia(R);
+  const que = (R.modo === "aleatorio" ? decideCintia : decideAntes)(R);
   // siempre elige antes que el jugador, así el turno no arranca a medias
   if (que === "restaurar" && !b.sides[0].isChoiceDone() && restaurarTodo(R)) return R.hechos.push(["p2", que]);
   if (b.choose("p2", que)) return R.hechos.push(["p2", que]);
