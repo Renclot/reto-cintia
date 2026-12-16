@@ -31,7 +31,7 @@ function leerPK4(d, o) {
   let c = 0; for (let i = 8; i < 136; i += 2) c = (c + w(i)) & 0xFFFF;
   if (c !== suma) throw new Error("no se ha podido leer el equipo");
   const iv = u32(p, 0x38), v = (n) => (iv >>> (5 * n)) & 31;
-  return { especie: w(8), pid, nat: pid % 25, hab: p[0x15], sexo: p[0x40] & 4 ? 2 : p[0x40] & 2 ? 1 : 0, nivel: p[0x8C],
+  return { especie: w(8), objeto: w(10), pid, nat: pid % 25, hab: p[0x15], sexo: p[0x40] & 4 ? 2 : p[0x40] & 2 ? 1 : 0, nivel: p[0x8C],
     iv: [v(0), v(1), v(2), v(4), v(5), v(3)], ataques: [0x28, 0x2A, 0x2C, 0x2E].map(w).filter((x) => x) };
 }
 const leerEquipo = (sav) => Array.from({ length: sav[OFF_N] }, (_, k) => leerPK4(sav, OFF_EQ + k * TAM));
@@ -39,7 +39,8 @@ const leerEquipo = (sav) => Array.from({ length: sav[OFF_N] }, (_, k) => leerPK4
 // ---------- pasar esos datos al motor ----------
 const NATURALEZAS = ["Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish", "Lax", "Timid", "Hasty", "Serious",
   "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful", "Rash", "Calm", "Gentle", "Sassy", "Careful", "Quirky"];
-const OBJETO = { 234: "leftovers", 281: "blacksludge", 270: "lifeorb", 158: "sitrusberry" };
+const OBJETO = { 234: "leftovers", 281: "blacksludge", 270: "lifeorb", 158: "sitrusberry", 157: "lumberry", 275: "focussash", 268: "expertbelt", 285: "damprock", 284: "heatrock",
+  283: "smoothrock", 282: "icyrock", 272: "toxicorb", 273: "flameorb", 236: "lightball", 258: "thickclub", 259: "stick", 257: "metalpowder" };
 let MAPA = null;
 function mapas(dex) {
   if (MAPA) return MAPA;
@@ -143,44 +144,63 @@ function dano(b, at, df, mv) {
   if (clima === "raindance") d *= mv.type === "Water" ? 1.5 : mv.type === "Fire" ? 0.5 : 1;
   if (clima === "sunnyday") d *= mv.type === "Fire" ? 1.5 : mv.type === "Water" ? 0.5 : 1;
   if (at.hasItem("lifeorb")) d *= 1.3;
+  if (at.hasItem("expertbelt") && ef > 0) d *= 1.2;
   if (at.hasType(mv.type)) d *= at.ability === "adaptability" ? 2 : 1.5;
   const golpes = Array.isArray(mv.multihit) ? 3 : mv.multihit || 1;
   return (d + 2) * Math.pow(2, ef) * 0.925 * golpes;
 }
 const mejorDano = (b, at, df) => Math.max(0, ...at.moveSlots.filter((s) => s.pp > 0).map((s) => dano(b, at, df, b.dex.moves.get(s.id)) * 1));
-function cambioDeCintia(b) {                         // al que más daño haga, que aguante algo
+// Quién gana el uno contra uno si se quedan los dos pegándose: más de 0 = gana Cintia. «entra» = antes se come un golpe al salir.
+function duelo(b, p, yo, entra) {
+  const doy = mejorDano(b, p, yo), dan = mejorDano(b, yo, p), ps = p.hp - (entra ? dan : 0);
+  if (ps <= 0) return -2;
+  const mios = doy > 0 ? Math.ceil(yo.hp / doy) : 9, suyos = dan > 0 ? Math.ceil(ps / dan) : 9;
+  const antes = p.getStat("spe") * (p.status === "par" ? 0.25 : 1) > yo.getStat("spe") * (yo.status === "par" ? 0.25 : 1) ? 0.5 : -0.5;
+  return Math.max(-1, Math.min(1, (suyos - mios + antes) / 3)) + 0.25 * Math.min(1, doy / yo.hp);
+}
+function cambioDeCintia(b, entra) {                  // quien mejor lo tenga contra el tuyo
   const yo = b.sides[0].active[0], ella = b.sides[1];
-  let mejor = 0, nota = -1;
+  let mejor = 0, nota = -9;
   ella.pokemon.forEach((p, i) => {
     if (p.fainted || p.isActive) return;
-    const n = Math.min(1, mejorDano(b, p, yo) / Math.max(1, yo.hp)) - 0.4 * Math.min(1, mejorDano(b, yo, p) / p.hp) + Math.random() * 0.05;
+    const n = duelo(b, p, yo, entra) + Math.random() * 0.05;
     if (n > nota || !mejor) { nota = n; mejor = i + 1; }
   });
-  return "switch " + mejor;
+  return entra ? { que: "switch " + mejor, nota } : "switch " + mejor;
 }
 function decideCintia(R) {
-  const b = R.b, ella = b.sides[1], p = ella.active[0], yo = b.sides[0].active[0], pet = ella.activeRequest;
+  const b = R.b, ella = b.sides[1], p = ella.active[0], yo = b.sides[0].active[0], pet = ella.activeRequest, D = DIFICULTAD[R.modo];
   if (ella.requestState === "switch") return cambioDeCintia(b);
   const ops = pet.active[0].moves.map((m, i) => ({ ...m, n: i + 1 })).filter((m) => !m.disabled);
   if (ops.length < 2) return "move " + (ops[0] ? ops[0].n : 1);      // forzada (recarga, Forcejeo)
-  // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego
-  const usados = DIFICULTAD[R.modo].restaurar - R.restaurar;
-  if (R.restaurar > 0 && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1)) return "restaurar";
-  const ruido = R.ruido, lenta = p.getStat("spe") < yo.getStat("spe");
+  const ruido = R.ruido, lenta = p.getStat("spe") < yo.getStat("spe"), dan = mejorDano(b, yo, p), duerme = yo.status === "slp" || yo.status === "frz";
   let mejor = ops[0], nota = -1, maximo = 0;
   for (const m of ops) maximo = Math.max(maximo, m.d = dano(b, p, yo, b.dex.moves.get(m.id)));
+  const remata = maximo * 0.92 >= yo.hp && (!lenta || ops.some((m) => m.d * 0.92 >= yo.hp && b.dex.moves.get(m.id).priority > 0));
+  // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego. Si tira a matar (lista), no lo gasta cuando
+  // ya te va a tumbar antes, ni cuando de un golpe la tumbarías igual con la vida llena.
+  const usados = D.restaurar - R.restaurar;
+  if (R.restaurar > 0 && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1) && !(D.lista && (remata || dan * 0.95 >= p.maxhp))) return "restaurar";
   for (const m of ops) {
     const mv = b.dex.moves.get(m.id), prec = mv.accuracy === true ? 1 : mv.accuracy / 100;
     let n = Math.min(1, m.d / yo.hp) * prec;
     if (m.d * 0.92 >= yo.hp) n = prec + (mv.priority > 0 && lenta ? 0.6 : 0.2) - (mv.flags.recharge ? 0.5 : 0);   // lo tumba
     else if (mv.flags.recharge) n *= 0.5;
-    if (m.id === "toxic") n = !yo.status && !yo.hasType(["Poison", "Steel"]) && !yo.hasAbility(["immunity", "magicguard", "poisonheal"]) && !yo.volatiles.substitute && yo.hp > yo.maxhp * 0.6 && maximo < yo.hp * 0.5 ? 0.45 : 0;
+    if (D.lista && mv.priority > 0 && lenta && dan >= p.hp && m.d * 0.92 < yo.hp && m.d > 0) n += 0.25;              // último golpe antes de caer
+    if (m.id === "toxic") n = !yo.status && !yo.hasType(["Poison", "Steel"]) && !yo.hasAbility(["immunity", "magicguard", "poisonheal"]) && !yo.volatiles.substitute && yo.hp > yo.maxhp * 0.6 && maximo < yo.hp * 0.5 ? (D.lista && yo.moveSlots.some((x) => b.dex.moves.get(x.id).flags.heal && x.pp > 0) ? 0.7 : 0.45) : 0;
     if (m.id === "confuseray") n = !yo.volatiles.confusion && !yo.hasAbility("owntempo") && !yo.volatiles.substitute && maximo < yo.hp * 0.4 ? 0.35 : 0;
     if (m.id === "mirrorcoat") n = yo.lastMove && yo.lastMove.category === "Special" && p.hp > p.maxhp * 0.5 && maximo < yo.hp * 0.5 ? 0.4 : 0;
     n *= 1 + (Math.random() - 0.5) * 2 * ruido;
     if (n > nota) { nota = n; mejor = m; }
   }
-  if (DIFICULTAD[R.modo].lista && maximo === 0 && !pet.active[0].trapped && ella.pokemonLeft > 1) return cambioDeCintia(b);   // no le hace nada
+  if (D.lista && !pet.active[0].trapped && ella.pokemonLeft > 1) {
+    if (maximo === 0) return cambioDeCintia(b);                      // no le hace nada
+    // Sale de un duelo perdido si alguien de atrás aguanta el golpe y lo gana, sin marear: no dos turnos seguidos
+    if (p.activeTurns > 1 && !remata && !duerme && p.hp > p.maxhp * 0.35) {
+      const aqui = duelo(b, p, yo), otro = cambioDeCintia(b, true);
+      if (aqui < -0.3 && otro.nota > 0.25 && otro.nota - aqui > 0.8) return otro.que;
+    }
+  }
   return "move " + mejor.n;
 }
 

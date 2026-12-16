@@ -3,7 +3,7 @@
 "use strict";
 const LLAVE = { kty: "EC", crv: "P-256", x: "qFovOmVePo88DT5XF3c0lGTjgfvUcaITSVET0LbmdZA", y: "nQbjAH0Ov657ukIPEUwycqO0T09gRTWwLIeotcvvGSk" };
 
-// Un combate es su sorteo + las jugadas + el equipo: 1~sorteo~jugadas~equipo~huella
+// Un combate es su sorteo + las jugadas + el equipo: 2~sorteo~jugadas~equipo~huella (2 = con el objeto delante de cada Pokémon; los de antes, 1)
 // Jugadas, una letra cada una. Jugador: a-d ataque, 1-6 cambio. Cintia: A-D ataque, J-O cambio, Z Restaurar Todo, Y lo que diga el motor.
 const letraDe = ([quien, que]) => {
   const [k, n] = que.split(" ");
@@ -12,8 +12,8 @@ const letraDe = ([quien, que]) => {
 };
 const huellaCorta = (R) => { let h = 2166136261; for (const c of huella(R)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
 function empaquetar(R, eq) {
-  const poke = (p) => [p.especie, p.nat, p.hab, p.sexo, ...p.iv, ...p.ataques].map((n) => n.toString(36)).join(".");
-  return ["1", String(R.semilla).replace(/,/g, "_"), R.hechos.map(letraDe).join(""), eq.map(poke).join("_"), huellaCorta(R)].join("~");
+  const poke = (p) => [p.objeto || 0, p.especie, p.nat, p.hab, p.sexo, ...p.iv, ...p.ataques].map((n) => n.toString(36)).join(".");
+  return ["2", String(R.semilla).replace(/,/g, "_"), R.hechos.map(letraDe).join(""), eq.map(poke).join("_"), huellaCorta(R)].join("~");
 }
 const aTexto = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 async function cerrarConLlave(texto) {

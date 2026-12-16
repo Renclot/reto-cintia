@@ -84,7 +84,7 @@ function frase(l) {
     }
     case "-ability": return desde ? `¡${El(x)} tiene ahora ${efecto("ability:" + y)}!` : `${El(x)}: ¡${efecto("ability:" + y)}!`;
     case "-item": return `${of ? El(of) + " ve que " + el(x) : El(x)} lleva ${efecto("item:" + y)}.`;
-    case "-enditem": return l.includes("[eat]") ? `¡${El(x)} se ha comido su ${efecto("item:" + y)}!` : `¡${El(x)} se ha quedado sin ${efecto("item:" + y)}!`;
+    case "-enditem": return ef === "Focus Sash" ? `¡${El(x)} ha aguantado con ${efecto("item:" + y)}!` : l.includes("[eat]") ? `¡${El(x)} se ha comido su ${efecto("item:" + y)}!` : `¡${El(x)} se ha quedado sin ${efecto("item:" + y)}!`;
     case "-start":
       if (ef === "confusion") return `¡${El(x)} está confuso${hab}!`;
       if (ef === "typechange") return `${El(x)} es ahora de tipo ${(l[3] || "").split("/").map((t) => TIPO_ES[t] || t).join("/")}${hab}.`;
@@ -334,12 +334,13 @@ function filaAtaque(mv, pp) {
   return `<li><div><b>${nombreAtaque(mv)}</b></div><span>${mv.basePower > 1 ? mv.basePower : "—"}</span><span>${mv.accuracy === true ? "—" : mv.accuracy}</span><span>${pp}</span><p>${chipTipo(mv.type)}<span>${CLASE_ES[mv.category]}. ${ef || ""}</span></p></li>`;
 }
 const CAB_MOVS = '<li class="cab"><span>Ataque</span><span>Potencia</span><span>Precisión</span><span>PP</span></li>';
-const cabecera = (p, vida, hab, extra) => `<div class="r-ficha"><img src="${sprite(p.species.num)}" alt=""><div>
+const cabecera = (p, vida, hab, extra, obj) => `<div class="r-ficha"><img src="${sprite(p.species.num)}" alt=""><div>
     <h2>${esc(p.name)} <small>Nv ${p.level} ${{ F: "hembra", M: "macho" }[p.gender] || ""}</small></h2>
     <p class="r-tipos">${p.getTypes().map(chipTipo).join("")}${p.status && !p.fainted ? `<span class="estado-poke ${p.status}">${ESTADO_ES[p.status]}</span>` : ""}</p>
     <div class="r-vida">${barra(p)}<b>${vida}</b></div></div></div>
-  ${extra ? `<div class="etiquetas">${extra}</div>` : ""}<p class="r-habilidad">${hab}</p>`;
+  ${extra ? `<div class="etiquetas">${extra}</div>` : ""}<p class="r-habilidad">${hab}</p>${obj ? `<p class="r-habilidad r-objeto">${obj}</p>` : ""}`;
 const textoHab = (h) => `<b>${efecto("ability:" + h.name)}</b>${HAB_ES[h.num] || ""}`;
+const textoObj = (p) => (p.item ? `<b>${efecto("item:" + p.item)}</b>${OBJ_ES[p.item] || ""}` : p.set.item ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + p.set.item)}.` : "");
 const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, Object.keys(p.volatiles)) : "");
 function abrirHoja(html, botones) {
   $("r-hoja-dentro").className = "";
@@ -355,7 +356,7 @@ function verPoke(i) {
   const orden = P.eq.map((q) => NOMBRES_ES.pokemon[q.especie]);      // los demás, arriba: se comparan sin cerrar la ficha
   const otros = s.pokemon.map((q, k) => ({ q, n: k + 1 })).filter(({ q }) => !q.fainted || q === p).sort((x, y) => orden.indexOf(x.q.name) - orden.indexOf(y.q.name));
   P.hoja = i;
-  abrirHoja(`${otros.length > 1 ? `<div class="r-otros">${otros.map(({ q, n }) => `<button data-ver="${n}" class="${q === p ? "este" : ""}" aria-label="Ver a ${esc(q.name)}"><img src="${sprite(q.baseSpecies.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`, textoHab(p.getAbility()), misEtiquetas(p))}
+  abrirHoja(`${otros.length > 1 ? `<div class="r-otros">${otros.map(({ q, n }) => `<button data-ver="${n}" class="${q === p ? "este" : ""}" aria-label="Ver a ${esc(q.name)}"><img src="${sprite(q.baseSpecies.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`, textoHab(p.getAbility()), misEtiquetas(p), textoObj(p))}
     <dl class="r-stats" aria-label="Estadísticas">${STATS_FICHA.map(([k, n]) => {
       const v = statAhora(b, p, k), base = k === "hp" ? v : p.storedStats[k];
       return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;

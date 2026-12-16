@@ -1,5 +1,13 @@
 // Reto Cintia · combate rápido: qué hace cada habilidad y cada ataque, en corto (reglas de 4.ª generación). Textos propios.
 "use strict";
+// Qué hace cada objeto que puede llevar tu equipo (16/12)
+const OBJ_ES = {
+  leftovers: "Cada turno recupera unos pocos PS.", blacksludge: "Cada turno recupera unos pocos PS.", lifeorb: "Pega un 30 % más, pero pierde PS al atacar.", sitrusberry: "Recupera PS al bajar de la mitad. Un solo uso.",
+  lumberry: "Le quita un problema de estado o la confusión. Un solo uso.", focussash: "Con la vida llena, aguanta con 1 PS un golpe que le tumbaría. Un solo uso.", expertbelt: "Sus ataques supereficaces pegan un 20 % más.",
+  damprock: "La lluvia que invoca dura 8 turnos en vez de 5.", heatrock: "El sol que invoca dura 8 turnos en vez de 5.", smoothrock: "La tormenta de arena que invoca dura 8 turnos en vez de 5.", icyrock: "El granizo que invoca dura 8 turnos en vez de 5.",
+  toxicorb: "Se envenena él solo, y con su habilidad eso le cura.", flameorb: "Se quema él solo, y así pega mucho más fuerte.", lightball: "Dobla el Ataque y el Ataque Especial de Pikachu.", thickclub: "Dobla el Ataque de Cubone y Marowak.",
+  stick: "Farfetch'd da muchos más golpes críticos.", metalpowder: "A Ditto le sube la Defensa mientras no se transforme.",
+};
 const HAB_ES = {
   1: "En combate no hace nada.", 2: "Al salir, empieza a llover.", 3: "Cada turno le sube la Velocidad.", 4: "No recibe golpes críticos.", 5: "No le afectan los ataques de K.O. en un golpe.",
   6: "Nadie puede usar Explosión ni Autodestrucción.", 7: "No se puede paralizar.", 8: "Con tormenta de arena es más difícil darle.", 9: "Si le tocan, 30 % de paralizar al rival.", 10: "Los ataques eléctricos le curan.",
@@ -30,6 +38,8 @@ const HAB_ES = {
 // Qué hace cada ataque, para quien no ha jugado nunca (Pau, 15/12). Con palabras propias: no se copian los textos de la ROM.
 // Los que no están aquí los escribe efectoAtaque() con los datos del motor.
 const ATAQUE_ES = {
+  solarbeam: "Con sol sale al momento. Sin sol, tarda un turno en cargar.", raindance: "Llueve 5 turnos: el agua pega un 50 % más y el fuego, la mitad. Trueno no falla.", sunnyday: "Hace sol 5 turnos: el fuego pega un 50 % más y el agua, la mitad. Rayo Solar sale al momento.",
+  sandstorm: "Tormenta de arena 5 turnos: daña a quien no sea Roca, Tierra o Acero, y a los de Roca les sube la Def. Esp.", hail: "Graniza 5 turnos: daña a quien no sea Hielo. Ventisca no falla.",
   struggle: "Solo sale si no te quedan PP. Pierdes una cuarta parte de tus PS.",
   facade: "El doble de fuerte si estás envenenado o paralizado.", uturn: "Pegas y te cambias por otro.", suckerpunch: "Pega antes, pero solo si el rival va a atacar.", pursuit: "El doble de fuerte si el rival se está cambiando.",
   payback: "El doble de fuerte si atacas después que el rival.", triattack: "20 % de quemar, congelar o paralizar.", uproar: "Dura varios turnos y nadie puede dormirse.", flail: "Más fuerte cuantos menos PS te quedan.",
