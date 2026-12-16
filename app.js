@@ -181,7 +181,7 @@ function abrirResumen(r) {
     pon(f, x + "intento", a); pon(f, x + "derrota", b); if (mejor) pon(f, "rapido-mejor-" + (mejor - 1), 1);
     if (v) pon({ ...f, orden: v }, x + "victoria", 1); pon(f, x + "intento", c); pon(f, x + "derrota", e);
   }
-  return filas.concat(r.repes.map(([fecha, modo, evento, jugador]) => ({ fecha, modo, evento, jugador, n: 1 })));
+  return filas;
 }
 async function filasMarcador() {
   const pide = async (rango) => leerCSV(await (await fetch(CONFIG.marcador_csv + (rango ? "&range=" + rango : "") + "&t=" + Date.now())).text());

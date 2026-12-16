@@ -119,7 +119,8 @@ function frase(l) {
 }
 
 // ---------- animación ----------
-const espera = (ms) => new Promise((ok) => {           // un toque en la pantalla salta la espera
+const espera = async (ms) => { await pasa(ms); while (P.pausa) await P.pausa; };      // la pausa es del visor privado de victorias
+const pasa = (ms) => new Promise((ok) => {             // un toque en la pantalla salta la espera
   if (P.alFinal) return ok();
   const fin = () => { clearTimeout(t); P.saltar = null; $("r-texto").classList.remove("sigue"); ok(); };
   $("r-texto").classList.add("sigue");
@@ -146,7 +147,9 @@ const leerPS = (t) => {
 };
 // Arriba, a cuántos le has tumbado, que es lo que cuenta en el ranking
 function ponerTanteoCombate() {
-  const n = P.R.b.sides[1].pokemon.filter((p) => p.fainted).length, mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
+  const n = P.R.b.sides[1].pokemon.filter((p) => p.fainted).length;
+  if (P.repe) { $("r-num").innerHTML = `<b>${n}/6</b><span>Repetición<small>${esc(P.repe.nombre)}</small></span>`; return; }
+  const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
   $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${mejor > n ? `<small>Tu récord: ${mejor}</small>` : `<small>Intento ${intentosHoy(claveLocal())}</small>`}</span>`;
 }
 function ponerBolas() {
@@ -586,7 +589,7 @@ async function diaAlDia(obligado) {
 const esDeHoy = (eq) => eq.map((p) => p.especie).join() === DIA.equipo.map((p) => p.especie).join();
 function abrirPantalla(intento) {
   P.prisa = false; P.alFinal = false; P.abierto = performance.now(); cerrarMenu(); $("r-cae").classList.remove("sale");
-  const j = $("r-juego"); j.classList.remove("entrada", "vs");
+  const j = $("r-juego"); j.classList.remove("entrada", "vs"); j.classList.toggle("repe", !!P.repe);
   for (const id of ["r-yo", "r-ella"]) { $(id).classList.add("vacia"); $(id).querySelector(".sprite").className = "sprite fuera"; }
   cerrarHoja(); $("r-ataques").innerHTML = ""; $("r-equipo").innerHTML = "";
   if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
@@ -606,13 +609,14 @@ async function abrirRapido() {
   if (P.R === R) { P.prisa = false; pedirJugada(); }
 }
 function cerrarRapido() {
-  P.R = null; P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
+  P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
   if (P.saltar) P.saltar();
   if ($("r-juego").hidden) return;
   $("r-juego").hidden = true; document.documentElement.classList.remove("jugando");
   if (history.state && history.state.rapido) history.back();
 }
 function salirRapido() {
+  if (P.repe) return cerrarRapido();
   if (P.R && P.R.b.ended && $("r-hoja").hidden) return irAlFinal();
   if (!P.R || P.roto || P.R.b.ended) return cerrarRapido();
   if (enOtraPestana(P.R)) return;
@@ -627,7 +631,7 @@ let seguro = null;
 function quitarSeguro() { clearTimeout(seguro); seguro = null; $("r-otra").classList.remove("on"); $("r-otra").textContent = "Empezar de cero"; }
 function cerrarMenu() { $("r-menu").hidden = true; $("r-ajustes").setAttribute("aria-expanded", "false"); quitarSeguro(); }
 function reiniciar() {
-  if (!P.R || P.cargando || !$("r-hoja").hidden || performance.now() - P.abierto < 1500) return;      // varios toques seguidos son uno
+  if (!P.R || P.repe || P.cargando || !$("r-hoja").hidden || performance.now() - P.abierto < 1500) return;      // varios toques seguidos son uno
   if (P.R.b.ended) return irAlFinal();
   if (enOtraPestana(P.R)) return;
   if (!seguro && P.R.hechos.length) {
@@ -643,12 +647,12 @@ function reiniciar() {
 function ensenarRapido(gano, R) {
   tarjeta({ gano, tumbados: resumenCombate(R).tumbados, modo: "rapido-" + P.modo, dia: DIA.dia, intentos: intentosHoy(claveLocal()), equipo: P.equipo, nombre: nombreGuardado() });
 }
-function cartelResumen(gano) {
+function cartelResumen(gano, deQuien = "Tu mejor Pokémon") {
   const { b } = P.R, r = resumenCombate(P.R), num = (k, n) => b.sides[k].pokemon.find((p) => p.name === n).baseSpecies.num;
   const dato = (o, k, t, tumbo, nada) => (o ? `<div><img src="${sprite(num(k, o.n))}" alt=""><p>${t}<b>${esc(o.n)}</b>${o.ko ? `${tumbo} ${o.ko}` : nada}</p></div>` : "");
   return `<div class="r-resumen">
     <div class="r-suyos">${b.sides[1].pokemon.map((p) => (r.vistos.has(p.name) ? `<img src="${sprite(p.baseSpecies.num)}" alt="${esc(p.name)}${p.fainted ? ", debilitado" : ""}" class="${p.fainted ? "caido" : ""}">` : '<img src="img/platino/ball.png" alt="No lo has visto" class="bola">')).join("")}</div>
-    <div class="r-pareja">${dato(r.mejor, 0, "Tu mejor Pokémon", "tumbó a", "el que más daño hizo")}${dato(r.verdugo, 1, gano ? "Quien más guerra dio" : "Quien te barrió", "se llevó a", "el que más daño hizo")}</div></div>`;
+    <div class="r-pareja">${dato(r.mejor, 0, deQuien, "tumbó a", "el que más daño hizo")}${dato(r.verdugo, 1, gano ? "Quien más guerra dio" : "Quien te barrió", "se llevó a", "el que más daño hizo")}</div></div>`;
 }
 const claveMejor = () => `reto-cintia-mejor-${hoy}-${claveLocal()}`;
 const mejorDeHoy = (n) => { if (n > Number(ALMACEN.getItem(claveMejor()) || 0)) ALMACEN.setItem(claveMejor(), String(n)); };
@@ -656,7 +660,10 @@ function apuntarFinal(R) {
   const gano = R.b.winner === "Tú", k = `reto-cintia-gano-${hoy}-${claveLocal()}`, n = 6 - R.b.sides[1].pokemonLeft;
   mejorDeHoy(n);
   if (!gano) apuntar("derrota-" + n);
-  else if (ALMACEN.getItem(k) !== "1") { apuntar("victoria"); ALMACEN.setItem(k, "1"); }
+  else if (ALMACEN.getItem(k) !== "1") {
+    apuntar("victoria"); ALMACEN.setItem(k, "1");
+    if (P.modo === "tope" && R.reglas === 3 && RAPIDO_ABIERTO && !EN_PRUEBAS) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
+  }
   if (RAPIDO_ABIERTO) setTimeout(verMarcador, 4000);
 }
 // Las frases del final van rotando: no se repite ninguna hasta que han salido todas las de su montón
@@ -679,6 +686,9 @@ async function retar(gano, tumbados, boton) {
   const azar = alAzar(P.modo), enlace = enlaceReto(gano, tumbados);
   const texto = textoReto({ gano, tumbados, intentos: azar ? 0 : intentosHoy(claveLocal()), dia: DIA.dia, aleatorio: azar, lloron: P.modo === "lloron", mismo: azar && !!P.sorteo });
   contar("rapido-retar");
+  return compartir(texto, enlace, boton);
+}
+async function compartir(texto, enlace, boton) {
   if (navigator.share) {
     try { await navigator.share({ text: texto, url: enlace }); return; } catch (e) { if (e.name === "AbortError") return; }
   }
@@ -701,7 +711,7 @@ function acabar(gano) {
       <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
         <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
         <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
-      <p class="r-cuando">${alAzar(P.modo) ? "" : cuandoHayEquipo() + " "}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.</p></div>
+      <p class="r-cuando">${alAzar(P.modo) ? "" : cuandoHayEquipo() + " "}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
     <div class="r-pie"></div>`;
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = f; pie.append(x); return x; };
   const otra = () => pon(gano ? "Otra vez" : "Revancha", "boton" + (gano ? "" : " oro"), () => { cerrarHoja(); revancha(); });
