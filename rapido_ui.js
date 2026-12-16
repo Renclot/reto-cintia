@@ -698,7 +698,9 @@ function acabar(gano) {
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img src="img/renclot_${gano ? "gana" : "pierde"}.webp" alt="" width="800" height="619"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
     <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${cartelResumen(gano)}
-      <p class="r-sigue">${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)} <a class="tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">Sígueme en TikTok</a> y te ríes de mí.</p>
+      <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
+        <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
+        <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
       <p class="r-cuando">${alAzar(P.modo) ? "" : cuandoHayEquipo() + " "}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.</p></div>
     <div class="r-pie"></div>`;
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = f; pie.append(x); return x; };

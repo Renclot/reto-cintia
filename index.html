@@ -18,23 +18,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="icon" href="img/platino/icono.png">
-<link rel="stylesheet" href="estilo.css?v=1217g">
-<link rel="stylesheet" href="rapido.css?v=1217g">
+<link rel="stylesheet" href="estilo.css?v=1217h">
+<link rel="stylesheet" href="rapido.css?v=1217h">
 </head>
 <body>
 
 <header class="barra">
-  <a class="marca" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">RENCLOT</a>
+  <a class="marca" data-yt="marca" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">RENCLOT</a>
   <nav class="menu" aria-label="Secciones">
     <a href="#reto">El reto</a>
     <a href="#ranking-ir">Ranking</a>
-    <a href="#contenido">Mi contenido</a>
+    <a href="#contenido">Quién soy</a>
   </nav>
   <nav class="redes" aria-label="Mis redes">
     <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok</a>
     <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram</a>
-    <a class="red youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">YouTube</a>
     <a class="red twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">Twitch</a>
+    <a class="red yt" data-yt="cabecera" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">YouTube</a>
   </nav>
 </header>
 
@@ -75,7 +75,7 @@
 <main>
   <section class="bloque compartir" id="compartir" hidden>
     <h2 id="compartir-titulo">Tu resultado</h2>
-    <p class="nota">Súbela a tus historias o mándasela a un colega, a ver si puede. Y ponme en los comentarios del vídeo a cuántos le has tumbado.</p>
+    <p class="nota">Súbela a tus historias o mándasela a un colega, a ver si puede. Y ponme en los comentarios <a id="yt-comenta" data-yt="comentarios" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">del vídeo</a> a cuántos le has tumbado.</p>
     <div class="compartir-caja">
       <canvas id="tarjeta" width="1080" height="1350" aria-label="Tarjeta con tu resultado del reto"></canvas>
       <div class="compartir-botones">
@@ -113,7 +113,8 @@
   </dialog>
 
   <span id="ranking-ir"></span>
-  <section class="bloque claro" id="ranking" hidden>
+  <div class="dupla claro">
+  <section class="bloque" id="ranking" hidden>
     <div class="rk-cabeza"><h2>Ranking</h2>
       <fieldset class="rk-cuando"><legend class="oculto">Cuándo</legend>
         <label><input type="radio" name="rk-cuando" value="hoy" checked><span>Hoy</span></label>
@@ -135,6 +136,14 @@
     <p id="ranking-nota" class="nota"></p>
     <button type="button" id="rk-que" class="enlace"></button>
   </section>
+  <section class="bloque yt-bloque" id="youtube">
+    <h2>En YouTube sufro a lo grande</h2>
+    <p>Los vídeos largos: combates épicos y desastres, bien montados.</p>
+    <div id="videos-largos" class="videos"></div>
+    <a class="boton yt" data-yt="bloque" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a>
+    <p class="nota">Slowpoke tardó tres años en suscribirse. Tú puedes ir más rápido.</p>
+  </section>
+  </div>
 
   <section class="bloque" id="dias" hidden>
     <h2>Muro de la fama</h2>
@@ -160,20 +169,18 @@
     <div class="yo">
       <div>
         <h2>Soy Renclot</h2>
-        <p>Juego a Pokémon con la peor suerte del mundo (dato sin contrastar, pero mírate un vídeo y me cuentas). Le pongo mote a un Pokémon, le cojo cariño y a los diez minutos le meten un crítico. El reto de Cintia es solo una parte: esto es lo que hago.</p>
-        <p class="slowpoke">Slowpoke tardó tres años en seguirme. Tú puedes ir más rápido.</p>
+        <p>Juego a Pokémon con la peor suerte del mundo (dato sin contrastar, pero mírate un vídeo y me cuentas). Le pongo mote a un Pokémon, le cojo cariño y a los diez minutos le meten un crítico. El reto de Cintia es solo una parte.</p>
       </div>
     </div>
+    <div id="videos" hidden>
+      <h3>Mis últimos Shorts</h3>
+      <div id="videos-shorts" class="videos shorts"></div>
+    </div>
     <div class="canales">
+      <h3>También estoy por aquí</h3>
+      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><b>Twitch</b><span>Directo de Pokémon cada día a las 18:00, con gritos por cada crítico.</span></a>
       <a class="canal tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener"><b>TikTok</b><span>Cada día contra Cintia, y Adivina el Pokémon.</span></a>
       <a class="canal instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener"><b>Instagram</b><span>Clips, puzzles y alguna muerte que todavía me duele.</span></a>
-      <a class="canal youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener"><b>YouTube</b><span>Los vídeos largos: combates épicos y desastres, bien montados.</span></a>
-      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><b>Twitch</b><span>Directo de Pokémon cada día a las 18:00, con gritos por cada crítico.</span></a>
-    </div>
-    <div id="videos" hidden>
-      <h3>Lo último en YouTube</h3>
-      <div id="videos-largos" class="videos"></div>
-      <div id="videos-shorts" class="videos shorts"></div>
     </div>
   </section>
 
@@ -282,6 +289,7 @@
 
 <footer>
   <span class="marca">RENCLOT</span>
+  <p class="pie-yt">¿Has llegado hasta aquí abajo? Pues ya que estás. <a class="enlace" data-yt="pie" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></p>
   <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Gráficos, letra, música y sonidos: Pokémon Platino, de Nintendo, Creatures y Game Freak. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span></p>
 </footer>
 
@@ -309,13 +317,13 @@
     <div class="ventana"><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1217g"></script>
-<script src="movil.js?v=1217g"></script>
-<script src="sonido.js?v=1217g"></script>
-<script src="platino_alturas.js?v=1217g"></script>
-<script src="rapido_nombres.js?v=1217g"></script>
-<script src="rapido.js?v=1217g"></script>
-<script src="rapido_textos.js?v=1217g"></script>
-<script src="rapido_ui.js?v=1217g"></script>
+<script src="app.js?v=1217h"></script>
+<script src="movil.js?v=1217h"></script>
+<script src="sonido.js?v=1217h"></script>
+<script src="platino_alturas.js?v=1217h"></script>
+<script src="rapido_nombres.js?v=1217h"></script>
+<script src="rapido.js?v=1217h"></script>
+<script src="rapido_textos.js?v=1217h"></script>
+<script src="rapido_ui.js?v=1217h"></script>
 </body>
 </html>

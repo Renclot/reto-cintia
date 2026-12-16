@@ -2,7 +2,7 @@
    Colores: los de la sala de Cintia. Letra: «Platino» solo en nombres de Pokémon, CINTIA, TÚ y marcadores (16, 32, 48, 64… px); Archivo en todo lo demás.
    --k: a cuánto se amplía TODO lo del juego a la vez (sala, suelos y Pokémon), siempre entero. */
 @font-face { font-family: "Platino"; src: url(img/platino/platino.woff) format("woff"); font-display: swap; }
-:root { --pix: "Platino", "Courier New", monospace; --leer: "Archivo", "Segoe UI", system-ui, sans-serif; --hondo: #110713; --noche: #211629; --panel: #3a2b47; --papel: #f4f0f5; --tinta: #211629; --azul: #004ab4; --oro: #ffe05a; --ps: #2fc45c; }
+:root { --pix: "Platino", "Courier New", monospace; --leer: "Archivo", "Segoe UI", system-ui, sans-serif; --hondo: #110713; --noche: #211629; --panel: #3a2b47; --papel: #f4f0f5; --tinta: #211629; --azul: #004ab4; --yt: #e00000; --oro: #ffe05a; --ps: #2fc45c; }
 
 .r-juego { --k: 2; position: fixed; inset: 0; z-index: 1000; color: #fff; font: 500 15px/1.25 var(--leer); background: var(--hondo);
   display: grid; grid-template: auto minmax(170px, 1fr) auto auto auto / minmax(0, 1fr); height: 100dvh; overscroll-behavior: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
@@ -128,7 +128,7 @@
 .r-fin { padding: 16px 16px 4px; display: grid; gap: 12px; align-content: start; } .r-final .r-pie { margin: 0; } .r-final .r-pie .boton { flex: 1 1 40%; } .r-final .r-pie .enlace { flex: 1 1 40%; min-height: 44px; }
 .r-resumen { display: grid; gap: 12px; } .r-suyos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; background: var(--noche); padding: 4px 6px; align-items: center; } .r-suyos img { width: 100%; height: 56px; object-fit: contain; } .r-suyos .caido { filter: grayscale(1) brightness(.65); } .r-suyos .bola { height: 26px; }
 .r-pareja { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .r-pareja > div { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 6px; font-size: 14px; line-height: 1.25; } .r-pareja img { width: 64px; height: 64px; object-fit: contain; } .r-pareja p b { display: block; font-size: 18px; font-weight: 800; }
-.r-duelo { padding: 10px 12px; background: #fff; overflow-wrap: anywhere; } .r-sigue a { color: var(--azul); font-weight: 700; } .r-sigue, .r-cuando { font-size: 15px; } .r-cuando { color: #5d4f68; }
+.r-duelo { padding: 10px 12px; background: #fff; overflow-wrap: anywhere; } .r-yt { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; } .r-yt-dia { grid-row: 1 / 3; } .r-yt-dia img { display: block; width: 58px; height: 103px; object-fit: cover; image-rendering: auto; } .r-yt p { align-self: end; } .r-juego .r-yt .boton.yt { background: var(--yt); color: #fff; } .r-yt .boton { grid-column: -2 / -1; align-self: start; padding: 13px 12px; font-size: 16px; } .r-yt p, .r-cuando { font-size: 15px; } .r-cuando { color: #5d4f68; }
 
 /* Combate a medias y nombre, en la página */
 .r-medias { margin: 16px 0 24px; padding: 16px; background: var(--panel); } .r-medias p { margin: 0 0 12px; }
@@ -165,3 +165,5 @@
 @media (prefers-reduced-motion: reduce) { .r-juego button, .sprite, .r-cintia, .r-lucas, .placa, .ps i, .placa .ps::before, .r-vs div, .vs .r-vs div, .vs .r-vs .vs, .r-cae, .r-cae.sale { transition: none; } .sprite.pega-yo, .sprite.pega-ella, .sprite.dano, .golpe .r-lado, .golpazo .r-lado, .vs .r-vs { animation: none; } }
 /* Archivo, un punto más estrecha en todo lo que va en negrita (el atajo «font» la devuelve a su ancho) */
 body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 88%; }
+
+@media (max-width: 599px) and (max-height: 760px) { .r-hoja > .r-final .r-foto img { aspect-ratio: 3 / 1; } }

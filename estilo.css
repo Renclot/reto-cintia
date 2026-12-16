@@ -1,6 +1,6 @@
 /* Reto Cintia · Renclot. Estilo VS (elegido por Pau, 16/12) repasado con tres revisiones de diseño.
    Variables, letra «Platino» y .tipo/.oculto, en rapido.css. Secciones a todo lo ancho que alternan noche (la sala de Cintia) y papel (.claro).
-   El amarillo, solo para jugar y para el DÍA; el azul, para lo elegido y los enlaces sobre papel. */
+   El amarillo, solo para jugar y para el DÍA; el azul, para lo elegido y los enlaces sobre papel; el rojo (.yt), solo para YouTube. */
 :root { --texto: #fff; --suave: #cfc3d6; --raya: #4d3c5c; --acento: #ffe05a; --verde: #7be093; --rojo: #ff9a86; --ficha: var(--panel); }
 .claro { --texto: var(--tinta); --suave: #5d4f68; --raya: #cdc2d4; --acento: var(--azul); --ficha: #e2d9e7; color: var(--texto); background: var(--papel); }
 * { box-sizing: border-box; }
@@ -14,13 +14,14 @@ h1, h2, h3 { font-weight: 800; line-height: 1.02; margin: 0; text-wrap: balance;
 
 .boton, .fichero span { display: inline-block; font: 800 17px/1.2 var(--leer); color: #fff; text-decoration: none; text-align: center; cursor: pointer; border: 0; border-radius: 0; padding: 16px 22px; background: var(--panel); } .claro .boton { background: var(--tinta); }
 .boton.oro, .claro .boton.oro { background: var(--oro); color: var(--tinta); }
+.boton.yt, .claro .boton.yt { background: var(--yt); color: #fff; }
 .boton:hover, .fichero span:hover { filter: brightness(1.15); } .boton.oro:hover { filter: brightness(1.06); } .boton:active { transform: scale(.98); } .boton:disabled { filter: brightness(.7); cursor: default; }
 .enlace { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .claro .enlace { color: var(--azul); }
 
 /* Barra */
 .barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px; height: 52px; padding: 0 max(16px, (100% - 1120px) / 2); background: var(--noche); }
 .marca { font: 400 32px/1 var(--pix); text-shadow: 1px 0 0 currentColor; text-decoration: none; }
-.menu, .redes { display: flex; gap: 4px; } .menu { margin-right: auto; } .menu a, .red { display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 16px; font-weight: 700; text-decoration: none; } .menu a:hover, .red:hover { text-decoration: underline; text-underline-offset: 4px; }
+.menu, .redes { display: flex; gap: 4px; } .menu { margin-right: auto; } .menu a, .red { display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 16px; font-weight: 700; text-decoration: none; } .menu a:hover, .red:hover { text-decoration: underline; text-underline-offset: 4px; } .red.yt { min-height: 36px; margin: auto 0 auto 6px; padding: 0 12px; background: var(--yt); color: #fff; position: relative; } .red.yt::after { content: ""; position: absolute; inset: -4px 0; }
 
 /* Portada: el marcador del día. --p es lo que mide un píxel del juego, igual para todo */
 .vs-portada { --p: 3px; position: relative; overflow: hidden; } .vs-portada img, .mitad { image-rendering: pixelated; }
@@ -32,13 +33,13 @@ h1, h2, h3 { font-weight: 800; line-height: 1.02; margin: 0; text-wrap: balance;
 .portada { display: grid; gap: 28px 64px; padding: 20px max(16px, (100% - 1120px) / 2) 40px; }
 .dia-num { margin: 0 0 6px; font: 400 32px/1 var(--pix); text-shadow: 1px 0 0 currentColor; color: var(--oro); } .jugar-ya { margin: 16px 0; } .jugar-ya .boton, .reto-caja .boton { display: block; width: 100%; font-size: 20px; padding: 18px; } .jugar-ya p { margin: 8px 0 0; color: var(--suave); } .jugar-ya .aviso-carga, .reto-caja .aviso-carga { color: var(--oro); } .aviso-carga:empty { display: none; }
 .sub { margin: 0; max-width: 56ch; }
-.mi-short { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 16px; text-decoration: none; } .mi-short img { width: 96px; height: 128px; object-fit: cover; } .mi-short b { display: block; font-size: 20px; font-weight: 800; line-height: 1.15; text-decoration: underline; text-underline-offset: 3px; } .mi-short small { display: block; margin-top: 6px; color: var(--suave); font-size: 15px; line-height: 1.35; }
+.mi-short { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 16px; text-decoration: none; } .mi-short img { width: 96px; height: 170px; object-fit: cover; } .mi-short b { display: block; font-size: 20px; font-weight: 800; line-height: 1.15; text-decoration: underline; text-underline-offset: 3px; } .mi-short small { display: block; margin-top: 6px; color: var(--suave); font-size: 15px; line-height: 1.35; }
 .cuenta { margin: 24px 0 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; } .dia-fecha { margin: 0; color: var(--suave); }
 .mis-numeros { display: grid; gap: 2px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--raya); color: var(--suave); } .mis-numeros b { color: #fff; } .mis-numeros em { font-style: normal; }
 .reto-caja { margin: 18px 0; padding: 16px; background: var(--panel); } .reto-caja p { margin: 0 0 10px; } .reto-caja .reto-quien { font-size: 26px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; } .reto-caja .boton { margin-top: 12px; }
 
 /* Secciones a sangre */
-main > section, footer { padding: 44px max(16px, (100% - 1120px) / 2); } .bloque > p { max-width: 64ch; margin: 10px 0 0; } .nota { color: var(--suave); max-width: 64ch; margin: 10px 0 0; } .aviso-app { margin: 0 0 14px; }
+main > section, .dupla, footer { padding: 44px max(16px, (100% - 1120px) / 2); } .bloque > p { max-width: 64ch; margin: 10px 0 0; } .nota { color: var(--suave); max-width: 64ch; margin: 10px 0 0; } .aviso-app { margin: 0 0 14px; }
 .estado { margin: 10px 0 0; color: var(--suave); } .estado:empty { display: none; } .estado.ok { color: var(--verde); } .estado.mal { color: var(--rojo); }
 .campo { width: 100%; max-width: 340px; padding: 12px; border: 2px solid #8d7c9b; border-radius: 0; background: var(--hondo); color: #fff; font: 500 17px/1.3 var(--leer); }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0; }
@@ -67,9 +68,12 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 /* El equipo de Cintia: ella pone la banda; los datos, sobre liso */
 .rival { background: var(--hondo); } .rival-equipo { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 0; } .rival-equipo li { display: grid; justify-items: center; align-content: start; text-align: center; line-height: 1.3; } .rival-equipo img { width: 100%; height: 128px; padding: 4px 0; object-fit: contain; margin-bottom: 8px; background: url(img/vs/banda_cintia.png) 0 0 / auto 128px; image-rendering: pixelated; } .rival-equipo b { font: 400 32px/30px var(--pix); text-shadow: 1px 0 0 currentColor; } .rival-equipo small { color: var(--suave); font-size: 14px; }
 
+/* YouTube, al lado del ranking */
+.dupla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 52px; } .yt-bloque .boton { margin-top: 22px; } .yt-bloque .video:only-child { grid-column: 1 / -1; } .pie-yt { margin: 16px 0 0; } .pie-yt .enlace { display: inline; }
+
 /* Soy Renclot */
-.yo p { max-width: 60ch; margin: 12px 0 0; } .slowpoke { font-weight: 700; } .canales { margin-top: 24px; border-bottom: 1px solid var(--raya); } .canal { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 12px 0 14px; border-top: 1px solid var(--raya); text-decoration: none; } .canal b { font-size: 26px; font-weight: 800; font-stretch: 85%; line-height: 1.15; color: var(--azul); text-decoration: underline 2px; text-underline-offset: 4px; } .canal:hover b { color: var(--tinta); }
-#videos { margin-top: 36px; } .videos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; } .video { text-decoration: none; } .video img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; } .shorts .video img { aspect-ratio: 9 / 12; } .video span { display: block; padding-top: 8px; font-weight: 700; line-height: 1.25; } .video:hover span { text-decoration: underline; }
+.yo p { max-width: 60ch; margin: 12px 0 0; } .canales h3 { margin-bottom: 14px; } .canales { margin-top: 40px; border-bottom: 1px solid var(--raya); } .canal { display: grid; grid-template-columns: 1fr; gap: 2px; padding: 12px 0 14px; border-top: 1px solid var(--raya); text-decoration: none; } .canal b { font-size: 26px; font-weight: 800; font-stretch: 85%; line-height: 1.15; color: var(--azul); text-decoration: underline 2px; text-underline-offset: 4px; } .canal:hover b { color: var(--tinta); }
+.yt-bloque .videos { grid-template-columns: 1fr 1fr; } #videos { margin-top: 36px; } .videos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; } .video { text-decoration: none; } .video img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; } .shorts .video img { aspect-ratio: 9 / 16; } .video span { display: block; padding-top: 8px; font-weight: 700; line-height: 1.25; } .video:hover span { text-decoration: underline; }
 
 /* El juego de verdad, plegado */
 .manual > summary { cursor: pointer; padding: 8px 0; font-size: 24px; font-weight: 800; line-height: 1.2; } .manual .manual { padding-top: 12px; } .manual .manual > summary { font-size: 19px; text-decoration: underline; text-underline-offset: 4px; } .manual p { max-width: 70ch; margin: 10px 0 0; }
@@ -89,19 +93,23 @@ html.jugando { overflow: hidden; }
 
 
 @media (max-width: 799px) {
-  .solo-pc, .menu a:not([href="#ranking-ir"]), .red:not(.tiktok) { display: none; } .barra { gap: 0; }
+  .yt-bloque .videos { grid-template-columns: 1fr; } .yt-bloque .video:first-child span { font-size: 19px; } .yt-bloque .video + .video { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; } .yt-bloque .video + .video span { padding: 0; } .yt-bloque .boton { display: block; font-size: 19px; }
+  .solo-pc, .menu a:not([href="#ranking-ir"]), .red:not(.yt) { display: none; } .barra { gap: 0; }
   #ranking-tabla:has(th:nth-child(6)) :is(th, td):nth-child(6) { display: none; } #ranking-tabla:has(th:nth-child(6)) :is(th, td):nth-child(n + 3) { width: 66px; } #ranking-tabla:has(th:nth-child(6)) th { font-size: 13px; } .menu { margin: 0 0 0 auto; }
 }
 @media (min-width: 800px) {
-  h1 { font-size: 60px; } h2 { font-size: 52px; } body { font-size: 17px; } main > section { padding-block: 72px; } [id] { scroll-margin-top: 52px; }
+  h1 { font-size: 60px; } h2 { font-size: 52px; } body { font-size: 17px; } main > section, .dupla { padding-block: 72px; }
   .vs-portada { --p: 4px; display: grid; grid-template-columns: 1fr 1fr; } .vs-portada .mitad { height: calc(54 * var(--p)); } .mitad.tu { order: -1; } .mitad.ella img { left: 40px; right: auto; } .mitad.tu img { right: 40px; left: auto; }
   .vs-portada .vs { width: 174px; left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
   .mitad .tanteo { top: 50% !important; bottom: auto !important; transform: translateY(-50%); } .mitad.ella .tanteo { left: auto; right: max(16px, (200% - 1120px) / 2); } .mitad.tu .tanteo { right: auto; left: max(16px, (200% - 1120px) / 2); justify-items: start; } .mitad.tu .tanteo b { font-size: 48px; line-height: 44px; padding: 0; background: none; text-shadow: 3px 3px 0 var(--noche), 1px 0 0 #fff; }
   .tanteo span { font-size: 16px; } .portada { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); padding-block: 40px 64px; } .dia-num { font-size: 48px; } .jugar-ya .boton { max-width: 400px; } .jugar-ya { margin: 24px 0; }
-  .mi-short { grid-template-columns: 168px 1fr; } .mi-short img { width: 168px; height: 224px; } .mi-short b { font-size: 26px; }
+  .mi-short { grid-template-columns: 168px 1fr; } .mi-short img { width: 168px; height: 298px; } .mi-short b { font-size: 26px; }
   .elige { grid-template-columns: repeat(4, 1fr); } .a-jugar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; } .a-jugar .boton { width: auto; min-width: 300px; } .a-jugar .nota { margin: 0; }
-  .dia-pasado { grid-template-columns: 110px 480px 1fr; align-items: center; gap: 24px; } .dia-pasado :is(.dia-equipo, .dia-gana) { grid-column: auto; } .dia-equipo { height: 80px; } .dia-equipo img { margin-right: 0; } .dia-pasado.hoy .dia-equipo { height: 80px; gap: 0; } .dia-equipo .tapado { margin: 0 27px; }
   .rival-equipo { grid-template-columns: repeat(6, 1fr); } .rival-equipo img { height: 192px; padding: 16px 0; background-size: auto 192px; } .videos { grid-template-columns: repeat(3, 1fr); } .videos.shorts { grid-template-columns: repeat(4, 1fr); } .resultado { grid-template-columns: 1fr 1fr; } .canal { grid-template-columns: 200px 1fr; align-items: baseline; }
+}
+@media (min-width: 1000px) {
+  .dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 72px; } .yt-bloque { position: sticky; top: 84px; align-self: start; } .yt-bloque h2 { font-size: 36px; } .yt-bloque .videos { grid-template-columns: 1fr; gap: 20px; } [id] { scroll-margin-top: 52px; }
+  .dia-pasado { grid-template-columns: 110px 480px 1fr; align-items: center; gap: 24px; } .dia-pasado :is(.dia-equipo, .dia-gana) { grid-column: auto; } .dia-equipo { height: 80px; } .dia-equipo img { margin-right: 0; } .dia-pasado.hoy .dia-equipo { height: 80px; gap: 0; } .dia-equipo .tapado { margin: 0 27px; }
 }
 @media (min-width: 1200px) { .vs-portada { --p: 5px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

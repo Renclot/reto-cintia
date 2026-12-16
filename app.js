@@ -410,18 +410,20 @@ async function verVideos() {
     const v = await (await fetch("videos.json?" + Date.now())).json();
     const limpio = (t) => esc(t.replace(/#\S+/g, "").trim());
     const tarjeta = (x, corto) => `<a class="video" href="https://www.youtube.com/${corto ? "shorts/" : "watch?v="}${x.id}" target="_blank" rel="noopener">
-      <img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><span>${limpio(x.titulo)}</span></a>`;
-    $("videos-largos").innerHTML = (v.videos || []).slice(0, 3).map((x) => tarjeta(x, false)).join("");
+      <img src="https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${x.id}/hqdefault.jpg'" alt="" loading="lazy"><span>${limpio(x.titulo)}</span></a>`;
+    $("videos-largos").innerHTML = (v.videos || []).slice(0, 2).map((x) => tarjeta(x, false)).join("");
     $("videos-shorts").innerHTML = (v.shorts || []).slice(0, 4).map((x) => tarjeta(x, true)).join("");
-    if ((v.videos || []).length || (v.shorts || []).length) $("videos").hidden = false;
+    if ((v.shorts || []).length) $("videos").hidden = false;
     // mi short de hoy («… Día N») en la portada, al lado del reto
     const diaRe = new RegExp(`D[ií]a\\s*${DIA.dia}(?!\\d)`, "i");
     const corto = [...(v.shorts || []), ...(v.videos || [])].find((x) => diaRe.test(x.titulo) && /cintia/i.test(x.titulo));
     if (corto) {
       const esShort = (v.shorts || []).includes(corto);
       $("mi-short").href = `https://www.youtube.com/${esShort ? "shorts/" : "watch?v="}${corto.id}`;
-      $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/hqdefault.jpg`;
-      $("mi-short-titulo").textContent = corto.titulo.replace(/#\S+/g, "").trim();
+      $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/maxresdefault.jpg`;
+      $("mi-short-titulo").textContent = `El Día ${DIA.dia}, en YouTube`;
+      $("yt-comenta").href = $("mi-short").href;
+      $("mi-short-img").onerror = () => { $("mi-short-img").onerror = null; $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/hqdefault.jpg`; };
       $("mi-short").hidden = false;
     }
   } catch (e) { /* sin videos.json no se enseña nada */ }
@@ -610,7 +612,7 @@ async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, tumbados 
   // el equipo y dónde se juega
   equipo.forEach((p, k) => { if (sprites[k]) g.drawImage(sprites[k], 40 + k * 168, 1080, 160, 160); });
   lee("¿Le ganas tú?", 44, H - 70, 40, "#ffe05a"); lee("renclot.github.io/reto-cintia", 44, H - 28, 32, "#ffffff", 0, 700);
-  g.textAlign = "right"; escribe("RENCLOT", W - 40, H - 68, 64, "#ffffff"); lee("TikTok @renclot", W - 42, H - 28, 32, "#cfc3d6", 0, 700); g.textAlign = "left";
+  g.textAlign = "right"; escribe("RENCLOT", W - 40, H - 68, 64, "#ffffff"); lee("YouTube @renclotlol1001", W - 42, H - 28, 32, "#cfc3d6", 0, 700); g.textAlign = "left";
   // mostrar
   $("compartir-titulo").textContent = gano ? "Le has ganado. Presume un poco" : "Te ha barrido. Compártelo igual";
   $("compartir").hidden = false;
@@ -649,6 +651,7 @@ document.addEventListener("click", (e) => {
   else if (a.id === "tarjeta-bajar") contar("tarjeta-descargar");
   else if (a.id === "tarjeta-compartir") contar("tarjeta-compartir");
   else if (a.id === "mi-short") contar("short-del-dia");
+  else if (a.dataset.yt) contar("youtube-" + a.dataset.yt);      // desde dónde van al canal
   else if (a.classList.contains("video")) contar("video-youtube");
-  else for (const red of ["tiktok", "instagram", "youtube", "twitch"]) if (a.classList.contains(red)) { contar("red-" + red); break; }
+  else for (const red of ["tiktok", "instagram", "twitch"]) if (a.classList.contains(red)) { contar("red-" + red); break; }
 }, true);
