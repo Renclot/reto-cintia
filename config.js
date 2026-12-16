@@ -10,7 +10,7 @@ const CONFIG = {
     jugador: "entry.430584949",        // entry.NNN de «jugador» (número al azar de cada navegador, sin datos personales)
   },
   // Servidor de cuentas (_claude/cintia/servidor). Vacío = no hay cuentas y no sale nada de ellas.
-  cuentas: "",
+  cuentas: "https://reto-cintia-cuentas.renclot.workers.dev",
   // Hoja de respuestas publicada como CSV (Archivo → Compartir → Publicar en la web → CSV).
   // Contador de visitas (GoatCounter, sin cookies). Vacío = no se cuenta nada. Ej.: "https://renclot.goatcounter.com/count"
   contador: "https://renclot.goatcounter.com/count",

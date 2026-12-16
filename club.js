@@ -280,8 +280,7 @@ function verClub() {
   const a = $("club-elige"); a.hidden = !x || pestana === "l" || c.tiene(queMiro) || typeof x.p === "object";
   if (!a.hidden) a.innerHTML = c.saldo >= x.p ? `<p><b>${x.n}</b>Te quedarán ${c.saldo - x.p} PB.</p><button type="button" class="boton oro" data-compra="${queMiro}">Comprar por ${x.p} PB</button>`
     : `<p><b>${x.n}</b>Te faltan ${x.p - c.saldo} PB.</p>${OBJETIVO === queMiro ? "<p>Ya es tu objetivo.</p>" : `<button type="button" class="boton oro" data-meta="${queMiro}">Ponerlo de objetivo</button>`}`;
-  const m = $("mis-numeros"); m.hidden = !c.dias;
-  if (c.dias) m.innerHTML = `<a href="#club">${ent(+v.s, 1)}<span><b>${c.saldo} PB</b>${hecho ? `Racha: día ${va} de 7` : va ? `Racha: hoy toca el día ${va + 1}` : "Hoy empiezas racha"}</span></a>`;
+  $("ir-club").hidden = false; $("ir-club").innerHTML = `<span class="cara" style="${banda(v.b)}">${ent(+v.s, 2)}</span><span>Tu entrenador${c.puntos ? `<b>${c.saldo} PB</b>` : ""}</span>`;
   if ($("club").hidden) { $("club").hidden = false; if (location.hash === "#club") $("club").scrollIntoView(); }
 }
 const ponerse = (x) => { const v = { ...miClub().lleva, [x[0]]: x.slice(1) }; apuntaClub("lleva-" + Object.entries(v).map(([k, id]) => k + id).join(".")); };
