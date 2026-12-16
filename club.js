@@ -249,8 +249,8 @@ async function vestirCombate() {                       // tu entrenador y tu ban
   } catch (e) { /* se queda León */ }
 }
 
-// ---------- la sección «Tu entrenador» ----------
-let pestana = "s", queMiro = "", todoAbierto = false;
+// ---------- el perfil: se abre encima de la web con #club, así que «atrás» en el móvil lo cierra ----------
+let vistaClub = "tienda", abiertoAqui = false, pestana = "s", queMiro = "", todoAbierto = false;
 function fichaCosa(x, c) {
   const key = x.k + x.id, mio = c.tiene(key), puesto = c.lleva[x.k] === x.id, especial = typeof x.p === "object";
   const dibujo = { s: () => ent(+x.id, 1), b: () => `<span class="muestra" style="${banda(x.id)}"></span>`, p: () => `<img src="img/club/ball_${x.id}.webp" alt="">`, t: () => "" }[x.k]();
@@ -261,33 +261,46 @@ function verClub() {
   if (!DIA) return;
   const c = miClub(), v = c.lleva, nombre = nombreGuardado(), x = COSA.get(queMiro), meta = COSA.get(OBJETIVO);
   $("club-ficha").style.cssText = banda(v.b);
-  $("club-ficha").innerHTML = `${ent(+v.s, 3)}<div><b>${esc(nombre || "Sin nombre")}</b>${tituloDe(v.t) ? `<span>${tituloDe(v.t)}</span>` : ""}<p>${ballDe(v.p)}<strong>${c.saldo}</strong> PB</p></div>`;
+  $("club-ficha").innerHTML = `${ent(+v.s, 2)}<div><b>${esc(nombre || "Sin nombre")}</b>${tituloDe(v.t) ? `<span>${tituloDe(v.t)}</span>` : ""}</div>${ballDe(v.p)}`;
+  $("club-saldo").innerHTML = `<strong>${miles(c.saldo)}</strong> PB`;
+  document.querySelectorAll("#club-vistas button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === vistaClub));
+  document.querySelectorAll("#club [data-vista]").forEach((d) => { d.hidden = d.dataset.vista !== vistaClub; });
   const va = c.racha.dia, hecho = c.racha.hechoHoy, toca = hecho ? va : va + 1;
   $("club-racha").innerHTML = PREMIO_RACHA.map((n, k) => `<li class="${k < va ? "si" : ""}${k + 1 === toca ? " hoy" : ""}"><small>Día ${k + 1}</small>${k < va ? ballDe(v.p) : ""}<b>+${n}</b></li>`).join("");
   $("club-racha-que").textContent = hecho ? (va === 7 ? "Semana completa. Mañana empieza otra." : `Día ${va} hecho. Mañana, ${PREMIO_RACHA[va]} PB más.`) : va ? `Acaba un combate hoy y sigues la racha: +${PREMIO_RACHA[va]} PB.` : "Acaba un combate hoy y empiezas una racha. Vale perder, que nos conocemos.";
   $("club-meta").hidden = !meta || c.tiene(OBJETIVO);
   if (meta && meta.p > 0) $("club-meta").innerHTML = `<p>${c.saldo >= meta.p ? `Ya te llega para ${suNombre(meta)}.` : `Tu objetivo: ${suNombre(meta)}. Te faltan ${meta.p - c.saldo} PB.`}</p><span class="barra-meta"><i style="width:${Math.min(100, c.saldo / meta.p * 100)}%"></i></span>`;
   document.querySelectorAll("#club-pestanas button").forEach((b) => b.setAttribute("aria-selected", b.dataset.p === pestana));
-  if (pestana === "l") {
-    $("club-cosas").className = "logros"; $("club-cosas").innerHTML = `<p class="nota">Llevas ${c.logros.size} de ${LOGROS.length}.</p>` + GRUPOS.map(([g, l]) => `<h3>${g}</h3><ul>${l.map(([id]) => LOGRO.get(id)).map((q) => { const si = c.logros.has(q.id), oculto = q.x && !si;
+  if (vistaClub === "logros") {
+    $("club-logros").innerHTML = `<p class="nota">Llevas ${c.logros.size} de ${LOGROS.length} logros. Cada uno da PB.</p>` + GRUPOS.map(([g, l]) => `<h3>${g}</h3><ul>${l.map(([id]) => LOGRO.get(id)).map((q) => { const si = c.logros.has(q.id), oculto = q.x && !si;
       return `<li class="${si ? "si" : ""}"><img src="${sprite(q.e)}" alt="" loading="lazy" width="80" height="80"><div><b>${oculto ? "???" : q.n}</b><small>${oculto ? "Ya lo descubrirás" : q.que}</small></div><span>${si ? "Hecho" : `+${q.pb} PB`}</span></li>`; }).join("")}</ul>`).join("");
-    $("club-mas").hidden = true;
-  } else {
+  } else if (vistaClub === "tienda") {
     const l = CATALOGO[pestana].map(([id]) => COSA.get(pestana + id)), corto = pestana === "s" && !todoAbierto ? l.filter((o, k) => k < 15 || o.k + o.id === OBJETIVO || v.s === o.id || typeof o.p === "object") : l;
     $("club-cosas").className = "tienda t-" + pestana; $("club-cosas").innerHTML = corto.map((o) => fichaCosa(o, c)).join("");
     $("club-mas").hidden = corto.length === l.length; $("club-mas").textContent = `Ver los ${l.length} entrenadores`;
   }
-  const a = $("club-elige"); a.hidden = !x || pestana === "l" || c.tiene(queMiro) || typeof x.p === "object";
+  const a = $("club-elige"); a.hidden = !x || c.tiene(queMiro) || typeof x.p === "object";
   if (!a.hidden) a.innerHTML = c.saldo >= x.p ? `<p><b>${x.n}</b>Te quedarán ${c.saldo - x.p} PB.</p><button type="button" class="boton oro" data-compra="${queMiro}">Comprar por ${x.p} PB</button>`
     : `<p><b>${x.n}</b>Te faltan ${x.p - c.saldo} PB.</p>${OBJETIVO === queMiro ? "<p>Ya es tu objetivo.</p>" : `<button type="button" class="boton oro" data-meta="${queMiro}">Ponerlo de objetivo</button>`}`;
-  $("ir-club").hidden = false; $("ir-club").innerHTML = `<span class="cara" style="${banda(v.b)}">${ent(+v.s, 2)}</span><span>Tu entrenador${c.puntos ? `<b>${c.saldo} PB</b>` : ""}</span>`;
-  if ($("club").hidden) { $("club").hidden = false; if (location.hash === "#club") $("club").scrollIntoView(); }
+  $("ir-club").hidden = false; $("ir-club").innerHTML = `<span class="cara" style="${banda(v.b)}">${ent(+v.s, 2)}</span><span>Tu perfil${c.puntos ? `<b>${c.saldo} PB</b>` : ""}</span>`;
+  if (typeof verBarra === "function") verBarra();      // cuenta.js
+  verPerfil();
 }
+function verPerfil() {
+  const d = $("club"), toca = location.hash === "#club"; if (!d.showModal || !DIA) return;
+  if (toca && !d.open) { d.showModal(); d.scrollTop = 0; } else if (!toca && d.open) d.close();
+}
+function abrePerfil(v) { vistaClub = v || "tienda"; queMiro = ""; if (location.hash !== "#club") location.hash = "club"; verClub(); }
+addEventListener("hashchange", () => { abiertoAqui = true; verPerfil(); });
+$("club").addEventListener("close", () => { if (location.hash !== "#club") return; if (abiertoAqui) history.back(); else history.replaceState(null, "", location.pathname + location.search); });
+$("club").addEventListener("click", (e) => { if (e.target === $("club")) $("club").close(); });      // tocar fuera, en el PC
 const ponerse = (x) => { const v = { ...miClub().lleva, [x[0]]: x.slice(1) }; apuntaClub("lleva-" + Object.entries(v).map(([k, id]) => k + id).join(".")); };
 $("club").onclick = (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if (d.p) { pestana = d.p; queMiro = ""; }
+  if (b.id === "club-cerrar") return $("club").close();
+  if (d.v) { vistaClub = d.v; queMiro = ""; $("club").scrollTop = Math.min($("club").scrollTop, $("club-ficha").offsetHeight); }
+  else if (d.p) { pestana = d.p; queMiro = ""; }
   else if (b.id === "club-mas") todoAbierto = true;
   else if (d.cosa) { if (miClub().tiene(d.cosa)) { ponerse(d.cosa); queMiro = ""; } else queMiro = queMiro === d.cosa ? "" : d.cosa; }
   else if (d.compra) {

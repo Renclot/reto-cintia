@@ -790,7 +790,7 @@ function mandarRecords() {
     if (n !== nombreGuardado()) {                       // los nombres con cuenta son de su dueño (cuenta.js)
       si.disabled = true; const de = await nombreOcupado(n); si.disabled = false;
       if (!$("r-pide").open) return;
-      if (de) { $("r-pide-mal").textContent = "Ese nombre ya tiene dueño. Si eres tú, entra desde «Tu entrenador»."; $("r-pide-nombre").focus(); return; }
+      if (de) { $("r-pide-mal").textContent = "Ese nombre ya tiene dueño. Si eres tú, dale a «Entrar», arriba del todo."; $("r-pide-nombre").focus(); return; }
     }
     ponerNombre(n); cerrarNombre(); if (trasNombre) trasNombre();
   };
