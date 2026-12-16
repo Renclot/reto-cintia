@@ -176,13 +176,14 @@ async function verMarcador() {
     const nombres = new Map();                         // etiqueta -> su último nombre, aunque ganara antes de ponérselo
     for (const f of todas) { const j = f[cJ] || "", i = j.lastIndexOf("#"); if (i > 0) nombres.set(j.slice(i + 1), j.slice(0, i)); }
     for (const f of todas) {
+      if (f[cM] !== "tope") continue;                  // en el muro solo cuenta el modo Renclot (Pau, 16/12)
       const e = sinRapido(f[cE]), rapido = esRapido(f);
       if (!RESULTADOS.has(f[cF])) RESULTADOS.set(f[cF], { intentos: 0, ganadores: new Map() });
       const r = RESULTADOS.get(f[cF]);
       if (e === "intento") r.intentos++;
-      else if (e === "victoria" && ["tope", "aleatorio", "normal"].includes(f[cM])) {      // el modo Llorón no entra en el muro
+      else if (e === "victoria") {
         const quien = etiquetaDe(f[cJ] || ""), nombre = nombres.get(quien);
-        if (nombre) r.ganadores.set(quien + "|" + f[cM] + (rapido ? "|r" : ""), { nombre, modo: f[cM], rapido });
+        if (nombre) r.ganadores.set(quien + (rapido ? "|r" : ""), { nombre, rapido });
       }
     }
     verDias();
@@ -458,19 +459,18 @@ function verMisNumeros(filas, cF, cM, cE, cJ) {
   $("mis-numeros").hidden = false;
 }
 
-// Muro de la fama: cada día (hoy incluido, con el equipo tapado), su equipo y quién la ganó en cada modo.
-// «resultados» = fecha -> { intentos, ganadores: Map(etiqueta|modo -> {nombre, modo}) }, de la hoja (verMarcador).
+// Muro de la fama: cada día (hoy incluido, con el equipo tapado), su equipo y quién la ganó en modo Renclot.
+// «resultados» = fecha -> { intentos, ganadores: Map(etiqueta -> {nombre, rapido}) }, solo del modo Renclot, de la hoja (verMarcador).
 let RESULTADOS = new Map();
 function verDias() {
   const dias = INDICE.filter((d) => d.dia <= DIA.dia).sort((a, b) => b.dia - a.dia).slice(0, 14);
   if (!dias.length) return;
-  const orden = { tope: 0, aleatorio: 1, normal: 2 };
   $("dias-lista").innerHTML = dias.map((d) => {
     const esHoy = d.dia === DIA.dia, r = RESULTADOS.get(d.fecha);
     const equipo = esHoy ? Array(6).fill('<img src="img/pokeball.png" alt="" width="40" height="40" class="tapado">').join("")
       : d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="64" height="64" loading="lazy">`).join("");
-    const gan = r ? [...r.ganadores.values()].sort((a, b) => orden[a.modo] - orden[b.modo]) : [];
-    const chips = gan.slice(0, 15).map((g) => `<span class="ch ${g.modo}">${esc(g.nombre)}${g.rapido ? "<small>rápido</small>" : ""}</span>`).join("") +
+    const gan = r ? [...r.ganadores.values()] : [];
+    const chips = gan.slice(0, 15).map((g) => `<span class="ch tope">${esc(g.nombre)}${g.rapido ? "<small>rápido</small>" : ""}</span>`).join("") +
       (gan.length > 15 ? `<span class="ch mas">y ${gan.length - 15} más</span>` : "");
     const datos = r ? `${r.intentos} ${r.intentos === 1 ? "intento" : "intentos"} · ${gan.length} ${gan.length === 1 ? "victoria" : "victorias"}` : "";
     const vacio = esHoy ? "Nadie todavía. ¿Serás el primero?" : "Nadie la ganó. Normal, con ese equipo.";
