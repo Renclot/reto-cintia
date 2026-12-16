@@ -145,6 +145,9 @@ function leerCSV(texto) {
   if (campo || fila.length) { fila.push(campo); filas.push(fila); }
   return filas;
 }
+// La portada es el marcador del día: Cintia contra todos los que juegan, solo en modo Renclot (Pau, 16/12)
+const miles = (n) => n.toLocaleString("es-ES", { useGrouping: "always" });
+function ponerTanteo(k, n, que) { $("mc-" + k).textContent = miles(n); $(`mc-${k}-que`).textContent = que; $("mc-" + k).hidden = $(`mc-${k}-que`).hidden = false; }
 async function verMarcador() {
   if (!CONFIG.marcador_csv) return;
   try {
@@ -155,20 +158,16 @@ async function verMarcador() {
     if ([cF, cM, cE, cJ].includes(-1)) return;
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
     const esRapido = (f) => (f[cE] || "").startsWith("rapido-");
-    const jug = new Set(), gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "").replace(/-\d$/, "");      // «rapido-derrota-4» = perdió tumbándole a 4
+    const gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "").replace(/-\d$/, "");      // «rapido-derrota-4» = perdió tumbándole a 4
     const tumbados = (e) => { const x = /^rapido-\w+-([0-6])$/.exec(e || ""); return x ? Number(x[1]) : -1; };
-    let intentos = 0, derrotas = 0;
+    let derrotas = 0;
     for (const f of todas) {
-      if (f[cF] !== hoy) continue;
+      if (f[cF] !== hoy || f[cM] !== "tope") continue;
       const e = sinRapido(f[cE]);
-      jug.add(etiquetaDe(f[cJ] || ""));
-      if (e === "intento") intentos++;
-      else if (e === "derrota") derrotas++;
-      else if (e === "victoria" && f[cM] !== "reto") gan.add(etiquetaDe(f[cJ] || "") + f[cM] + f[cE]);      // «reto» = con el equipo de un colega: cuenta como intento y ya
+      if (e === "derrota") derrotas++;
+      else if (e === "victoria") gan.add(etiquetaDe(f[cJ] || ""));
     }
-    const cuenta = (n, uno, varios) => `<span><b>${n}</b> ${n === 1 ? uno : varios}</span>`;
-    $("marcador").innerHTML = cuenta(jug.size, "jugando hoy", "jugando hoy") + cuenta(intentos, "intento", "intentos") + cuenta(derrotas, "derrota", "derrotas") + cuenta(gan.size, "victoria", "victorias");
-    $("marcador").hidden = false;
+    ponerTanteo("ella", derrotas, derrotas === 1 ? "paliza hoy" : "palizas hoy"); ponerTanteo("tu", gan.size, gan.size === 1 ? "victoria hoy" : "victorias hoy");
     RANKING = todas.map((f) => ({ fecha: f[cF], modo: f[cM], evento: sinRapido(f[cE]), jugador: f[cJ] || "", rapido: esRapido(f), tumbados: tumbados(f[cE]) }));
     verRanking();
     verMisNumeros(todas, cF, cM, cE, cJ);
@@ -193,13 +192,13 @@ async function verMarcador() {
 // Un solo ranking con selector (Pau, 15/12): cómo se jugó (combate rápido o con el juego) y modo. Se abre en Renclot y no hay suma de modos (Pau).
 // Salen todos los que han jugado con nombre («Nombre#ab12»), también quien solo ha perdido; se agrupa por la etiqueta y se enseña su último nombre.
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let RANKING = [];
+let RANKING = [], rkRapido = true, rkTodos = false;
 const RK = (n) => document.querySelector(`input[name=${n}]:checked`).value;
-const CABECERA = { victorias: "Victorias", mejor: "Tumbados", intentos: "Intentos", derrotas: "Derrotas", racha: "Mejor racha" };
+const CABECERA = { victorias: "Victorias", mejor: "Tumbados", intentos: "Intentos", derrotas: "Derrotas", racha: "Racha" };
 // Orden: victorias, luego a cuántos le has tumbado en tu mejor intento («Mejor»), luego menos intentos.
 // «Hoy» es el día del reto (cambia con el equipo nuevo); si ganas, ahí cuentan los intentos hasta ganar.
 function verRanking() {
-  const rapido = RK("rk-que") === "rapido", deHoy = RK("rk-cuando") === "hoy", lloron = $("rk-lloron");
+  const rapido = rkRapido, deHoy = RK("rk-cuando") === "hoy", lloron = $("rk-lloron");
   lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
   if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=tope]").checked = true;
   const m = RK("rk-modo"), tabla = new Map(), nombres = new Map(), yo = idJugador().slice(0, 4);
@@ -218,23 +217,27 @@ function verRanking() {
   }
   const todos = [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.gan.size || r.intentos))
     .sort((a, b) => b.gan.size - a.gan.size || b.mejor - a.mejor || a.intentos - b.intentos);
-  const columnas = deHoy ? [rapido ? "mejor" : "victorias", "intentos", "derrotas"] : ["victorias", ...(rapido ? ["mejor"] : []), "intentos", "derrotas", "racha"];
+  const columnas = deHoy ? [rapido ? "mejor" : "victorias", "intentos"] : ["victorias", ...(rapido ? ["mejor"] : []), "intentos", "racha"];
   const celda = { victorias: (r) => `<b>${r.gan.size}</b>`, intentos: (r) => r.intentos, derrotas: (r) => r.derrotas,
     mejor: (r) => (deHoy && r.gan.size ? "<b>¡Ganó!</b>" : r.mejor < 0 ? "—" : `${deHoy ? "<b>" : ""}${r.mejor} de 6${deHoy ? "</b>" : ""}`),
     racha: (r) => { const n = mejorRacha([...r.gan]); return n ? n + (n === 1 ? " día" : " días") : "—"; } };
   const medalla = ["masterball", "ultraball", "superball"], mio = todos.findIndex((r) => r.quien === yo);
-  $("ranking-tabla").classList.toggle("muchas", columnas.length > 4);
-  $("ranking-cab").innerHTML = `<th>#</th><th>Jugador</th>${columnas.map((c) => `<th class="c-${c}">${CABECERA[c]}</th>`).join("")}`;
-  $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < 200 || n === mio).map(({ r, n }) =>
+  $("ranking-cab").innerHTML = `<th><span class="oculto">Puesto</span></th><th>Jugador</th>${columnas.map((c) => `<th class="c-${c}">${CABECERA[c]}</th>`).join("")}`;
+  $("ranking-filas").innerHTML = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < (rkTodos ? 200 : 10) || n === mio).map(({ r, n }) =>
     `<tr${n === mio ? ' class="mi-fila"' : ""}><td>${n < 3 && r.gan.size ? `<img class="puesto" src="img/${medalla[n]}.png" alt="${n + 1}">` : n + 1}</td><td>${esc(nombres.get(r.quien))}</td>${columnas.map((c) => `<td class="c-${c}">${celda[c](r)}</td>`).join("")}</tr>`
-  ).join("") || `<tr><td colspan="${columnas.length + 2}" class="nadie">${deHoy ? "Hoy no ha jugado nadie en este modo. ¿Serás el primero?" : "Aquí no ha jugado nadie todavía. ¿Serás el primero?"}</td></tr>`;
-  $("ranking-nota").textContent = (rapido ? "Sin ROM, jugando aquí mismo. «Tumbados» es a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.")
-    + (deHoy ? ` Se pone a cero cada día a las ${horaTexto()}, con el equipo nuevo.` : " Cuenta una victoria por día.");
-  $("ranking-cuantos").textContent = todos.length ? `${todos.length} ${todos.length === 1 ? "entrenador ha" : "entrenadores han"} plantado cara${deHoy ? " hoy" : ""}.${mio >= 0 ? ` Tú vas en el puesto ${mio + 1}.` : ""}` : "";
-  $("ranking-tabla").scrollTop = 0;
+  ).join("") || `<tr><td colspan="${columnas.length + 2}" class="nadie">${deHoy ? "Hoy no ha jugado nadie en este modo. Te toca." : "Aquí no ha jugado nadie todavía. Te toca."}</td></tr>`;
+  $("ranking-nota").textContent = (rapido ? "«Tumbados» es a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.") + (deHoy ? ` Se pone a cero a las ${horaTexto()}.` : " Cuenta una victoria por día.");
+  $("ranking-cuantos").textContent = todos.length ? `${miles(todos.length)} ${todos.length === 1 ? "ha" : "han"} plantado cara${deHoy ? " hoy" : ""} en modo ${{ tope: "Renclot", aleatorio: "Aleatorio", normal: "Normal", lloron: "Llorón" }[m]}.${mio >= 0 ? ` Tú vas en el puesto ${miles(mio + 1)}.` : ""}` : "";
+  $("ranking-mas").hidden = todos.length <= 10; $("ranking-mas").textContent = rkTodos ? "Ver solo los 10 primeros" : todos.length > 200 ? "Ver los 200 primeros" : `Ver los ${todos.length}`;
+  $("rk-que").textContent = rapido ? "Ver el ranking de quienes juegan con el Platino de verdad" : "Volver al ranking del combate rápido";
   $("ranking").hidden = false;
 }
-document.querySelectorAll("input[name=rk-que], input[name=rk-modo], input[name=rk-cuando]").forEach((x) => (x.onchange = verRanking));
+document.querySelectorAll("input[name=rk-modo], input[name=rk-cuando]").forEach((x) => (x.onchange = () => { rkTodos = false; verRanking(); }));
+$("rk-que").onclick = () => { rkRapido = !rkRapido; rkTodos = false; verRanking(); $("ranking").scrollIntoView({ block: "start" }); };
+$("ranking-mas").onclick = () => { rkTodos = !rkTodos; verRanking(); if (!rkTodos) $("ranking").scrollIntoView({ block: "start" }); };
+// Lo del juego de verdad va plegado: los enlaces a una parte de dentro lo abren
+function abrirPlegado() { const x = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (!x) return; let d = x.closest("details"), hay = false; for (; d; d = d.parentElement.closest("details")) { hay = hay || !d.open; d.open = true; } if (hay) x.scrollIntoView(); }
+addEventListener("hashchange", abrirPlegado); abrirPlegado();
 
 // ---------- modo Aleatorio: equipo nuevo en cada intento (Cintia a tope, Nv 80) ----------
 // datos.js (web_datos.py) = los 493 Pokémon ya cifrados a Nv 80, 2 variantes cada uno. Se pegan 6 en la partida del día.
@@ -359,8 +362,7 @@ async function arrancar() {
   }
   $("bajar").disabled = false;
   $("dia-num").textContent = `DÍA ${DIA.dia}`;
-  $("dia-fecha").textContent = (horaCambio() ? `Mismo equipo que en mi vídeo del día ${DIA.dia}, ` : "Equipo del ") +
-    new Date(DIA.fecha + "T12:00:00Z").toLocaleDateString("es-ES", { day: "numeric", month: "long", timeZone: "UTC" }) + (horaCambio() ? "" : ", el mismo para todos");
+  $("dia-fecha").textContent = horaCambio() ? `A las ${horaTexto()} de España, con mi vídeo.` : "A las 00:00 de España, el mismo para todos.";
   verMarcador();
   verDias();
   verVideos();
@@ -387,8 +389,8 @@ function cuentaAtras() {
   const el = $("cuenta");
   const pintar = () => {
     const m = horaMadrid(), seg = horaCambio() * 3600 - m.seg + (DIA.fecha < m.fecha ? 0 : 86400), min = Math.ceil(seg / 60), h = Math.floor(min / 60);
-    if (tocaNuevo(m)) { el.textContent = "El equipo de hoy está al caer. Aparece aquí solo."; mirarSiHayDia(); }
-    else el.textContent = `Siguiente equipo en ${h ? h + " h " : ""}${min % 60} min (cada día a las ${horaTexto()} de España${horaCambio() ? ", con mi vídeo" : ""}).`;
+    if (tocaNuevo(m)) { el.textContent = "El equipo de hoy está al caer"; mirarSiHayDia(); }
+    else el.textContent = `Equipo nuevo en ${h ? h + " h " : ""}${min % 60} min`;
     el.hidden = false;
   };
   pintar();
@@ -461,19 +463,22 @@ function verMisNumeros(filas, cF, cM, cE, cJ) {
 
 // Muro de la fama: cada día (hoy incluido, con el equipo tapado), su equipo y quién la ganó en modo Renclot.
 // «resultados» = fecha -> { intentos, ganadores: Map(etiqueta -> {nombre, rapido}) }, solo del modo Renclot, de la hoja (verMarcador).
-let RESULTADOS = new Map();
+let RESULTADOS = new Map(), diasTodos = false;
+$("dias-mas").onclick = () => { diasTodos = true; verDias(); };
 function verDias() {
   const dias = INDICE.filter((d) => d.dia <= DIA.dia).sort((a, b) => b.dia - a.dia).slice(0, 14);
   if (!dias.length) return;
-  $("dias-lista").innerHTML = dias.map((d) => {
+  const chiste = dias.find((d) => d.dia !== DIA.dia && !(RESULTADOS.get(d.fecha) || { ganadores: new Map() }).ganadores.size);
+  $("dias-mas").hidden = diasTodos || dias.length <= 4;
+  $("dias-lista").innerHTML = (diasTodos ? dias : dias.slice(0, 4)).map((d) => {
     const esHoy = d.dia === DIA.dia, r = RESULTADOS.get(d.fecha);
-    const equipo = esHoy ? Array(6).fill('<img src="img/pokeball.png" alt="" width="40" height="40" class="tapado">').join("")
-      : d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="64" height="64" loading="lazy">`).join("");
+    const equipo = esHoy ? Array(6).fill('<img src="img/platino/ball.png" alt="" width="26" height="26" class="tapado">').join("")
+      : d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="80" height="80" loading="lazy">`).join("");
     const gan = r ? [...r.ganadores.values()] : [];
-    const chips = gan.slice(0, 15).map((g) => `<span class="ch tope">${esc(g.nombre)}${g.rapido ? "<small>rápido</small>" : ""}</span>`).join("") +
+    const chips = gan.slice(0, 15).map((g) => `<span class="ch tope">${esc(g.nombre)}</span>`).join("") +
       (gan.length > 15 ? `<span class="ch mas">y ${gan.length - 15} más</span>` : "");
-    const datos = r ? `${r.intentos} ${r.intentos === 1 ? "intento" : "intentos"} · ${gan.length} ${gan.length === 1 ? "victoria" : "victorias"}` : "";
-    const vacio = esHoy ? "Nadie todavía. ¿Serás el primero?" : "Nadie la ganó. Normal, con ese equipo.";
+    const datos = r ? `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}` : "";
+    const vacio = esHoy ? "Nadie todavía. A ver si cae hoy." : d === chiste ? "Nadie. Normal, con ese equipo." : "Nadie";
     return `<div class="dia-pasado${esHoy ? " hoy" : ""}"><b>Día ${d.dia}${esHoy ? "<small>hoy</small>" : ""}</b>
       <div class="dia-equipo">${equipo}</div>
       <div class="dia-gana">${chips || `<span class="vacio">${vacio}</span>`}${datos ? `<small>${datos}</small>` : ""}</div></div>`;
@@ -582,52 +587,30 @@ async function tarjetaDesdeEnlace() {
 
 async function tarjeta({ gano, modo: m, dia, intentos, equipo, nombre, tumbados = 0 }) {
   const c = $("tarjeta"), g = c.getContext("2d"), W = c.width, H = c.height;
-  await document.fonts.load('700 40px "Chakra Petch"');
-  const [cintia, logo, ...sprites] = await Promise.all([cargarImg("img/cintia.webp"), cargarImg("img/logo.png"),
-    ...equipo.map((p) => cargarImg(sprite(p.especie)))]);
-  const T = (tam, peso = 700) => `${peso} ${tam}px "Chakra Petch", sans-serif`;
-  // fondo
-  g.fillStyle = "#141416"; g.fillRect(0, 0, W, H);
-  const fondo = g.createRadialGradient(W * 0.8, H * 0.35, 50, W * 0.8, H * 0.35, 700);
-  fondo.addColorStop(0, gano ? "#3b3210" : "#4a1210"); fondo.addColorStop(1, "#141416");
-  g.fillStyle = fondo; g.fillRect(0, 0, W, H);
-  if (cintia) { const h = 1000, w = cintia.width * h / cintia.height; g.globalAlpha = 0.9; g.drawImage(cintia, W - w + 60, 150, w, h); g.globalAlpha = 1; }
-  g.fillStyle = "#d8342b"; g.fillRect(0, 0, W, 14);
-  // cabecera
-  if (logo) { const h = 90, w = logo.width * h / logo.height; g.drawImage(logo, 60, 50, w, h); }
-  g.fillStyle = "#ffcb05"; g.font = T(64); g.fillText(`RETO CINTIA · DÍA ${dia}`, 60, 240);
-  // resultado
-  g.fillStyle = "#ffffff"; g.font = T(110);
-  const lineas = gano ? ["LE HE", "GANADO"] : tumbados ? ["LE TUMBÉ", `A ${tumbados} DE 6`] : ["ME HA", "BARRIDO"];
-  g.fillText(lineas[0], 60, 380); g.fillStyle = gano ? "#7be495" : "#ff5a4f"; g.fillText(lineas[1], 60, 490);
-  g.fillStyle = "#e6e6ee"; g.font = T(40, 500);
-  const veces = !intentos ? "" : gano ? (intentos === 1 ? ", a la primera" : `, en ${intentos} intentos`) : `, intento ${intentos}`;
-  g.fillText(`${NOMBRE_MODO[m]}${veces}`, 60, 560);
-  g.fillStyle = "#b9b9c2"; g.font = T(34, 500);
-  g.fillText(gano ? "Renclot no se lo cree." : "Cada día, un equipo nuevo.", 60, 612);
-  if (nombre) { g.fillStyle = "#ffcb05"; g.font = T(36); g.fillText(nombre, 60, 680); }
-  // equipo
-  g.fillStyle = "rgba(20,20,22,.82)"; g.fillRect(40, 720, W - 80, 330);
-  g.fillStyle = "#b9b9c2"; g.font = T(30, 500); g.fillText("Mi equipo sorpresa", 70, 770);
+  await document.fonts.load('40px "Platino"', "RENCLOT");
+  await document.fonts.load('800 40px "Archivo"', "¿Le ganas?").catch(() => {});
+  const [foto, banda, cintia, vs, ...sprites] = await Promise.all([`img/renclot_${gano ? "gana" : "pierde"}.webp`, "img/vs/banda_cintia.png", "img/vs/cintia.png", "img/vs/vs.png", ...equipo.map((p) => sprite(p.especie))].map(cargarImg));
+  const escribe = (t, x, y, tam, color, sombra) => { g.font = `400 ${tam}px "Platino", monospace`; if (sombra) { g.fillStyle = sombra; g.fillText(t, x + tam / 16, y + tam / 16); } g.fillStyle = color; g.fillText(t, x, y); };
+  const lee = (t, x, y, tam, color, ancho, peso = 800) => { if ("fontStretch" in g) g.fontStretch = peso > 700 ? "condensed" : "normal"; do g.font = `${peso} ${tam}px "Archivo", "Segoe UI", sans-serif`; while (ancho && g.measureText(t).width > ancho && --tam > 20); g.fillStyle = color; g.fillText(t, x, y); };
+  g.fillStyle = "#211629"; g.fillRect(0, 0, W, H);
+  // arriba, Cintia con la banda del juego; debajo, la cara de Renclot: la presentación del combate
   g.imageSmoothingEnabled = false;
-  equipo.forEach((p, k) => {
-    const x = 70 + (k % 3) * 320, y = 790 + Math.floor(k / 3) * 125;
-    if (sprites[k]) g.drawImage(sprites[k], x - 10, y - 10, 120, 120);
-    g.fillStyle = "#ffffff"; g.font = T(30); g.fillText(p.n, x + 110, y + 70);
-  });
+  if (banda) g.drawImage(banda, 0, 0, 256, 64, 0, 0, 1280, 320);
+  if (cintia) g.drawImage(cintia, 0, 0, 78, 62, W - 420, 10, 390, 310);
+  escribe("CINTIA", 44, 130, 112, "#ffffff", "#211629");
   g.imageSmoothingEnabled = true;
-  // pie: la web y mis redes
-  g.fillStyle = "#0b0b0d"; g.fillRect(0, 1090, W, H - 1090);
-  g.fillStyle = "#ffffff"; g.font = T(44); g.fillText("¿Le ganas tú?", 60, 1160);
-  g.fillStyle = "#ffcb05"; g.font = T(36, 500); g.fillText("renclot.github.io/reto-cintia", 60, 1210);
-  const redes = [["TikTok", "@renclot", "#25f4ee"], ["Instagram", "@renclot_lives", "#e1306c"], ["YouTube", "Renclot", "#ff3b3b"], ["Twitch", "renclot", "#a970ff"]];
-  redes.forEach(([red, usuario, color], k) => {            // 2 x 2 para que quepan bien
-    const x = 60 + (k % 2) * 500, y = 1268 + Math.floor(k / 2) * 52;
-    g.fillStyle = color; g.fillRect(x, y - 30, 6, 38);
-    g.font = T(30); g.fillText(red, x + 18, y);
-    const a = g.measureText(red).width;
-    g.fillStyle = "#ffffff"; g.font = T(30, 500); g.fillText(usuario, x + 30 + a, y);
-  });
+  if (foto) { const h = foto.width * 520 / W; g.drawImage(foto, 0, (foto.height - h) * 0.3, foto.width, h, 0, 320, W, 520); }
+  g.imageSmoothingEnabled = false;
+  if (vs) g.drawImage(vs, 40, 320 - 100, 58 * 5, 34 * 5);
+  // el resultado
+  escribe(`DÍA ${dia}`, 44, 930, 80, "#ffe05a"); g.textAlign = "right"; lee(nombre || "", W - 44, 924, 46, "#ffffff", 560); g.textAlign = "left";
+  lee(gano ? "Le he ganado a Cintia" : tumbados ? `Le he tumbado a ${tumbados} de 6` : "Cintia me ha barrido", 42, 1016, 78, "#ffffff", W - 84);
+  const veces = !intentos ? "" : gano ? (intentos === 1 ? ", a la primera" : `, en ${intentos} intentos`) : `, intento ${intentos}`;
+  lee(`${NOMBRE_MODO[m] || "Modo Llorón"}${veces}`, 44, 1074, 38, "#cfc3d6", W - 88, 700);
+  // el equipo y dónde se juega
+  equipo.forEach((p, k) => { if (sprites[k]) g.drawImage(sprites[k], 40 + k * 168, 1080, 160, 160); });
+  lee("¿Le ganas tú?", 44, H - 70, 40, "#ffe05a"); lee("renclot.github.io/reto-cintia", 44, H - 28, 32, "#ffffff", 0, 700);
+  g.textAlign = "right"; escribe("RENCLOT", W - 40, H - 68, 64, "#ffffff"); lee("TikTok @renclot", W - 42, H - 28, 32, "#cfc3d6", 0, 700); g.textAlign = "left";
   // mostrar
   $("compartir-titulo").textContent = gano ? "Le has ganado. Presume un poco" : "Te ha barrido. Compártelo igual";
   $("compartir").hidden = false;

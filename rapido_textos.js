@@ -38,7 +38,7 @@ const ATAQUE_ES = {
   safeguard: "Tu equipo no sufre problemas de estado en 5 turnos.", revenge: "Va el último. El doble de fuerte si te han pegado antes.", avalanche: "Va el último. El doble de fuerte si te han pegado antes.",
   brickbreak: "Rompe Reflejo y Pantalla de Luz.", bugbite: "Se come la baya del rival.", brine: "El doble de fuerte si al rival le queda media vida o menos.", highjumpkick: "Si fallas, te haces daño tú.", jumpkick: "Si fallas, te haces daño tú.",
   bide: "Aguantas dos turnos y devuelves el doble del daño.", weatherball: "Con clima, cambia de tipo y dobla la potencia.", protect: "Este turno no te hacen nada. Si lo repites, puede fallar.", sketch: "Copia el último ataque del rival.",
-  splash: "No hace nada. Nada de nada.", thunder: "30 % de paralizar. Con lluvia no falla.", toxic: "Envenena gravemente: cada turno quita más.", thrash: "Dura 2 o 3 turnos y acabas confuso.", outrage: "Dura 2 o 3 turnos y acabas confuso.", petaldance: "Dura 2 o 3 turnos y acabas confuso." };
+  splash: "No hace nada. Nada de nada.", thunder: "30 % de paralizar. Con lluvia no falla.", toxic: "Envenena gravemente: cada turno quita más.", leechseed: "Cada turno le quita PS al rival y te los da a ti.", yawn: "El rival se duerme al acabar el turno siguiente.", roost: "Recuperas la mitad de los PS.", synthesis: "Recuperas PS: más con sol, menos con otro clima.", moonlight: "Recuperas PS: más con sol, menos con otro clima.", thrash: "Dura 2 o 3 turnos y acabas confuso.", outrage: "Dura 2 o 3 turnos y acabas confuso.", petaldance: "Dura 2 o 3 turnos y acabas confuso." };
 
 const unir = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " y " + l[l.length - 1] : l[0] || "");
 function cambiosTexto(o, sube, baja, cola = "") {    // {spa:-2} → «baja mucho el At. Especial»
@@ -52,6 +52,8 @@ function efectoAtaque(mv) {
     const seguro = s.chance === 100, que = VERBO[s.status || s.volatileStatus] || (s.boosts && cambiosTexto(s.boosts, seguro ? "sube" : "subir", seguro ? "baja" : "bajar", " del rival")) || (s.self && s.self.boosts && cambiosTexto(s.self.boosts, "subirte", "bajarte"));
     if (que) t.push(seguro ? mayus(que) : `${s.chance} % de ${que}`);
   }
+  if (mv.status) t.push({ slp: "Duerme al rival", par: "Paraliza al rival", brn: "Quema al rival", psn: "Envenena al rival" }[mv.status]);
+  if (mv.heal) t.push("Recuperas la mitad de los PS");
   if (mv.boosts) t.push(mayus(mv.target === "self" ? cambiosTexto(mv.boosts, "te sube", "te baja") : cambiosTexto(mv.boosts, "sube", "baja", " del rival")));
   if (mv.self && mv.self.boosts) t.push(mayus(cambiosTexto(mv.self.boosts, "te sube", "te baja")));
   if (mv.self && mv.self.volatileStatus === "mustrecharge") t.push("Descansas el turno siguiente");
@@ -66,7 +68,7 @@ function efectoAtaque(mv) {
 const PALABRAS = [["Potencia", "cuanto más alta, más daño."], ["Precisión", "las veces que acierta de cada 100. Con una raya, no falla."], ["PP", "las veces que puedes usar el ataque."],
   ["Físico", "pega con el Ataque contra la Defensa.", /Physical/], ["Especial", "pega con el At. Especial contra la Def. Especial.", /Special/], ["Estado", "no hace daño, hace otra cosa.", /Status/],
   ["Quemado", "pierde PS cada turno y sus golpes físicos hacen la mitad.", /quem/i], ["Envenenado", "pierde PS cada turno.", /envenen/i], ["Paralizado", "es mucho más lento y 1 de cada 4 turnos no ataca.", /paraliz/i],
-  ["Congelado", "no ataca hasta que se descongela.", /congel/i], ["Dormido", "no ataca durante unos turnos.", /dormir/i], ["Confuso", "la mitad de las veces se pega a sí mismo.", /confu/i]];
+  ["Congelado", "no ataca hasta que se descongela.", /congel/i], ["Dormido", "no ataca durante unos turnos.", /dorm|duerm/i], ["Confuso", "la mitad de las veces se pega a sí mismo.", /confu/i]];
 function palabras(movs) {
   const todo = movs.map((m) => m.category + " " + efectoAtaque(m)).join(" ");
   return `<details class="r-palabras"><summary>¿Qué significa cada cosa?</summary><dl>${PALABRAS.filter(([, , si]) => !si || si.test(todo)).map(([n, t]) => `<dt>${n}</dt><dd>${t}</dd>`).join("")}</dl></details>`;
@@ -153,4 +155,4 @@ const FINAL = {
   ],
 };
 const CAIDA = ["No te quedan Pokémon. Cintia ni se ha despeinado.", "No te quedan Pokémon. Madre mía.", "Ya está. No te queda ninguno.", "Se acabó. Ha caído el último.", "Tu último Pokémon al suelo. Qué barbaridad."];
-const SIGUE = ["Yo me peleo con ella cada día, con un equipo igual de malo.", "Si esto te ha dolido, mira cómo me va a mí.", "Yo lo intento cada día, y también acabo así.", "No eres el único. A mí me revienta en vídeo."];
+const SIGUE = ["Yo me peleo con ella cada día, con un equipo igual de malo.", "Si esto te ha dolido, mira cómo me va a mí.", "Yo lo intento cada día, y también acabo así.", "Tranqui, que a mí me revienta en vídeo."];

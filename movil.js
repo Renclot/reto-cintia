@@ -221,6 +221,7 @@ addEventListener("popstate", () => {                  // botón «atrás» del m
   if (!MOVIL_ABIERTO && !new URLSearchParams(location.search).has("movil")) return;
   $("jugar").hidden = false;
   document.querySelectorAll(".solo-movil").forEach((x) => (x.hidden = false));
+  $("platino").open = true;
   if (/Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|BytedanceWebview/i.test(navigator.userAgent)) $("m-app").hidden = false;
   if (nombreGuardado()) $("m-nombre-caja").hidden = true;
   $("m-rom").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) elegirRom(f); };

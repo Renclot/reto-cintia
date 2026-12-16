@@ -14,17 +14,17 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preload" href="img/platino/platino.woff" as="font" type="font/woff" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
-<link rel="icon" href="img/renclot.jpg">
-<link rel="stylesheet" href="estilo.css?v=1216g">
-<link rel="stylesheet" href="rapido.css?v=1216g">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="icon" href="img/platino/icono.png">
+<link rel="stylesheet" href="estilo.css?v=1217g">
+<link rel="stylesheet" href="rapido.css?v=1217g">
 </head>
 <body>
 
 <header class="barra">
-  <a class="marca" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><img src="img/logo.png" alt="Renclot"></a>
+  <a class="marca" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">RENCLOT</a>
   <nav class="menu" aria-label="Secciones">
     <a href="#reto">El reto</a>
     <a href="#ranking-ir">Ranking</a>
@@ -38,11 +38,16 @@
   </nav>
 </header>
 
-<section class="portada" id="reto">
-  <div class="portada-texto">
+<div class="vs-portada" id="reto">
+  <div class="mitad ella"><img src="img/vs/cintia.png" alt="" width="78" height="96"><p class="tanteo"><b>CINTIA</b><strong id="mc-ella" hidden></strong><span id="mc-ella-que" hidden></span></p></div>
+  <div class="mitad tu"><img src="img/vs/lucas.png" alt="" width="90" height="64"><p class="tanteo"><b>VOSOTROS</b><strong id="mc-tu" hidden></strong><span id="mc-tu-que" hidden></span></p></div>
+  <img class="vs" src="img/vs/vs.png" alt="contra" width="58" height="34">
+</div>
+<section class="portada">
+  <div class="portada-jugar">
     <p class="dia-num" id="dia-num">DÍA —</p>
     <h1>¿Le ganas a Cintia con mi equipo de hoy?</h1>
-    <div id="reto-caja" class="reto-caja" hidden>
+    <div id="reto-caja" class="reto-caja ventana" hidden>
       <p class="reto-quien" id="reto-quien"></p>
       <p id="reto-texto"></p>
       <div id="reto-equipo" class="r-medias-eq"></div>
@@ -50,41 +55,21 @@
       <p id="reto-aviso" class="aviso-carga" role="status"></p>
     </div>
     <div class="jugar-ya solo-rapido" hidden>
-      <div class="jugar-botones">
-        <button class="boton oro" id="ir-rapido">Jugar ya</button>
-        <a class="boton linea" href="#ranking-ir">Ver el ranking</a>
-      </div>
-      <p>Sin instalar nada y sin cuenta. <a href="#rapido">Elegir otro modo</a></p>
+      <button class="boton oro" id="ir-rapido">Jugar ya</button>
       <p id="ir-rapido-aviso" class="aviso-carga" role="status"></p>
+      <p>Sin instalar nada y sin cuenta.</p>
     </div>
-    <p class="sub">Cada día la ruleta me da 6 Pokémon al azar y me planto delante de Cintia. Te dejo el mismo equipo sorpresa: no sabrás qué te ha tocado hasta el primer turno. Si la ganas tú y yo no, no pasa nada. Bueno, un poco sí.</p>
-    <div class="kit">
-      <div class="kit-fila">
-        <span class="kit-nombre">Tu equipo</span>
-        <div class="balls"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"><img src="img/pokeball.png" alt="" width="34" height="34"></div>
-        <span class="kit-nota">sorpresa hasta el primer turno</span>
-      </div>
-      <div class="kit-fila">
-        <span class="kit-nombre">Medallas</span>
-        <div class="medallas"><img src="img/medallas/lignito.png" alt="Medalla Lignito" title="Medalla Lignito" width="30" height="30"><img src="img/medallas/bosque.png" alt="Medalla Bosque" title="Medalla Bosque" width="30" height="30"><img src="img/medallas/adoquin.png" alt="Medalla Adoquín" title="Medalla Adoquín" width="30" height="30"><img src="img/medallas/cienaga.png" alt="Medalla Ciénaga" title="Medalla Ciénaga" width="30" height="30"><img src="img/medallas/reliquia.png" alt="Medalla Reliquia" title="Medalla Reliquia" width="30" height="30"><img src="img/medallas/mina.png" alt="Medalla Mina" title="Medalla Mina" width="30" height="30"><img src="img/medallas/carambano.png" alt="Medalla Carámbano" title="Medalla Carámbano" width="30" height="30"><img src="img/medallas/faro.png" alt="Medalla Faro" title="Medalla Faro" width="30" height="30"></div>
-        <span class="kit-nota">las 8 de Sinnoh</span>
-      </div>
-    </div>
-    <p class="dia-fecha" id="dia-fecha"></p>
-    <p class="cuenta" id="cuenta" hidden></p>
-    <div id="marcador" class="marcador" hidden></div>
-    <div id="mis-numeros" class="mis-numeros" hidden></div>
-    <div class="acciones">
-      <a class="boton linea solo-pc" href="RetoCintia.zip" download>Descargar para Windows</a>
-      <a class="boton oro solo-movil" id="ir-jugar" href="#jugar" hidden>Jugar aquí mismo</a>
-      <a class="boton linea" href="#a-mano">Móvil, Mac u otro emulador</a>
-    </div>
+    <p class="sub">Seis Pokémon al azar, los mismos que me tocaron a mí. No sabrás cuáles hasta el primer turno. Si la ganas tú y yo no, no pasa nada. Bueno, un poco sí.</p>
+  </div>
+  <div class="portada-dia">
     <a id="mi-short" class="mi-short" target="_blank" rel="noopener" hidden>
       <img id="mi-short-img" alt="" width="96" height="128">
       <span><b>Mira cómo me fue a mí</b><small id="mi-short-titulo"></small></span>
     </a>
+    <p class="cuenta" id="cuenta" hidden></p>
+    <p class="dia-fecha" id="dia-fecha"></p>
+    <div id="mis-numeros" class="mis-numeros" hidden></div>
   </div>
-  <img class="cintia" src="img/cintia.webp" alt="Cintia, campeona de Sinnoh" width="503" height="1100">
 </section>
 
 <main>
@@ -100,26 +85,20 @@
     </div>
   </section>
   <section class="bloque rapido" id="rapido" hidden>
-    <h2>Combate rápido</h2>
-    <p>Sin ROM y sin instalar nada. Le das y ya estás delante de Cintia, con mi equipo de hoy o con uno al azar.</p>
+    <h2>Elige cuánto quieres sufrir</h2>
     <p id="r-prueba" class="aviso-app" hidden><b>Versión de prueba.</b> Todavía no cuenta en el ranking.</p>
-    <div id="r-medias" class="aviso-app r-medias" hidden><p id="r-medias-texto"></p><button id="r-seguir" class="boton oro">Seguir donde lo dejaste</button></div>
-    <fieldset class="m-modos cuatro">
-      <legend>Modo</legend>
-      <label><input type="radio" name="rmodo" value="tope" checked><span>Renclot</span></label>
-      <label><input type="radio" name="rmodo" value="aleatorio"><span>Aleatorio</span></label>
-      <label><input type="radio" name="rmodo" value="normal"><span>Normal</span></label>
-      <label><input type="radio" name="rmodo" value="lloron"><span>Llorón</span></label>
+    <div id="r-medias" class="r-medias" hidden><p id="r-medias-texto"></p><button id="r-seguir" class="boton oro">Seguir donde lo dejaste</button></div>
+    <fieldset class="elige">
+      <legend class="oculto">Modo</legend>
+      <label><input type="radio" name="rmodo" value="tope" checked><span><b>Renclot</b>Mi equipo de hoy contra Cintia a tope. Es el que cuenta.</span></label>
+      <label><input type="radio" name="rmodo" value="aleatorio"><span><b>Aleatorio</b>Seis al azar en cada intento, legendarios incluidos. Cintia, igual de bestia.</span></label>
+      <label><input type="radio" name="rmodo" value="normal"><span><b>Normal</b>Mi equipo de hoy contra la Cintia del juego. Se puede, pero hay que pensar.</span></label>
+      <label><input type="radio" name="rmodo" value="lloron"><span><b>Llorón</b>Equipo al azar y Cintia flojita. Nadie te juzga. Bueno, yo un poco.</span></label>
     </fieldset>
-    <p id="r-modo-txt" class="r-modo-txt"></p>
-    <p id="r-intentos" class="r-intentos"></p>
-    <div class="m-botones"><button id="r-jugar" class="boton oro">A por Cintia</button></div>
-    <p id="r-estado" class="estado" role="status"></p>
-    <div id="r-nombre-caja">
-      <label for="r-nombre">Tu nombre en el ranking</label>
-      <input id="r-nombre" class="campo" maxlength="16" placeholder="Mejor un mote" autocomplete="off">
-    </div>
-    <p class="nota">Es un simulador con las reglas del Platino: mismos Pokémon, niveles y ataques. En el ranking va aparte de los que juegan con el juego de verdad.</p>
+    <div class="a-jugar"><button id="r-jugar" class="boton oro">A por Cintia</button>
+      <p id="r-quien" class="nota" hidden>Juegas como <b id="r-quien-n"></b>. <button type="button" id="r-cambiar" class="enlace">Cambiar</button></p>
+      <p id="r-intentos" class="nota r-intentos"></p>
+      <p id="r-estado" class="estado" role="status"></p></div>
   </section>
 
   <dialog id="r-pide" class="r-pide">
@@ -128,13 +107,82 @@
       <p>Es para el ranking: sales con tus intentos, tus derrotas y, si cae, tu victoria. Lo ve todo el mundo, así que mejor un mote.</p>
       <input id="r-pide-nombre" class="campo" maxlength="16" placeholder="De 3 a 16 letras o números" aria-label="Tu nombre para el ranking" autocomplete="off" enterkeyhint="go">
       <p id="r-pide-mal" class="estado mal" role="status"></p>
-      <button class="boton oro">A por Cintia</button>
+      <button class="boton oro" id="r-pide-si">A por Cintia</button>
       <button type="button" id="r-pide-no" class="boton linea">Ahora no</button>
     </form>
   </dialog>
 
-  <section class="bloque jugar" id="jugar" hidden>
-    <h2>Juega aquí mismo</h2>
+  <span id="ranking-ir"></span>
+  <section class="bloque claro" id="ranking" hidden>
+    <div class="rk-cabeza"><h2>Ranking</h2>
+      <fieldset class="rk-cuando"><legend class="oculto">Cuándo</legend>
+        <label><input type="radio" name="rk-cuando" value="hoy" checked><span>Hoy</span></label>
+        <label><input type="radio" name="rk-cuando" value="siempre"><span>Desde siempre</span></label>
+      </fieldset></div>
+    <fieldset class="rk-modos">
+      <legend class="oculto">Modo</legend>
+      <label><input type="radio" name="rk-modo" value="tope" checked><span>Renclot</span></label>
+      <label><input type="radio" name="rk-modo" value="aleatorio"><span>Aleatorio</span></label>
+      <label><input type="radio" name="rk-modo" value="normal"><span>Normal</span></label>
+      <label id="rk-lloron"><input type="radio" name="rk-modo" value="lloron"><span>Llorón</span></label>
+    </fieldset>
+    <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
+    <table id="ranking-tabla">
+      <thead><tr id="ranking-cab"></tr></thead>
+      <tbody id="ranking-filas"></tbody>
+    </table>
+    <button type="button" id="ranking-mas" class="boton" hidden></button>
+    <p id="ranking-nota" class="nota"></p>
+    <button type="button" id="rk-que" class="enlace"></button>
+  </section>
+
+  <section class="bloque" id="dias" hidden>
+    <h2>Muro de la fama</h2>
+    <p class="nota">Quién le ganó con mi equipo, en modo Renclot. Si sales, haz captura.</p>
+    <div id="dias-lista" class="dias"></div>
+    <button type="button" id="dias-mas" class="boton" hidden>Ver todos los días</button>
+  </section>
+
+  <section class="bloque rival">
+    <h2>El equipo de Cintia</h2>
+    <p class="nota">Así sale en Renclot y Aleatorio: 22 niveles de más y un objeto cada uno. Entre paréntesis, su nivel en Normal. Qué barbaridad.</p>
+    <ul class="rival-equipo">
+      <li><img src="img/cintia_equipo/442.png" alt="" width="80" height="80"><b>Spiritomb</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
+      <li><img src="img/cintia_equipo/407.png" alt="" width="80" height="80"><b>Roserade</b><span>Nv 80 <small>(58)</small></span><small>Lodo Negro</small></li>
+      <li><img src="img/cintia_equipo/468.png" alt="" width="80" height="80"><b>Togekiss</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
+      <li><img src="img/cintia_equipo/448.png" alt="" width="80" height="80"><b>Lucario</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
+      <li><img src="img/cintia_equipo/350.png" alt="" width="80" height="80"><b>Milotic</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
+      <li><img src="img/cintia_equipo/445.png" alt="" width="80" height="80"><b>Garchomp</b><span>Nv 84 <small>(62)</small></span><small>Baya Zidra</small></li>
+    </ul>
+  </section>
+
+  <section class="bloque claro contenido" id="contenido">
+    <div class="yo">
+      <div>
+        <h2>Soy Renclot</h2>
+        <p>Juego a Pokémon con la peor suerte del mundo (dato sin contrastar, pero mírate un vídeo y me cuentas). Le pongo mote a un Pokémon, le cojo cariño y a los diez minutos le meten un crítico. El reto de Cintia es solo una parte: esto es lo que hago.</p>
+        <p class="slowpoke">Slowpoke tardó tres años en seguirme. Tú puedes ir más rápido.</p>
+      </div>
+    </div>
+    <div class="canales">
+      <a class="canal tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener"><b>TikTok</b><span>Cada día contra Cintia, y Adivina el Pokémon.</span></a>
+      <a class="canal instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener"><b>Instagram</b><span>Clips, puzzles y alguna muerte que todavía me duele.</span></a>
+      <a class="canal youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener"><b>YouTube</b><span>Los vídeos largos: combates épicos y desastres, bien montados.</span></a>
+      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><b>Twitch</b><span>Directo de Pokémon cada día a las 18:00, con gritos por cada crítico.</span></a>
+    </div>
+    <div id="videos" hidden>
+      <h3>Lo último en YouTube</h3>
+      <div id="videos-largos" class="videos"></div>
+      <div id="videos-shorts" class="videos shorts"></div>
+    </div>
+  </section>
+
+  <section class="bloque">
+  <details class="manual" id="platino">
+  <summary>Jugar con el Platino de verdad</summary>
+  <p>También puedes hacer el reto en tu emulador, con tu propia copia del juego. Tiene su ranking aparte.</p>
+  <section class="paso jugar" id="jugar" hidden>
+    <h3>Juega aquí mismo</h3>
     <p>Sin instalar nada: móvil, tablet, Mac o PC. Eliges tu ROM una vez y te dejo delante de Cintia.</p>
     <p id="m-app" class="aviso-app" hidden><b>Estás dentro de otra aplicación.</b> Pulsa los tres puntos y «Abrir en el navegador» (Chrome o Safari), que aquí no tira.</p>
     <div id="m-nombre-caja">
@@ -154,101 +202,13 @@
     <p id="m-estado" class="estado" role="status"></p>
     <p class="nota">Tu ROM se queda en tu móvil: no se sube a ningún sitio. Si ganas, espera a los créditos y la victoria se apunta sola. <a href="#que-rom">¿Qué ROM necesito?</a></p>
   </section>
-
-  <span id="ranking-ir"></span>
-  <section class="bloque" id="ranking" hidden>
-    <h2>Ranking</h2>
-    <fieldset class="m-modos dos">
-      <legend>Cómo se ha jugado</legend>
-      <label><input type="radio" name="rk-que" value="rapido" checked><span>Combate rápido</span></label>
-      <label><input type="radio" name="rk-que" value="juego"><span>Con el juego</span></label>
-    </fieldset>
-    <fieldset class="rk-modos">
-      <legend>Modo</legend>
-      <label><input type="radio" name="rk-modo" value="tope" checked><span>Renclot</span></label>
-      <label><input type="radio" name="rk-modo" value="aleatorio"><span>Aleatorio</span></label>
-      <label><input type="radio" name="rk-modo" value="normal"><span>Normal</span></label>
-      <label id="rk-lloron"><input type="radio" name="rk-modo" value="lloron"><span>Llorón</span></label>
-    </fieldset>
-    <fieldset class="rk-modos">
-      <legend>Cuándo</legend>
-      <label><input type="radio" name="rk-cuando" value="hoy" checked><span>Hoy</span></label>
-      <label><input type="radio" name="rk-cuando" value="siempre"><span>Desde siempre</span></label>
-    </fieldset>
-    <p id="ranking-nota" class="nota"></p>
-    <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
-    <div class="tabla alta" id="ranking-tabla" tabindex="0" role="region" aria-label="Ranking"><table>
-      <thead><tr id="ranking-cab"></tr></thead>
-      <tbody id="ranking-filas"></tbody>
-    </table></div>
+  <section class="paso solo-pc">
+    <h3>En Windows, con mi lanzador</h3>
+    <p>Trae el emulador con los controles puestos. La primera vez eliges tu ROM de Platino en español y ya está: cada vez que le das a Jugar se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar, que el lanzador lo comprueba y te mete en el ranking. Sin trampas, que os conozco.</p>
+    <a class="boton" href="RetoCintia.zip" download>Descargar para Windows</a>
   </section>
-
-  <section class="bloque" id="dias" hidden>
-    <h2>Muro de la fama</h2>
-    <p class="nota">Cada día, el equipo que me tocó y quién le ganó a Cintia con él en modo Renclot, que es el que cuenta. Algunos equipos dan pena, ya lo sé. El de hoy no se enseña hasta mañana, que no se destripa. Si sales aquí, haz captura.</p>
-    <div id="dias-lista" class="dias"></div>
-  </section>
-
-  <section class="bloque modos">
-    <h2>Formas de jugar</h2>
-    <ul class="lista-modos">
-      <li><b>Modo Renclot</b><span>Cintia a tope: Nv 80-84, IA mejorada y objetos. Mi equipo del día a Nv 80. Vas a sufrir lo mismo que yo.</span></li>
-      <li><b>Aleatorio</b><span>Cintia a tope y en cada intento un equipo al azar distinto, a Nv 80. En el combate rápido salen solo últimas evoluciones, legendarios incluidos.</span></li>
-      <li><b>Normal</b><span>Cintia como en el juego (Nv 58-62) y mi equipo del día a Nv 60. En el combate rápido te lo subo a Nv 67 y ella lleva menos curas.</span></li>
-      <li><b>Llorón</b><span>Solo en el combate rápido. Un equipo al azar en cada intento, a Nv 72, contra la Cintia del juego y sin curas. Si pierdes aquí, lo hablamos.</span></li>
-    </ul>
-    <p class="nota">El lanzador de Windows trae el emulador con los controles puestos. La primera vez eliges tu ROM de Platino en español y ya está: cada vez que le das a Jugar se baja la partida del día. Si ganas, deja que el juego guarde en el Salón de la Fama antes de cerrar, que el lanzador lo comprueba y te mete en el ranking. Sin trampas, que os conozco.</p>
-  </section>
-
-  <section class="bloque rival">
-    <h2>El equipo de Cintia</h2>
-    <p class="nota">En Modo Renclot y Aleatorio, Cintia sube 22 niveles y tiene la IA mejorada, IV perfectos y un objeto en cada Pokémon. Garchomp a Nv 84 con Baya Zidra. Qué barbaridad. Entre paréntesis, el nivel en Normal.</p>
-    <ul class="rival-equipo">
-      <li><img src="img/cintia_equipo/442.png" alt="" width="80" height="80"><b>Spiritomb</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
-      <li><img src="img/cintia_equipo/407.png" alt="" width="80" height="80"><b>Roserade</b><span>Nv 80 <small>(58)</small></span><small>Lodo Negro</small></li>
-      <li><img src="img/cintia_equipo/468.png" alt="" width="80" height="80"><b>Togekiss</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
-      <li><img src="img/cintia_equipo/448.png" alt="" width="80" height="80"><b>Lucario</b><span>Nv 82 <small>(60)</small></span><small>Vidasfera</small></li>
-      <li><img src="img/cintia_equipo/350.png" alt="" width="80" height="80"><b>Milotic</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
-      <li><img src="img/cintia_equipo/445.png" alt="" width="80" height="80"><b>Garchomp</b><span>Nv 84 <small>(62)</small></span><small>Baya Zidra</small></li>
-    </ul>
-  </section>
-
-  <section class="contenido" id="contenido">
-    <div class="yo">
-      <img src="img/renclot.jpg" alt="Renclot" width="150" height="150">
-      <div>
-        <h2>Soy Renclot</h2>
-        <p>Juego a Pokémon con la peor suerte del mundo (dato sin contrastar, pero mírate un vídeo y me cuentas). Le pongo mote a un Pokémon, le cojo cariño y a los diez minutos le meten un crítico. El reto de Cintia es solo una parte: esto es lo que hago.</p>
-        <p class="slowpoke">Slowpoke tardó tres años en seguirme. Tú puedes ir más rápido.</p>
-      </div>
-    </div>
-    <div class="canales">
-      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">
-        <b>Twitch</b><small>renclot</small>
-        <span>Directo de Pokémon cada día a las 18:00. Nuzlockes, combates con los colegas y gritos por cada crítico.</span>
-      </a>
-      <a class="canal youtube" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">
-        <b>YouTube</b><small>Renclot</small>
-        <span>Los vídeos largos: los combates épicos y los desastres de cada partida, bien montados.</span>
-      </a>
-      <a class="canal tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">
-        <b>TikTok</b><small>@renclot</small>
-        <span>Lo mejor de cada directo en un minuto, el día a día contra Cintia y Adivina el Pokémon.</span>
-      </a>
-      <a class="canal instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">
-        <b>Instagram</b><small>@renclot_lives</small>
-        <span>Los clips, puzzles de Pokémon y alguna muerte que todavía me duele.</span>
-      </a>
-    </div>
-    <div id="videos" hidden>
-      <h3>Lo último en YouTube</h3>
-      <div id="videos-largos" class="videos"></div>
-      <div id="videos-shorts" class="videos shorts"></div>
-    </div>
-  </section>
-
-  <section class="bloque que-rom" id="que-rom">
-    <h2>¿Qué ROM necesito?</h2>
+  <section class="paso que-rom" id="que-rom">
+    <h3>¿Qué ROM necesito?</h3>
     <p>La de <b>Pokémon Platino en español</b>, sacada de tu propio cartucho. Solo te la pide la primera vez.</p>
     <ul>
       <li><b>Tiene que ser esa.</b> Diamante, Perla, Platino en inglés o una versión modificada no valen.</li>
@@ -316,39 +276,46 @@
     <div id="revelado" class="equipo" hidden></div>
   </section>
   </details>
+  </details>
+  </section>
 </main>
 
 <footer>
-  <img src="img/logo.png" alt="Renclot" width="150">
-  <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span></p>
+  <span class="marca">RENCLOT</span>
+  <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Gráficos, letra, música y sonidos: Pokémon Platino, de Nintendo, Creatures y Game Freak. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span></p>
 </footer>
 
 <script src="config.js"></script>
 <div id="r-juego" class="r-juego" role="dialog" aria-label="Combate contra Cintia" hidden>
-  <div class="r-arriba"><button id="r-salir">Salir</button><button id="r-otra" aria-label="Reiniciar el combate"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M3.5 3.5v4.6h4.6"/></svg></button><div id="r-bolas-yo" class="r-bolas" role="img"></div><span id="r-num"></span><div id="r-bolas-ella" class="r-bolas" role="img"></div><button id="r-vel" aria-label="Combate más rápido">x2</button></div>
+  <div class="r-arriba"><button id="r-salir">Salir</button><p id="r-num" aria-live="off"></p><button id="r-vel" aria-label="Combate más rápido">x2</button><button id="r-ajustes" aria-expanded="false" aria-controls="r-menu">Ajustes</button>
+    <div id="r-menu" class="r-menu" hidden><button id="r-musica"></button><button id="r-sonidos"></button><button id="r-otra">Empezar de cero</button></div></div>
   <div class="r-escena" id="r-escena">
-    <img class="r-cintia" src="img/cintia.webp" alt="">
-    <div id="r-destello" class="r-destello"></div>
+    <img class="r-suelo-ella" src="img/platino/suelo_ella.png" alt=""><img class="r-suelo-yo" src="img/platino/suelo_yo.png" alt="">
+    <img class="r-cintia" src="img/platino/cintia.png" alt=""><img class="r-lucas" src="img/platino/lucas_espalda.png" alt="">
+    <div id="r-ella" class="r-lado vacia"><img class="sprite fuera" alt=""><div class="placa" role="button" tabindex="0" aria-label="Ver ficha"><span class="nombre"></span><span class="nivel"></span><span class="sexo"></span><span class="ps"><i></i></span><span class="ps-num"></span><div class="abajo"><span class="estado-poke"></span><span class="tipos"></span><span class="etiquetas"></span></div></div><div class="r-hab" aria-live="polite"></div></div>
+    <div id="r-yo" class="r-lado vacia"><img class="sprite fuera" alt=""><div class="placa" role="button" tabindex="0" aria-label="Ver ficha"><span class="nombre"></span><span class="nivel"></span><span class="sexo"></span><span class="ps"><i></i></span><span class="ps-num"></span><div class="abajo"><span class="estado-poke"></span><span class="etiquetas"></span></div></div><div class="r-hab" aria-live="polite"></div></div>
+    <div id="r-bolas-ella" class="r-bolas" role="img"></div>
     <span id="r-clima" class="r-clima" hidden></span>
-    <div id="r-ella" class="r-lado vacia"><div class="placa" role="button" tabindex="0" aria-label="Ver ficha"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="tipos"></span><span class="estado-poke"></span><span class="ps-num"></span></div><div class="etiquetas"></div></div><img class="sprite fuera" alt=""><div class="r-hab" aria-live="polite"></div></div>
-    <div id="r-yo" class="r-lado vacia"><div class="placa" role="button" tabindex="0" aria-label="Ver ficha"><div class="fila"><span class="nombre"></span><span class="sexo"></span><span class="nivel"></span></div><span class="ps"><i></i></span><div class="abajo"><span class="estado-poke"></span><span class="ps-num"></span></div><div class="etiquetas"></div></div><img class="sprite fuera" alt=""><div class="r-hab" aria-live="polite"></div></div>
+    <div id="r-cae" class="r-cae" aria-hidden="true"><img alt=""><b></b></div>
   </div>
   <p class="r-texto" id="r-texto" aria-live="polite"></p>
   <div class="r-ataques" id="r-ataques"></div>
   <div class="r-equipo" id="r-equipo"></div>
-  <p class="r-redes"><span>Reto Cintia de <b>RENCLOT</b></span><span>TikTok <b>@renclot</b></span><span>Instagram <b>@renclot_lives</b></span></p>
+  <div class="r-vs" aria-hidden="true"><div class="ella"><img src="img/vs/cintia.png" alt=""></div><div class="tu"><img src="img/vs/lucas.png" alt=""></div><b class="n1">CINTIA</b><b class="n2">TÚ</b><img class="vs" src="img/vs/vs.png" alt=""></div>
   <div class="r-hoja" id="r-hoja" hidden><div id="r-hoja-dentro"></div></div>
 </div>
 <div id="m-juego" class="m-juego" hidden>
   <div id="m-dialogo" class="m-dialogo" role="dialog" aria-modal="true" aria-labelledby="m-d-titulo" hidden>
-    <div><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
+    <div class="ventana"><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1216g"></script>
-<script src="movil.js?v=1216g"></script>
-<script src="rapido_nombres.js?v=1216g"></script>
-<script src="rapido.js?v=1216g"></script>
-<script src="rapido_textos.js?v=1216g"></script>
-<script src="rapido_ui.js?v=1216g"></script>
+<script src="app.js?v=1217g"></script>
+<script src="movil.js?v=1217g"></script>
+<script src="sonido.js?v=1217g"></script>
+<script src="platino_alturas.js?v=1217g"></script>
+<script src="rapido_nombres.js?v=1217g"></script>
+<script src="rapido.js?v=1217g"></script>
+<script src="rapido_textos.js?v=1217g"></script>
+<script src="rapido_ui.js?v=1217g"></script>
 </body>
 </html>
