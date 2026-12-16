@@ -95,8 +95,8 @@ function statAhora(b, p, k) {
 // Cada modo: qué Cintia sale («tope» = Nv 80-84 con objetos; «normal» = la del juego, Nv 58-62), cuántos Restaurar Todo lleva,
 // cuánto se equivoca al elegir ataque (ruido), si cambia cuando no te hace nada (lista) y a qué nivel va tu equipo.
 const DIFICULTAD = {
-  tope: { cintia: "tope", restaurar: 4, ruido: 0.12, lista: true, nivel: 80 },
-  aleatorio: { cintia: "tope", restaurar: 4, ruido: 0.12, lista: true, nivel: 80 },
+  tope: { cintia: "tope", restaurar: 4, ruido: 0.04, lista: true, nivel: 80 },
+  aleatorio: { cintia: "tope", restaurar: 4, ruido: 0.04, lista: true, nivel: 80 },
   normal: { cintia: "normal", restaurar: 2, ruido: 0.1, nivel: 67 },
   lloron: { cintia: "normal", restaurar: 0, ruido: 0.6, nivel: 72 },
 };
@@ -181,6 +181,8 @@ function decideCintia(R) {
   // ya te va a tumbar antes, ni cuando de un golpe la tumbarías igual con la vida llena.
   const usados = D.restaurar - R.restaurar;
   if (R.restaurar > 0 && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1) && !(D.lista && (remata || dan * 0.95 >= p.maxhp))) return "restaurar";
+  const subido = ["atk", "spa", "spe", "def", "spd"].reduce((t, k) => t + Math.max(0, yo.boosts[k]), 0), dormida = p.status === "slp" || p.status === "frz";
+  if (D.lista && R.restaurar > 0 && dormida && maximo > yo.hp * 0.3 && p.hp < p.maxhp * 0.8 && p.statusState.time !== 1 && dan < p.maxhp) return "restaurar";
   for (const m of ops) {
     const mv = b.dex.moves.get(m.id), prec = mv.accuracy === true ? 1 : mv.accuracy / 100;
     let n = Math.min(1, m.d / yo.hp) * prec;
@@ -190,15 +192,17 @@ function decideCintia(R) {
     if (m.id === "toxic") n = !yo.status && !yo.hasType(["Poison", "Steel"]) && !yo.hasAbility(["immunity", "magicguard", "poisonheal"]) && !yo.volatiles.substitute && yo.hp > yo.maxhp * 0.6 && maximo < yo.hp * 0.5 ? (D.lista && yo.moveSlots.some((x) => b.dex.moves.get(x.id).flags.heal && x.pp > 0) ? 0.7 : 0.45) : 0;
     if (m.id === "confuseray") n = !yo.volatiles.confusion && !yo.hasAbility("owntempo") && !yo.volatiles.substitute && maximo < yo.hp * 0.4 ? 0.35 : 0;
     if (m.id === "mirrorcoat") n = yo.lastMove && yo.lastMove.category === "Special" && p.hp > p.maxhp * 0.5 && maximo < yo.hp * 0.5 ? 0.4 : 0;
+    if (D.lista && mv.secondary && mv.secondary.chance && m.d > 0 && n < 1) n += mv.secondary.chance / 100 * (mv.secondary.volatileStatus === "flinch" && !lenta ? 0.25 : 0.1);
+    if (D.lista && yo.hasItem("focussash") && yo.hp === yo.maxhp && mv.priority > 0 && m.d * 0.92 >= yo.hp) n -= 0.3;
     n *= 1 + (Math.random() - 0.5) * 2 * ruido;
     if (n > nota) { nota = n; mejor = m; }
   }
   if (D.lista && !pet.active[0].trapped && ella.pokemonLeft > 1) {
     if (maximo === 0) return cambioDeCintia(b);                      // no le hace nada
     // Sale de un duelo perdido si alguien de atrás aguanta el golpe y lo gana, sin marear: no dos turnos seguidos
-    if (p.activeTurns > 1 && !remata && !duerme && p.hp > p.maxhp * 0.35) {
-      const aqui = duelo(b, p, yo), otro = cambioDeCintia(b, true);
-      if (aqui < -0.3 && otro.nota > 0.25 && otro.nota - aqui > 0.8) return otro.que;
+    if (p.activeTurns > 1 && !remata && !duerme && p.hp > p.maxhp * 0.2) {
+      const aqui = duelo(b, p, yo) - (dormida ? 0.8 : 0) - (subido > 1 ? 0.2 : 0), otro = cambioDeCintia(b, true);
+      if (aqui < -0.2 && otro.nota > 0.1 && otro.nota - aqui > 0.6) return otro.que;
     }
   }
   return "move " + mejor.n;
