@@ -1,94 +1,92 @@
 {
- "fecha": "2026-12-15",
- "dia": 5,
+ "fecha": "2026-12-16",
+ "dia": 6,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Shuckle",
-   "especie": 213,
-   "pid": 3892291944,
-   "t": [
-    "Bicho",
-    "Roca"
-   ],
-   "ataques": [
-    "Roca Afilada",
-    "Picadura",
-    "Terremoto",
-    "Bomba Lodo"
-   ]
-  },
-  {
-   "n": "Omastar",
-   "especie": 139,
-   "pid": 1218377889,
-   "t": [
-    "Roca",
-    "Agua"
-   ],
-   "ataques": [
-    "Hidrobomba",
-    "Poder Pasado",
-    "Rayo Hielo",
-    "Disparo Lodo"
-   ]
-  },
-  {
-   "n": "Rhydon",
-   "especie": 112,
-   "pid": 2857670223,
-   "t": [
-    "Tierra",
-    "Roca"
-   ],
-   "ataques": [
-    "Terremoto",
-    "Roca Afilada",
-    "Megacuerno",
-    "Danza Espada"
-   ]
-  },
-  {
-   "n": "Victreebel",
-   "especie": 71,
-   "pid": 2643526282,
-   "t": [
-    "Planta",
-    "Veneno"
-   ],
-   "ataques": [
-    "Bomba Lodo",
-    "Lluevehojas",
-    "Imagen",
-    "Danza Espada"
-   ]
-  },
-  {
-   "n": "Gardevoir",
-   "especie": 282,
-   "pid": 1263385738,
-   "t": [
-    "Psíquico"
-   ],
-   "ataques": [
-    "Psíquico",
-    "Rayo",
-    "Onda Certera",
-    "Paz Mental"
-   ]
-  },
-  {
-   "n": "Vigoroth",
-   "especie": 288,
-   "pid": 2473678577,
+   "n": "Tauros",
+   "especie": 128,
+   "pid": 445544992,
    "t": [
     "Normal"
    ],
    "ataques": [
-    "Imagen",
+    "Saña",
     "Terremoto",
-    "Demolición",
-    "Corpulencia"
+    "Roca Afilada",
+    "Tóxico"
+   ]
+  },
+  {
+   "n": "Wormadam",
+   "especie": 413,
+   "pid": 4046484372,
+   "t": [
+    "Bicho",
+    "Planta"
+   ],
+   "ataques": [
+    "Lluevehojas",
+    "Picadura",
+    "Psíquico",
+    "Tóxico"
+   ]
+  },
+  {
+   "n": "Regirock",
+   "especie": 377,
+   "pid": 404058716,
+   "t": [
+    "Roca"
+   ],
+   "ataques": [
+    "Roca Afilada",
+    "Fuerza Bruta",
+    "Terremoto",
+    "Onda Trueno"
+   ]
+  },
+  {
+   "n": "Lanturn",
+   "especie": 171,
+   "pid": 1967767355,
+   "t": [
+    "Agua",
+    "Eléctrico"
+   ],
+   "ataques": [
+    "Hidrobomba",
+    "Rayo",
+    "Rayo Hielo",
+    "Onda Trueno"
+   ]
+  },
+  {
+   "n": "Swalot",
+   "especie": 317,
+   "pid": 3581924401,
+   "t": [
+    "Veneno"
+   ],
+   "ataques": [
+    "Bomba Lodo",
+    "Terremoto",
+    "Rayo Hielo",
+    "Bostezo"
+   ]
+  },
+  {
+   "n": "Pinsir",
+   "especie": 127,
+   "pid": 1209381699,
+   "t": [
+    "Bicho"
+   ],
+   "ataques": [
+    "Tijera X",
+    "Fuerza Bruta",
+    "Terremoto",
+    "Danza Espada"
    ]
   }
  ]
