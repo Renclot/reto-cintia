@@ -114,10 +114,10 @@ function limpiarNombre(t) {
   return t.length >= 3 ? t : "";
 }
 const nombreGuardado = () => ALMACEN.getItem("reto-cintia-nombre") || "";
-// Al formulario va «Nombre#ab12»: la etiqueta separa a dos con el mismo nombre y guarda sus victorias si lo cambia.
+// Al formulario va «Nombre#código» (12 letras; hasta el 16/12 eran 4 y se repetían, el lanzador aún manda 4): separa a dos con el mismo nombre.
 function jugador() {
   const n = nombreGuardado();
-  return n ? `${n}#${idJugador().slice(0, 4)}` : idJugador();
+  return n ? `${n}#${idJugador()}` : idJugador();
 }
 function registrar(evento, m, fecha = hoy) {
   const f = CONFIG.formulario;
@@ -145,6 +145,26 @@ function leerCSV(texto) {
   if (campo || fila.length) { fila.push(campo); filas.push(fila); }
   return filas;
 }
+// Quién es cada uno en el marcador. Con código largo, el código. Con el corto, que se repite entre gente distinta, código + nombre;
+// y si ese nombre ya ha jugado con un código largo que empieza igual, es la misma persona y se junta.
+const igualado = (n) => n.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase() || n;
+const partir = (j) => { const i = j.lastIndexOf("#"); return i > 0 ? [j.slice(0, i), j.slice(i + 1)] : ["", j]; };
+function quienEsQuien(jugadores) {
+  const largos = new Map(), cortos = new Map(), de = new Map(), clave = (c, n) => c.slice(0, 4) + "|" + igualado(n);
+  const n0 = nombreGuardado(); if (n0) largos.set(clave(idJugador(), n0), idJugador());
+  const todos = new Set(jugadores);
+  for (const j of todos) {
+    const [n, c] = partir(j); if (!n) continue;
+    if (c.length > 4) { if (!largos.has(clave(c, n))) largos.set(clave(c, n), c); }
+    else cortos.set(c, (cortos.get(c) || new Set()).add(clave(c, n)));
+  }
+  for (const j of todos) {
+    const [n, c] = partir(j), k = clave(c, n), solo = cortos.get(c.slice(0, 4));
+    if (n) de.set(j, c.length > 4 ? c : largos.get(k) || k);
+    else if (j) { const u = solo && solo.size === 1 ? [...solo][0] : ""; de.set(j, j === idJugador() || !u ? j : largos.get(u) || u); }   // jugó sin nombre antes de ponérselo
+  }
+  return de;
+}
 // La portada es el marcador del día: Cintia contra todos los que juegan, solo en modo Renclot (Pau, 16/12)
 const miles = (n) => n.toLocaleString("es-ES", { useGrouping: "always" });
 function ponerTanteo(k, n, que) { $("mc-" + k).textContent = miles(n); $(`mc-${k}-que`).textContent = que; $("mc-" + k).hidden = $(`mc-${k}-que`).hidden = false; }
@@ -158,6 +178,7 @@ async function verMarcador() {
     if ([cF, cM, cE, cJ].includes(-1)) return;
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
     const esRapido = (f) => (f[cE] || "").startsWith("rapido-");
+    const QUIEN = quienEsQuien(todas.map((f) => f[cJ] || "")), quienDe = (f) => QUIEN.get(f[cJ] || "") || "";
     const gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "").replace(/-\d$/, "");      // «rapido-derrota-4» = perdió tumbándole a 4
     const tumbados = (e) => { const x = /^rapido-\w+-([0-6])$/.exec(e || ""); return x ? Number(x[1]) : -1; };
     let derrotas = 0;
@@ -165,15 +186,15 @@ async function verMarcador() {
       if (f[cF] !== hoy || f[cM] !== "tope") continue;
       const e = sinRapido(f[cE]);
       if (e === "derrota") derrotas++;
-      else if (e === "victoria") gan.add(etiquetaDe(f[cJ] || ""));
+      else if (e === "victoria") gan.add(quienDe(f));
     }
     ponerTanteo("ella", derrotas, derrotas === 1 ? "paliza hoy" : "palizas hoy"); ponerTanteo("tu", gan.size, gan.size === 1 ? "victoria hoy" : "victorias hoy");
-    RANKING = todas.map((f) => ({ fecha: f[cF], modo: f[cM], evento: sinRapido(f[cE]), jugador: f[cJ] || "", rapido: esRapido(f), tumbados: tumbados(f[cE]) }));
+    RANKING = todas.map((f) => ({ fecha: f[cF], modo: f[cM], evento: sinRapido(f[cE]), jugador: f[cJ] || "", quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f[cE]) }));
     verRanking();
-    verMisNumeros(todas, cF, cM, cE, cJ);
+    verMisNumeros(todas.filter((f) => quienDe(f) === idJugador()), cF, cM, cE);
     RESULTADOS = new Map();
-    const nombres = new Map();                         // etiqueta -> su último nombre, aunque ganara antes de ponérselo
-    for (const f of todas) { const j = f[cJ] || "", i = j.lastIndexOf("#"); if (i > 0) nombres.set(j.slice(i + 1), j.slice(0, i)); }
+    const nombres = new Map();                         // quién -> su último nombre, aunque ganara antes de ponérselo
+    for (const f of todas) { const n = partir(f[cJ] || "")[0]; if (n) nombres.set(quienDe(f), n); }
     for (const f of todas) {
       if (f[cM] !== "tope") continue;                  // en el muro solo cuenta el modo Renclot (Pau, 16/12)
       const e = sinRapido(f[cE]), rapido = esRapido(f);
@@ -181,7 +202,7 @@ async function verMarcador() {
       const r = RESULTADOS.get(f[cF]);
       if (e === "intento") r.intentos++;
       else if (e === "victoria") {
-        const quien = etiquetaDe(f[cJ] || ""), nombre = nombres.get(quien);
+        const quien = quienDe(f), nombre = nombres.get(quien);
         if (nombre) r.ganadores.set(quien + (rapido ? "|r" : ""), { nombre, rapido });
       }
     }
@@ -190,7 +211,7 @@ async function verMarcador() {
 }
 
 // Un solo ranking con selector (Pau, 15/12): cómo se jugó (combate rápido o con el juego) y modo. Se abre en Renclot y no hay suma de modos (Pau).
-// Salen todos los que han jugado con nombre («Nombre#ab12»), también quien solo ha perdido; se agrupa por la etiqueta y se enseña su último nombre.
+// Salen todos los que han jugado con nombre («Nombre#código»), también quien solo ha perdido; se agrupa por persona (quienEsQuien) y se enseña su último nombre.
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let RANKING = [], rkRapido = true, rkTodos = false;
 const RK = (n) => document.querySelector(`input[name=${n}]:checked`).value;
@@ -201,11 +222,11 @@ function verRanking() {
   const rapido = rkRapido, deHoy = RK("rk-cuando") === "hoy", lloron = $("rk-lloron");
   lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
   if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=tope]").checked = true;
-  const m = RK("rk-modo"), tabla = new Map(), nombres = new Map(), yo = idJugador().slice(0, 4);
+  const m = RK("rk-modo"), tabla = new Map(), nombres = new Map(), yo = idJugador();
   for (const f of RANKING) {
-    const i = f.jugador.lastIndexOf("#"), quien = etiquetaDe(f.jugador);
+    const n = partir(f.jugador)[0], quien = f.quien;
     if (!quien) continue;
-    if (i > 0) nombres.set(quien, f.jugador.slice(0, i));
+    if (n) nombres.set(quien, n);
     if (f.rapido !== rapido || f.modo !== m || (deHoy && f.fecha !== hoy)) continue;
     if (!tabla.has(quien)) tabla.set(quien, { quien, gan: new Set(), intentos: 0, derrotas: 0, mejor: -1 });
     const r = tabla.get(quien);
@@ -446,10 +467,7 @@ function rachaActual(fechas) {
   while (n.has(d)) { c++; d--; }
   return c;
 }
-const etiquetaDe = (j) => { const i = j.lastIndexOf("#"); return i > 0 ? j.slice(i + 1) : j.slice(0, 4); };
-function verMisNumeros(filas, cF, cM, cE, cJ) {
-  const yo = idJugador().slice(0, 4);
-  const mias = filas.filter((f) => f[cJ] && etiquetaDe(f[cJ]) === yo);
+function verMisNumeros(mias, cF, cM, cE) {
   if (!mias.length) return;
   const jugados = mias.map((f) => f[cF]);
   const ganados = mias.filter((f) => /^(rapido-)?victoria$/.test(f[cE]) && f[cM] !== "reto").map((f) => f[cF]);
@@ -464,7 +482,7 @@ function verMisNumeros(filas, cF, cM, cE, cJ) {
 }
 
 // Muro de la fama: cada día (hoy incluido, con el equipo tapado), su equipo y quién la ganó en modo Renclot.
-// «resultados» = fecha -> { intentos, ganadores: Map(etiqueta -> {nombre, rapido}) }, solo del modo Renclot, de la hoja (verMarcador).
+// «resultados» = fecha -> { intentos, ganadores: Map(quién -> {nombre, rapido}) }, solo del modo Renclot, de la hoja (verMarcador).
 let RESULTADOS = new Map(), diasTodos = false;
 $("dias-mas").onclick = () => { diasTodos = true; verDias(); };
 function verDias() {
