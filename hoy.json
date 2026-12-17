@@ -1,92 +1,91 @@
 {
- "fecha": "2026-12-16",
- "dia": 6,
+ "fecha": "2026-12-17",
+ "dia": 7,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Tauros",
-   "especie": 128,
-   "pid": 445544992,
+   "n": "Floatzel",
+   "especie": 419,
+   "pid": 504729287,
    "t": [
-    "Normal"
+    "Agua"
    ],
    "ataques": [
-    "Saña",
-    "Terremoto",
-    "Roca Afilada",
-    "Tóxico"
+    "Cascada",
+    "Triturar",
+    "Danza Lluvia",
+    "Corpulencia"
    ]
   },
   {
-   "n": "Wormadam",
-   "especie": 413,
-   "pid": 4046484372,
+   "n": "Mesprit",
+   "especie": 481,
+   "pid": 3332239200,
    "t": [
-    "Bicho",
-    "Planta"
+    "Psíquico"
    ],
    "ataques": [
-    "Lluevehojas",
-    "Picadura",
     "Psíquico",
-    "Tóxico"
-   ]
-  },
-  {
-   "n": "Regirock",
-   "especie": 377,
-   "pid": 404058716,
-   "t": [
-    "Roca"
-   ],
-   "ataques": [
-    "Roca Afilada",
-    "Fuerza Bruta",
-    "Terremoto",
-    "Onda Trueno"
-   ]
-  },
-  {
-   "n": "Lanturn",
-   "especie": 171,
-   "pid": 1967767355,
-   "t": [
-    "Agua",
-    "Eléctrico"
-   ],
-   "ataques": [
-    "Hidrobomba",
     "Rayo",
     "Rayo Hielo",
     "Onda Trueno"
    ]
   },
   {
-   "n": "Swalot",
-   "especie": 317,
-   "pid": 3581924401,
+   "n": "Girafarig",
+   "especie": 203,
+   "pid": 2633724590,
    "t": [
-    "Veneno"
+    "Normal",
+    "Psíquico"
    ],
    "ataques": [
-    "Bomba Lodo",
-    "Terremoto",
-    "Rayo Hielo",
-    "Bostezo"
+    "Imagen",
+    "Psíquico",
+    "Rayo",
+    "Paz Mental"
    ]
   },
   {
-   "n": "Pinsir",
-   "especie": 127,
-   "pid": 1209381699,
+   "n": "Gorebyss",
+   "especie": 368,
+   "pid": 3927261520,
    "t": [
-    "Bicho"
+    "Agua"
    ],
    "ataques": [
-    "Tijera X",
-    "Fuerza Bruta",
-    "Terremoto",
-    "Danza Espada"
+    "Hidrobomba",
+    "Rayo Hielo",
+    "Danza Lluvia",
+    "Tóxico"
+   ]
+  },
+  {
+   "n": "Tangela",
+   "especie": 114,
+   "pid": 2033219259,
+   "t": [
+    "Planta"
+   ],
+   "ataques": [
+    "Rayo Solar",
+    "Bomba Lodo",
+    "Día Soleado",
+    "Desarrollo"
+   ]
+  },
+  {
+   "n": "Octillery",
+   "especie": 224,
+   "pid": 3069789151,
+   "t": [
+    "Agua"
+   ],
+   "ataques": [
+    "Surf",
+    "Llamarada",
+    "Rayo Hielo",
+    "Onda Trueno"
    ]
   }
  ]
