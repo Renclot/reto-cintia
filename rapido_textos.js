@@ -79,9 +79,10 @@ const PALABRAS = [["Potencia", "cuanto más alta, más daño."], ["Precisión", 
   ["Físico", "pega con el Ataque contra la Defensa.", /Physical/], ["Especial", "pega con el At. Especial contra la Def. Especial.", /Special/], ["Estado", "no hace daño, hace otra cosa.", /Status/],
   ["Quemado", "pierde PS cada turno y sus golpes físicos hacen la mitad.", /quem/i], ["Envenenado", "pierde PS cada turno.", /envenen/i], ["Paralizado", "es mucho más lento y 1 de cada 4 turnos no ataca.", /paraliz/i],
   ["Congelado", "no ataca hasta que se descongela.", /congel/i], ["Dormido", "no ataca durante unos turnos.", /dorm|duerm/i], ["Confuso", "la mitad de las veces se pega a sí mismo.", /confu/i]];
+const CLASE_DE = { "Físico": "Physical", "Especial": "Special", "Estado": "Status" };
 function palabras(movs) {
   const todo = movs.map((m) => m.category + " " + efectoAtaque(m)).join(" ");
-  return `<details class="r-palabras"><summary>¿Qué significa cada cosa?</summary><dl>${PALABRAS.filter(([, , si]) => !si || si.test(todo)).map(([n, t]) => `<dt>${n}</dt><dd>${t}</dd>`).join("")}</dl></details>`;
+  return `<details class="r-palabras"><summary>¿Qué significa cada cosa?</summary><dl>${PALABRAS.filter(([, , si]) => !si || si.test(todo)).map(([n, t]) => `<dt>${CLASE_DE[n] ? chipClase(CLASE_DE[n]) : ""}${n}</dt><dd>${t}</dd>`).join("")}</dl></details>`;
 }
 
 // ---------- frases del final (Pau, 15/12: variadas y rotando) ----------
@@ -137,7 +138,7 @@ const FINAL = {
   ],
   gano: [
     ["¡Le has ganado a Cintia!", "Estoy flipando. Que se entere todo el mundo."],
-    ["¡Campeón de Sinnoh!", "Qué barbaridad. Esto hay que enseñarlo."],
+    ["¡Sinnoh es tuya!", "Qué barbaridad. Esto hay que enseñarlo."],
     ["¡Ha caído!", "Madre mía. Yo no puedo y tú sí."],
     ["¡Toma ya!", "Cintia se va a casa andando."],
   ],
@@ -161,7 +162,7 @@ const FINAL = {
   ],
   en_tope: [
     ["Es el modo Renclot", "Está hecho para sufrir. Yo también sufro."],
-    ["Bienvenido a mi vida", "Esto me pasa a mí cada día, y con cámara."],
+    ["Así es mi vida", "Esto me pasa a mí cada día, y con cámara."],
   ],
 };
 const CAIDA = ["No te quedan Pokémon. Cintia ni se ha despeinado.", "No te quedan Pokémon. Madre mía.", "Ya está. No te queda ninguno.", "Se acabó. Ha caído el último.", "Tu último Pokémon al suelo. Qué barbaridad."];

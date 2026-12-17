@@ -43,7 +43,7 @@ function juntar(a, b) {
   const A = a.club || {}, B = b.club || {}, dias = {};
   for (const de of [A.dias || {}, B.dias || {}]) for (const [f, d] of Object.entries(de)) for (const [m, x] of Object.entries(d)) {
     const s = (dias[f] = dias[f] || {}), c = s[m];
-    s[m] = !c ? { ...x } : { i: Math.max(c.i, x.i), d: Math.max(c.d, x.d), v: c.v || x.v, m: Math.max(c.m, x.m), iv: c.v ? c.iv : x.iv };
+    s[m] = !c ? { ...x } : { i: Math.max(c.i, x.i), d: Math.max(c.d, x.d), v: c.v || x.v, m: Math.max(c.m, x.m), iv: c.v ? c.iv : x.iv, w: Math.max(c.w || 0, x.w || 0) };
   }
   const ropa = (B.t || 0) > (A.t || 0) || !A.lleva ? B : A, meta = (B.ot || 0) > (A.ot || 0) ? b : a;
   return { club: { dias, otros: [...new Set([...(A.otros || []), ...(B.otros || [])])], lleva: ropa.lleva || "", t: ropa.t || 0, ot: Math.max(A.ot || 0, B.ot || 0) }, objetivo: meta.objetivo || "" };
@@ -89,7 +89,14 @@ const DEL_APARATO = /^reto-cintia-(musica|sonidos|rapida|rapido-sabe|frases|cuen
 const susClaves = () => ALMACEN.claves().filter((k) => k.startsWith("reto-cintia-") && !DEL_APARATO.test(k));
 const foto = () => Object.fromEntries(susClaves().map((k) => [k, ALMACEN.getItem(k)]));
 const tieneAlgo = () => { const c = miClub(); return c.dias > 0 || c.puntos > 0; };
-const volver = () => { location.hash = "club"; location.reload(); };
+// Lo que se estaba haciendo cuando hizo falta la cuenta (hoy, las ligas): {que, titulo, f}. Al tenerla, sigue solo. Al iniciar sesión se recarga la web, así que va apuntado en la pestaña.
+const A_MEDIAS = "reto-cintia-a-medias"; let traeCuenta = null;
+function conCuenta(s, f) { const c = laCuenta(); if (c && c.ficha) return f(); traeCuenta = { ...s, f }; abreCuenta(c ? "entrar" : "crear"); }
+function loDeAntes() { try { const s = JSON.parse(sessionStorage.getItem(A_MEDIAS)); sessionStorage.removeItem(A_MEDIAS); return s; } catch (e) { return null; } }
+const volver = () => {
+  if (traeCuenta) { try { sessionStorage.setItem(A_MEDIAS, JSON.stringify(traeCuenta)); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); } else location.hash = "club";
+  location.reload();
+};
 function entrarCon(r, junta) {
   const otro = r.jugador !== idJugador();
   let datos = r.datos;
@@ -121,8 +128,8 @@ const cSeis = () => `<fieldset class="c-seis"><legend>Tu equipo de rescate, en o
 const cEquipo = (e) => `<ol class="c-equipo">${e.map((i, k) => `<li><img src="${sprite(i)}" alt="" width="80" height="80"><b>${k + 1}. ${esc(NOMBRES_ES.pokemon[i])}</b></li>`).join("")}</ol>`;
 let pendiente = null, cerrable = true;
 const VISTAS = {
-  crear: () => `${cPuerta("crear")}<h2>Guarda lo que ganes</h2><p>Tus puntos, skins y logros en cualquier móvil o PC. Y el nombre, para ti.</p>${cNombre(nombreGuardado())}<small>Sale en el ranking. Mejor un mote que tu nombre real.</small>
-    ${cContra("c-contra", "Contraseña", "new-password", "De 8 caracteres o más. Que no sea la de otra cuenta tuya.")}${cMal}<button class="boton oro">Crear cuenta</button>${$("club").open ? "" : cBoton("Ver mi perfil sin cuenta", "perfil")}
+  crear: () => `${cPuerta("crear")}${traeCuenta ? `<h2>${esc(traeCuenta.titulo)}</h2><p>En las ligas se entra con cuenta, para que nadie juegue en tu nombre. Nombre y contraseña, sin correo.</p>` : "<h2>Guarda lo que ganes</h2><p>Tus puntos, skins y logros en cualquier móvil o PC. Y el nombre, para ti.</p>"}${cNombre(nombreGuardado())}<small>Sale en el ranking. Mejor un mote que tu nombre real.</small>
+    ${cContra("c-contra", "Contraseña", "new-password", "De 8 caracteres o más. Que no sea la de otra cuenta tuya.")}${cMal}<button class="boton oro">Crear cuenta</button>${$("club").open || traeCuenta ? "" : cBoton("Ver mi perfil sin cuenta", "perfil")}
     <p class="c-letra">No hace falta cuenta para jugar. Si tienes menos de 14, créala con alguien de casa. <a href="privacidad.html" target="_blank" rel="noopener">Qué guardo y qué no</a></p>`,
   rescate: () => `<h2>Tu equipo de rescate</h2><p>${pendiente.vuelve ? "Contraseña cambiada. El equipo de antes ya no vale: ahora son estos seis, en este orden. Haz captura." : "Si olvidas la contraseña, entras con estos seis, en este orden. Haz captura, que no te los puedo volver a enseñar."}</p>${cEquipo(pendiente.equipo)}${cMal}<button class="boton oro">Ya tengo la captura</button>
     <p class="c-letra">No se lo enseñes a nadie. Con esto se entra en tu cuenta.</p>`,
@@ -130,7 +137,7 @@ const VISTAS = {
   rescatar: () => `<h2>Vuelve con tu equipo</h2>${cNombre((laCuenta() || {}).nombre || "")}${cSeis()}${cContra("c-contra", "Contraseña nueva", "new-password", "De 8 caracteres o más.")}${cMal}<button class="boton oro">Cambiar la contraseña</button>${cBoton("Volver", "entrar")}`,
   juntar: () => `<h2>Hola otra vez, ${esc(pendiente.r.nombre)}</h2><p>Aquí tenías ${miClub().saldo} PB de jugar sin cuenta. ¿Los sumo a la tuya?</p><button class="boton oro">Sí, júntalos</button>${cBoton("No, déjalos", "nojunta")}<p class="c-letra">Si dices que no, vuelven cuando salgas de la cuenta.</p>`,
   clave: () => `<h2>Cambiar la contraseña</h2>${cNombre(laCuenta().nombre, "readonly")}${cContra("c-vieja", "La de ahora", "current-password")}${cContra("c-contra", "La nueva", "new-password", "De 8 caracteres o más.")}${cMal}<button class="boton oro">Cambiarla</button>${cBoton("Volver", "cierra")}<p class="c-letra">Se cerrará en los demás sitios donde hayas entrado.</p>`,
-  borrar: () => `<h2>Borrar la cuenta</h2><p>Se borra del servidor y el nombre queda libre. No se puede deshacer. Tu entrenador se queda en este navegador, y lo que ya salió en el ranking también.</p>${cNombre(laCuenta().nombre, "readonly")}${cContra("c-vieja", "Contraseña", "current-password")}${cMal}<button class="boton c-peligro">Borrar mi cuenta</button>${cBoton("Mejor no", "cierra")}`,
+  borrar: () => `<h2>Borrar la cuenta</h2><p>Se borra del servidor y el nombre queda libre. No se puede deshacer. También sales de tus ligas. Tu entrenador se queda en este navegador, y lo que ya salió en el ranking también.</p>${cNombre(laCuenta().nombre, "readonly")}${cContra("c-vieja", "Contraseña", "current-password")}${cMal}<button class="boton c-peligro">Borrar mi cuenta</button>${cBoton("Mejor no", "cierra")}`,
   quitar: () => `<h2>Quitar la cuenta de aquí</h2><p>Se pierde lo que hayas hecho en este navegador desde la última vez que se guardó. La cuenta sigue existiendo.</p><button class="boton c-peligro">Quitarla</button>${cBoton("Volver", "entrar")}`,
   hecho: () => `<h2>${pendiente.titulo}</h2><p>${pendiente.texto}</p><button class="boton oro">${pendiente.boton || "Seguir"}</button>`,
 };
@@ -164,8 +171,9 @@ const ENVIOS = {
     const { n, clave, rescate } = pendiente; let r;
     try { r = await pide("crear", { nombre: n, clave: await clave, rescate: await rescate, jugador: idJugador(), datos: paraGuardar() }); }
     catch (e) { if (e.message === "ocupado" || e.message === "nombre") abreCuenta("crear"); throw e; }
-    const llega = miClub().saldo; ponerNombre(r.nombre); ALMACEN.setItem(CTA, JSON.stringify({ ficha: r.ficha, nombre: r.nombre, version: r.version })); cuentaSucia(); mandarClub(); contar("cuenta-nueva");
-    pendiente = { titulo: "Cuenta creada", texto: `Tu entrenador ya está a salvo${llega ? `, con sus ${llega} PB` : ""}. De Cintia no te salva nadie.`, boton: "Ver mi perfil" }; abreCuenta("hecho"); verClub();
+    ponerNombre(r.nombre); ALMACEN.setItem(CTA, JSON.stringify({ ficha: r.ficha, nombre: r.nombre, version: r.version })); apuntaClub("logro-cuenta"); const llega = miClub().saldo; cuentaSucia(); mandarClub(); contar("cuenta-nueva");
+    if (traeCuenta) { const s = traeCuenta; contar("cuenta-nueva-liga"); verClub(); $("mi-cuenta").close(); return s.f(); }      // sin pantalla de más: a la liga
+    pendiente = { titulo: "Cuenta creada", texto: `Tu entrenador ya está a salvo${llega ? `, con sus ${llega} PB` : ""}. Y ya puedes llevar al Dúo ranger.`, boton: "Ver mi perfil" }; abreCuenta("hecho"); verClub();
   },
   async entrar() { const n = nombreBien(); if (!n) return; const c = valor("c-contra"); if (!c) return malCuenta("Falta la contraseña."); trasEntrar(await pide("entrar", { nombre: n, clave: await calcula("clave", n, c) })); },
   async rescatar() {
@@ -184,7 +192,7 @@ const ENVIOS = {
     await pide("borrar", { clave: await calcula("clave", nombre, v) }, { ficha });
     [CTA, ANTES].forEach((k) => ALMACEN.removeItem(k)); pendiente = { titulo: "Cuenta borrada", texto: "Sigues jugando como siempre, sin cuenta." }; abreCuenta("hecho"); verClub();
   },
-  async quitar() { olvidar(); volver(); },
+  async quitar() { traeCuenta = null; olvidar(); volver(); },
   async hecho() { const ver = pendiente.boton; $("mi-cuenta").close(); if (ver) abrePerfil(); },
 };
 const OTRAS = { rescatar: { mal: "Ese nombre y ese equipo no coinciden. Mira bien el orden." }, clave: { mal: "La contraseña de ahora no es esa." }, borrar: { mal: "La contraseña no es esa." } };
@@ -195,7 +203,7 @@ async function conCalma(b, v, f) {                      // un envío cada vez, c
   finally { ocupada = false; b.disabled = false; b.textContent = t; }
 }
 function verCuenta() {                                  // la pestaña «Cuenta» del perfil y el botón de la barra
-  const c = laCuenta(); verBarra();
+  const c = laCuenta(); if (c && c.ficha) apuntaClub("logro-cuenta"); verBarra();      // también las de antes del 17/12
   $("club-vistas").querySelector("[data-v=cuenta]").hidden = !CUENTAS; if (!CUENTAS) return;
   $("club-cuenta").innerHTML = c && c.ficha ? `<h3>${esc(c.nombre)}</h3><p>Todo se guarda solo. Entra con este nombre en otro móvil o PC y sigues donde estabas.</p><p class="estado mal" id="club-mal" role="alert"></p><button type="button" class="boton" data-cuenta="clave">Cambiar la contraseña</button><button type="button" class="boton" data-cuenta="salir">Salir de la cuenta</button><button type="button" class="enlace" data-cuenta="borrar">Borrar la cuenta</button>`
     : c ? `<h3>Tu sesión se ha cerrado</h3><p>Entra para seguir guardando.</p><button type="button" class="boton oro" data-cuenta="entrar">Iniciar sesión</button>`
@@ -220,7 +228,7 @@ if (CUENTAS) {
     if (b.dataset.cuenta === "salir") conCalma(b, "salir", async () => { await salirCuenta(); history.replaceState(null, "", location.pathname + location.search); location.reload(); }); else abreCuenta(b.dataset.cuenta); };
   $("mi-cuenta-cerrar").onclick = () => { if (!ocupada) d.close(); };
   d.addEventListener("cancel", (e) => { if (!cerrable || ocupada) e.preventDefault(); });
-  d.addEventListener("close", () => { $("mi-cuenta-form").innerHTML = ""; pendiente = null; verCuenta(); });
+  d.addEventListener("close", () => { $("mi-cuenta-form").innerHTML = ""; pendiente = traeCuenta = null; verCuenta(); if (DIA) rachaPortada(); });
   $("mi-cuenta-form").onsubmit = (e) => { e.preventDefault(); const v = vista; if (ENVIOS[v]) conCalma(e.submitter || $("mi-cuenta-form").querySelector(".boton:not([data-va])"), v, ENVIOS[v]); };
   $("mi-cuenta-form").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -231,6 +239,6 @@ if (CUENTAS) {
     else if (v === "nojunta") { entrarCon(pendiente.r, false); volver(); }
     else abreCuenta(v);
   };
-  traerCuenta(); const c = laCuenta(); if (c && c.sucia) cuentaSucia();
+  traerCuenta(); if (DIA) rachaPortada(); const c = laCuenta(); if (c && c.sucia) cuentaSucia();
 }
 verCuenta();

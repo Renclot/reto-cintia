@@ -29,19 +29,39 @@ function porDelante(v) {
   return null;
 }
 function textoPresumir(gano, tumbados, esteCombate) {
-  const azar = alAzar(P.modo), v = esteCombate ? { gano, n: gano ? 6 : tumbados, intentos: 0 } : comoVas(gano, tumbados), p = esteCombate ? null : porDelante(v);
+  const azar = alAzar(P.modo), v = esteCombate ? { gano, n: gano ? 6 : tumbados, intentos: 0 } : comoVas(gano, tumbados), p = esteCombate ? null : (miPuesto(gano) || {}).corto ? miPuesto(gano) : porDelante(v), van = esteCombate || P.modo !== "aleatorio" ? 0 : ganadas("aleatorio");
   const veces = v.gano && v.intentos === 1 ? ", a la primera" : v.intentos ? `, ${cuantos(v.intentos)}` : "";
   return [`Reto Cintia, día ${DIA.dia}${P.modo === "tope" ? "" : `, modo ${NOMBRE_CORTO[P.modo]}`}`,
-    `${"🟣".repeat(v.n)}${"⚫".repeat(6 - v.n)} ${v.gano ? "Le he ganado" : `${v.n} de 6`}${veces}`, p && p.corto,
+    `${"🟣".repeat(v.n)}${"⚫".repeat(6 - v.n)} ${van > 1 ? `Le he ganado ${van} veces hoy` : `${v.gano ? "Le he ganado" : `${v.n} de 6`}${veces}`}`, p && p.corto,
     esteCombate && azar ? "Te dejo mi mismo equipo. ¿Le ganas tú?" : azar ? "¿Le ganas tú?" : "Es el mismo equipo para todos. ¿Le ganas tú?"].filter(Boolean).join("\n") + "\n";
 }
-function cartelPresumir(gano, tumbados) {
-  const v = comoVas(gano, tumbados), p = porDelante(v);
-  return `<div class="r-presume">${p ? `<p><b>${p.grande}</b><span>${p.texto}</span></p>` : ""}<button type="button" class="boton linea" id="r-copiar">Copiar mi resultado</button></div>`;
+// Al acabar: en qué puesto vas hoy en ese modo y qué te hace falta para subir
+function miPuesto(gano) {
+  if (conSuEquipo() || !RANKING.length) return null;
+  const { todos } = tablaRanking(true, P.modo, true), n = todos.findIndex((r) => r.quien === idJugador()); if (n < 0 || todos.length < NUM_MINIMO) return null;
+  const yo = todos[n], con = (x) => todos.filter((r) => r !== yo && porPuesto(r, { ...yo, intentos: yo.intentos + 1, ...x }) < 0).length + 1, varias = P.modo === "aleatorio"; let sube = "";
+  if (varias && yo.w) { const p = con({ w: yo.w + 1 }); if (p <= n) sube = `Otra victoria y pasas al ${miles(p)}.º`; }
+  else if (!yo.w) for (let k = Math.max(yo.mejor, 0) + 1; k < 7 && !sube; k++) { const p = con(k === 6 ? { w: 1, mejor: 6 } : { mejor: k }); if (p <= n * .8) sube = `${k === 6 ? "Gánale" : `Túmbale a ${k}`} y pasas al ${miles(p)}.º`; }
+  return { grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
 }
-async function copiarResultado(gano, tumbados) {
-  const b = $("r-copiar"), v = comoVas(gano, tumbados), bien = await alPortapapeles(textoPresumir(gano, tumbados) + (alAzar(P.modo) ? WEB : enlaceReto(v.gano, v.n)), b);
-  contar("resultado-copiar"); b.textContent = bien ? "Copiado. Pégalo donde quieras" : "Cópialo de aquí abajo";
+function cartelPresumir(gano, tumbados, boton = true) {
+  const p = miPuesto(gano) || porDelante(comoVas(gano, tumbados));
+  return p ? `<div class="r-presume"><p><b>${p.grande}</b><span>${p.texto}</span></p>${boton ? '<button type="button" class="enlace" id="r-copiar">Compartir mi resultado</button>' : ""}</div>` : "";
+}
+function compartirResultado(gano, tumbados) {
+  const v = comoVas(gano, tumbados); contar("resultado-compartir");
+  return compartir(textoPresumir(gano, tumbados), alAzar(P.modo) ? WEB : enlaceReto(v.gano, v.n), $("r-copiar"), "resultado-enviado");
+}
+// Donde no hay menú de compartir (dentro de Instagram en Android, algunos ordenadores): directo a cada sitio
+function hojaCompartir(texto, enlace, cuenta, imagen) {
+  let d = $("comparte"); if (!d) { d = document.createElement("dialog"); d.id = "comparte"; d.className = "r-pide"; d.setAttribute("aria-label", "Compartir"); document.body.append(d); d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("a, [data-cierra]")) d.close(); }); }
+  const t = encodeURIComponent(texto + enlace), copiaImg = imagen && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write;
+  d.innerHTML = `<h2>¿A quién se lo mandas?</h2>${imagen ? `<figure><img src="${URL.createObjectURL(imagen)}" alt="Tu carta"><figcaption>Mantén pulsada la imagen para guardarla.</figcaption></figure>` : ""}<div class="comparte-a">${[["WhatsApp", "https://wa.me/?text=" + t], ["Telegram", `https://t.me/share/url?url=${encodeURIComponent(enlace)}&text=${encodeURIComponent(texto.trim())}`], ["X", "https://x.com/intent/post?text=" + t]].map(([n, u], k) => `<a class="boton${k ? "" : " oro"}" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>
+    ${copiaImg ? '<button type="button" class="boton" id="comparte-img">Copiar la imagen</button>' : ""}<button type="button" class="enlace" id="comparte-copia">Copiar el mensaje</button><button type="button" class="enlace" data-cierra>Cerrar</button>`;
+  d.querySelector(".comparte-a").addEventListener("click", (e) => { if (e.target.closest("a")) contar(cuenta); });
+  $("comparte-copia").onclick = async (e) => { const b = e.currentTarget, bien = await alPortapapeles(texto + enlace, b); if (bien) contar(cuenta); b.textContent = bien ? "Copiado" : "Cópialo de aquí"; };
+  if (copiaImg) $("comparte-img").onclick = async (e) => { const b = e.currentTarget; try { await navigator.clipboard.write([new ClipboardItem({ "image/png": imagen })]); contar(cuenta); b.textContent = "Copiada. Pégala donde quieras"; } catch (x) { b.textContent = "No se ha podido copiar"; } };
+  if (!d.open) d.showModal ? d.showModal() : d.setAttribute("open", "");
 }
 // La racha, al acabar: en qué día vas y qué cae si vuelves
 function cartelRacha() {
@@ -51,9 +71,39 @@ function cartelRacha() {
     <p><b>${r.seguidos === 1 ? "Primer día de racha" : `Llevas ${r.seguidos} días seguidos`}</b>${cuandoHayEquipo()} Vuelve y son ${sig}: +${PREMIO_RACHA[r.dia % 7]} PB.</p>
     ${premio ? `<p class="r-racha-premio"><span>${premio.ver}</span>Te ${premio.en === 1 ? "falta 1 día" : `faltan ${premio.en} días`} para ${premio.que}.</p>` : ""}</div>`;
 }
+// ---------- la meta entre todos (17/12): todas las palizas en modo Renclot, de todos los días ----------
+// METAS está en app.js, que la necesitan el ranking y la tienda. Al llegar se queda apuntado: el premio no se pierde aunque se lea una copia vieja.
+const META_ABIERTA = false;                            // pasa a ser diaria
+function contarPalizas() {
+  PALIZAS = RANKING.reduce((n, f) => n + (f.modo === "tope" && f.evento === "derrota" ? f.n : 0), 0);
+  for (const [n, skins] of METAS) if (PALIZAS >= n) for (const s of skins) ALMACEN.setItem("reto-cintia-meta-" + s, "1");
+  const d = $("meta-todos"), k = METAS.findIndex((m) => !metaHecha(m[1][0])), antes = METAS[(k < 0 ? METAS.length : k) - 1]; d.hidden = !META_ABIERTA || !PALIZAS; if (d.hidden) return;
+  const [n, skins, quien, titulo] = METAS[k < 0 ? METAS.length - 1 : k];
+  d.innerHTML = `<span class="meta-quien">${skins.map((s) => ent(s, 2)).join("")}</span><div><h2>${k < 0 ? `${miles(n)} palizas. Esto es histórico` : titulo}</h2>
+    <p><b>${miles(PALIZAS)}</b> palizas de Cintia entre todos.${k < 0 ? "" : ` A las ${miles(n)} os lleváis a ${quien}.`}</p>
+    <span class="barra-meta"><i style="width:${Math.min(100, PALIZAS / n * 100)}%"></i></span>
+    <p class="nota">${k < 0 ? "" : "Gratis, de entrenador, si has acabado algún combate. Aquí perder también suma."}${antes ? ` Ya son vuestros ${antes[2]}. <a href="#club">Ponérmelos</a>` : ""}</p></div>`;
+}
+// La de Instagram (Pau, 17/12): para todos, en tres escalones. El número va en insta.json, que se cambia a mano. Los dibujos (img/reto/1.png y 2.png) NO se suben
+// hasta llegar a su escalón: lo que está en la web lo ve cualquiera.
+const INSTA = [[1000, "La silueta del próximo rival"], [5000, "Quién es el próximo rival"], [10000, "El reto contra él"]];
+async function metaInsta() {
+  const j = await (await fresco("insta.json")).json(), n = Number(j.seguidores), d = $("meta-insta"); if (!(n > 0)) return;
+  const k = INSTA.findIndex((m) => n < m[0]), va = k < 0 ? INSTA.length : k, [tope, que] = INSTA[Math.min(va, INSTA.length - 1)];
+  d.innerHTML = `<span class="meta-quien meta-rival" aria-hidden="true">?</span><div><p>${va > 2 ? "Reto nuevo abierto: lo habéis conseguido entre todos." : `${que}, a los ${miles(tope)} en Instagram.`}</p>
+    <span class="barra-meta"><i style="width:${Math.min(100, n / tope * 100)}%"></i></span>
+    <p class="nota">Vamos ${miles(n)} <a href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Seguirme</a></p></div>`;
+  if (va) { const i = new Image(); i.alt = ""; i.onload = () => d.querySelector(".meta-rival").replaceChildren(i); i.src = `img/reto/${Math.min(va, 2)}.png`; }
+  d.querySelector("a").onclick = () => contar("meta-instagram"); d.hidden = false;
+}
+metaInsta().catch(() => {});      // sin insta.json no se enseña nada
+const palizaNumero = () => { const m = META_ABIERTA && PALIZAS && METAS.find((x) => PALIZAS < x[0]); return m ? `Otra paliza para el bote: faltan ${miles(m[0] - PALIZAS)} para ${m[2]}. ` : ""; };
 // En la portada, si vuelves
 function rachaPortada() {
   const r = miClub().racha, p = document.querySelector(".jugar-ya > p:last-child"); if (!p) return;
-  p.textContent = !r.seguidos ? "Sin instalar nada y sin cuenta." : r.hechoHoy ? (r.seguidos > 1 ? `Llevas ${r.seguidos} días seguidos. Hoy ya cuenta.` : "Hoy ya cuenta para tu racha.") : `Llevas ${r.seguidos} ${r.seguidos === 1 ? "día" : "días seguidos"}. Acaba un combate hoy y son ${r.seguidos + 1}.`;
+  const c = miClub();
+  const va = typeof laCuenta === "function" && CUENTAS, cta = va && laCuenta(), invitado = va && new URLSearchParams(location.search).get("liga");
+  if (!c.dias) { p.innerHTML = (cta ? "" : invitado ? "Para jugar no hace falta cuenta. Para la liga, sí. " : "Sin instalar nada y sin cuenta. ") + 'Empiezas en modo Renclot, el más bestia. <a href="#rapido">Ver los otros tres</a>'; return; }
+  p.textContent = !r.seguidos ? (c.mejorRacha > 1 ? `Se te cortó la racha. Acaba un combate hoy y empiezas otra: +${PREMIO_RACHA[0]} PB.` : `Ya hay otro equipo. Acaba un combate hoy y empiezas racha: +${PREMIO_RACHA[0]} PB.`) : r.hechoHoy ? (r.seguidos > 1 ? `Llevas ${r.seguidos} días seguidos. Hoy ya cuenta.` : "Hoy ya cuenta para tu racha.") : `Llevas ${r.seguidos} ${r.seguidos === 1 ? "día" : "días seguidos"}. Acaba un combate hoy y son ${r.seguidos + 1}.`;
 }
 if (DIA) rachaPortada();

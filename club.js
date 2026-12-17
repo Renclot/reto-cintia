@@ -2,10 +2,11 @@
 // No hay nada guardado aparte: los puntos salen del registro de partidas, así que el ranking puede comprobar lo que lleva cada uno.
 // Lo que no sale de ahí se apunta en el mismo registro con modo «club»: rapido-compra-s14, rapido-lleva-s14.bazul.psuper.t3 y rapido-logro-barrida.
 "use strict";
-const ALTO = [66,66,55,65,56,54,66,72,48,76,69,77,71,73,68,74,72,69,66,73,51,52,49,73,75,73,67,73,44,78,73,75,71,76,75,70,72,52,74,75,70,67,62,69,55,41,73,62,53,76,77,75,74,72,70,67,73,71,77,53,56,54,75,64,79,51,64,76,79,80,76,76,78,73,74,79,73,75,60,57,76,71,71,70,68,68,80,78,78,68,80,80,77,74,63,66,65,80,67,80,71,80,80,66,65];      // lo que mide cada entrenador en la hoja (graficos/sacar_club.py)
+const ALTO = [66,66,55,65,56,54,66,72,48,76,69,77,71,73,68,74,72,69,66,73,51,52,49,73,75,73,67,73,44,78,73,75,71,76,75,70,72,52,74,75,70,67,62,69,55,41,73,62,53,76,77,75,74,72,70,67,73,71,77,53,56,54,75,64,79,51,64,76,79,80,76,76,78,73,74,79,73,75,60,57,76,71,71,70,68,68,80,78,78,68,80,80,77,74,63,66,65,80,67,80,71,80,80,66,65,65,65,71,74,70,67];      // lo que mide cada entrenador en la hoja (graficos/sacar_club.py)
 
 // ---------- cuánto se gana ----------
 const PREMIO_RACHA = [5, 6, 8, 10, 12, 15, 25];        // por acabar un combate cada día; al séptimo se vuelve a empezar
+const PB_REPE = 2;                                     // en Aleatorio, cada victoria después de la primera del día (las 10 primeras)
 const PB_MODO = { tope: [3, 50], normal: [2, 20], aleatorio: [1, 10], lloron: [0, 2] };      // cada día y modo: [por cada tumbado en tu mejor intento, por ganar]
 
 // ---------- catálogo ----------
@@ -24,8 +25,10 @@ const CATALOGO = {
     ...aVeces(450, "86 Helio|97 Jericor"),
     ["103", "León de Diamante", { si: (c) => c.mejorRacha >= 3, como: "Juega 3 días seguidos" }],
     ["104", "Maya de Perla", { si: (c) => c.mejorRacha >= 3, como: "Juega 3 días seguidos" }],
+    ...[[82, "Los de la tele"], [105, "Eco"], [106, "Lira"], [107, "Lucho"], [108, "Liza"], [109, "Nancho"], [110, "Rizzo"]].map(([s, n]) => [String(s), n, { si: (c) => metaHecha(s) && c.dias >= 1, como: "Meta entre todos" }]),
     ["95", "León de viaje", { si: (c) => c.semanas >= 1, como: "Completa una racha de 7 días" }],
     ["96", "Maya de viaje", { si: (c) => c.semanas >= 1, como: "Completa una racha de 7 días" }],
+    ["31", "Dúo ranger", { si: (c) => c.logros.has("cuenta"), como: "Crea tu cuenta" }],
     ["63", "El rival", { si: (c) => c.logros.size >= 20, como: "Consigue 20 logros" }],
     ["69", "Cintia", { si: (c) => c.ganados.tope >= 1, como: "Gánale en modo Renclot" }]],
   b: [["azul", "Azul", 0], ["verde", "Verde", 20], ["roja", "Roja", 20], ["amarilla", "Amarilla", 20], ["rosa", "Rosa", 20], ["morada", "Morada", 20], ["turquesa", "Turquesa", 20], ["marron", "Marrón", 20],
@@ -41,14 +44,20 @@ const CATALOGO = {
     ...[["20", "Nadie me juzga", "sinjuicio"], ["21", "Cabeza de Shuckle", "cabezon"], ["22", "A esto he venido", "cien"], ["23", "Vivo aquí", "quinientas"], ["24", "Casi", "cinco"], ["25", "A la primera", "primera"],
       ["26", "De milagro", "milagro"], ["27", "Ni un rasguño", "intocable"], ["28", "Toda la semana", "semana"], ["29", "Pesadilla de Cintia", "tresreyes"], ["30", "A estas horas", "noche"]]
       .map(([id, n, l]) => [id, n, { si: (c) => c.logros.has(l), como: () => `Logro «${(LOGRO.get(l) || {}).n}»` }])],
+  n: [["0", "Blanco", 0], ...[["oro", "Oro"], ["naranja", "Naranja"], ["rojo", "Rojo"], ["rosa", "Rosa"], ["morado", "Morado"], ["azul", "Azul"], ["turquesa", "Turquesa"], ["verde", "Verde"]].map(([id, n]) => [id, n, { si: (c) => c.logros.has("cuenta"), como: "Con tu cuenta" }])],
 };
+// Colores del nombre: solo con cuenta. Los mismos, más oscuros sobre papel, en estilo.css (.nc-…)
+const COLORES = { oro: "#ffe05a", naranja: "#ffb066", rojo: "#ff8f80", rosa: "#ff9fd0", morado: "#cda8ff", azul: "#8fc4ff", turquesa: "#5fe0d8", verde: "#7be093" };
+// Lo que cuesta cada título: 0 común, 1 raro, 2 épico, 3 legendario
+const EPICO = [["Común", "#d9d2de"], ["Raro", "#7cc4ff"], ["Épico", "#d19bff"], ["Legendario", "#ffb020"]], RAROS = { 1: "7 8 9 20 28 30", 2: "10 21 22 24 26 27", 3: "23 25 29" };
+const rareza = (t) => Number(Object.keys(RAROS).find((k) => RAROS[k].split(" ").includes(String(t))) || 0);
 const COSA = new Map(Object.entries(CATALOGO).flatMap(([k, l]) => l.map(([id, n, p]) => [k + id, { k, id, n, p }])));
 
 // ---------- logros ----------
 // si(c): sale solo del registro. Sin «si»: se apunta al acabar el combate (logrosDelCombate). x: secreto hasta que cae.
 const GRUPOS = [
   ["Tumbar a Cintia", [
-    ["paliza", 440, "Empezamos bien", "Pierde tu primer combate", 5, (c) => c.derrotas >= 1],
+    ["paliza", 440, "Empezamos bien", "Pierde tu primer combate", 15, (c) => c.derrotas >= 1],
     ["una", 442, "Uno menos", "Túmbale uno en modo Renclot", 5, (c) => c.mejorTope >= 1],
     ["tres", 350, "A medio camino", "Túmbale tres en modo Renclot", 10, (c) => c.mejorTope >= 3],
     ["cuatro", 448, "Se pone interesante", "Túmbale cuatro en modo Renclot", 20, (c) => c.mejorTope >= 4],
@@ -90,9 +99,10 @@ const GRUPOS = [
     ["cero", 191, "Con buena intención", "Pierde sin tumbarle ninguno", 5],
     ["juntos", 101, "Nos vamos todos", "Caed los dos a la vez", 60],
     ["gible", 443, "Ya nos conocemos", "Que Garchomp te tumbe a cuatro", 10],
-    ["flor", 406, "Alérgico a las flores", "Que Roserade te tumbe a tres", 10],
+    ["flor", 406, "Alergia a las flores", "Que Roserade te tumbe a tres", 10],
     ["duelo", 57, "Duelo ganado", "Gánale a Cintia con el equipo de un colega", 15]]],
   ["Presumir", [
+    ["cuenta", 233, "Con papeles", "Crea tu cuenta", 10],
     ["estreno", 235, "De estreno", "Compra algo en la tienda", 5, (c) => c.compradas >= 1],
     ["blanco", 350, "De punta en blanco", "Lleva puestos entrenador, banda, Ball y título que no sean los de serie", 20, (c) => c.completo],
     ["armario", 441, "No cabe en el armario", "Ten 10 entrenadores", 40, (c) => c.cuantos("s") >= 10],
@@ -120,7 +130,7 @@ function logrosDelCombate(R, gano) {
 
 // ---------- las cuentas de cada uno ----------
 // filas = sus filas del registro, en orden. mio = lo apuntado en este navegador, que va por delante del registro unos minutos.
-const vacio = () => ({ i: 0, d: 0, v: 0, m: -1, iv: 0 });
+const vacio = () => ({ i: 0, d: 0, v: 0, m: -1, iv: 0, w: 0 });
 const enDia = (dias, f, m) => { if (!dias.has(f)) dias.set(f, {}); const d = dias.get(f); return d[m] || (d[m] = vacio()); };
 function casillas(filas, suelto = () => {}) {          // el registro, día a día y modo a modo
   const dias = new Map();
@@ -130,7 +140,7 @@ function casillas(filas, suelto = () => {}) {          // el registro, día a d�
     if (!PB_MODO[f.modo]) continue;
     const c = enDia(dias, f.fecha, f.modo);
     if (x) c.m = Math.max(c.m, +x[1]);
-    if (e === "intento") c.i += f.n; else if (e.startsWith("derrota")) c.d += f.n; else if (e === "victoria" && !c.v) { c.v = 1; c.m = 6; c.iv = c.i; }
+    if (e === "intento") c.i += f.n; else if (e.startsWith("derrota")) c.d += f.n; else if (e === "victoria") { c.w += f.n; if (!c.v) { c.v = 1; c.m = 6; c.iv = c.i; } }
   }
   return dias;
 }
@@ -142,7 +152,7 @@ function clubDe(filas, mio) {
   if (mio) {
     for (const [f, d] of Object.entries(mio.dias)) for (const [m, x] of Object.entries(d)) {
       const c = enDia(dias, f, m); if (x.v && !c.v) c.iv = x.iv;
-      c.i = Math.max(c.i, x.i); c.d = Math.max(c.d, x.d); c.m = Math.max(c.m, x.m); c.v = c.v || x.v;
+      c.i = Math.max(c.i, x.i); c.d = Math.max(c.d, x.d); c.m = Math.max(c.m, x.m); c.v = c.v || x.v; c.w = Math.max(c.w, x.w || 0);
     }
     mio.otros.forEach(suelto); if (mio.lleva) lleva = puesto(mio.lleva);
   }
@@ -153,7 +163,7 @@ function clubDe(filas, mio) {
     for (const [m, x] of Object.entries(d)) {
       if (x.d || x.v || x.m >= 0) { acabado = true; c.modos.add(m); }
       hoyD += x.d; if (x.v) c.ganados[m]++;
-      c.puntos += PB_MODO[m][0] * Math.max(0, x.m) + PB_MODO[m][1] * x.v;
+      c.puntos += PB_MODO[m][0] * Math.max(0, x.m) + PB_MODO[m][1] * x.v + (m === "aleatorio" ? PB_REPE * Math.min(10, Math.max(0, x.w - 1)) : 0);
     }
     c.derrotas += hoyD; if (hoyD >= 25) c.malDia = true;
     if (d.tope) { c.mejorTope = Math.max(c.mejorTope, d.tope.m); if (d.tope.v && d.tope.iv === 1) c.aLaPrimera = true; if (d.tope.v && d.tope.iv >= 50) c.cabezon = true; }
@@ -162,7 +172,7 @@ function clubDe(filas, mio) {
   // la racha: días del reto seguidos (si un día no hubo reto, no se rompe); del 7 se vuelve al 1
   jugados.sort((a, b) => a - b); let pos = 0, seguidos = 0; c.mejorRacha = 0;
   jugados.forEach((n, k) => { const sigue = k && n === jugados[k - 1] + 1; pos = sigue ? pos % 7 + 1 : 1; seguidos = sigue ? seguidos + 1 : 1; c.mejorRacha = Math.max(c.mejorRacha, seguidos); c.puntos += PREMIO_RACHA[pos - 1]; if (pos === 7) c.semanas++; });
-  const ultimo = jugados.at(-1), hechoHoy = ultimo === DIA.dia;
+  const ultimo = jugados[jugados.length - 1], hechoHoy = ultimo === DIA.dia;
   c.racha = { hechoHoy, dia: hechoHoy || ultimo === DIA.dia - 1 ? pos : 0, seguidos: hechoHoy || ultimo === DIA.dia - 1 ? seguidos : 0 };                                // en qué día de la racha vas
   if (!hechoHoy && c.racha.dia === 7) c.racha.dia = 0;
   const cumple = () => { for (const l of LOGROS) if (!c.logros.has(l.id) && (l.si ? l.si(c) : hechos.has(l.id))) { c.logros.add(l.id); c.puntos += l.pb; } };
@@ -173,14 +183,14 @@ function clubDe(filas, mio) {
   for (let otra = true; otra;) {                       // solo valen las compras que le llegan con sus puntos
     otra = false;
     for (const x of compras) { const o = COSA.get(x); if (o && o.p > 0 && !suyas.has(x) && c.gastado + o.p <= c.puntos) { suyas.add(x); c.gastado += o.p; c.compradas++; otra = true; } }
-    c.lleva = { b: "azul", p: "poke", t: "0", ...Object.fromEntries(Object.entries(lleva).filter(([k, id]) => c.tiene(k + id))) };
+    c.lleva = { b: "azul", p: "poke", t: "0", n: "0", ...Object.fromEntries(Object.entries(lleva).filter(([k, id]) => c.tiene(k + id))) };
     c.completo = !!c.lleva.s && c.lleva.s !== "0" && c.lleva.s !== "1" && c.lleva.b !== "azul" && c.lleva.p !== "poke" && c.lleva.t !== "0";
     cumple();
   }
   c.saldo = c.puntos - c.gastado;
   return c;
 }
-const suNombre = (o) => (o.k === "b" ? `la banda «${o.n}»` : o.k === "t" ? `el título «${o.n}»` : o.k === "p" ? `la ${o.n}` : esc(o.n));
+const suNombre = (o) => (o.k === "b" ? `la banda «${o.n}»` : o.k === "n" ? `el nombre en ${o.n.toLowerCase()}` : o.k === "t" ? `el título «${o.n}»` : o.k === "p" ? `la ${o.n}` : esc(o.n));
 const deSerie = (quien) => String([...quien].reduce((n, x) => n + x.charCodeAt(0), 0) % 2);      // sin elegir: León o Maya, siempre el mismo
 
 // ---------- lo mío ----------
@@ -192,12 +202,14 @@ const ponObjetivo = (x) => { OBJETIVO = x; if (x) ALMACEN.setItem("reto-cintia-o
 function miClub() { const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio()); if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
 function clubDeOtro(quien) { if (quien === idJugador()) return miClub(); const c = clubDe(FILAS_DE.get(quien) || []); if (!c.lleva.s) c.lleva.s = deSerie(quien); return c; }
 // Cada cosa que se apunta en el registro desde rapido_ui.js pasa antes por aquí
+const enRegistro = (modo) => ((casillas(FILAS_DE.get(idJugador()) || []).get(hoy) || {})[modo] || {}).w || 0;      // lo que hayas ganado hoy en otro aparato
 function apuntaMio(evento, modo) {
   if (!PB_MODO[modo]) return;
   const m = loMio(), d = (m.dias[hoy] = m.dias[hoy] || {}), c = (d[modo] = d[modo] || vacio()), x = /-([0-6])$/.exec(evento);
-  if (evento === "intento") c.i++; else if (evento === "victoria") { if (!c.v) c.iv = Math.max(intentosHoy("rapido-" + modo), c.i); c.v = 1; c.m = 6; } else if (evento.startsWith("derrota")) { c.d++; c.m = Math.max(c.m, x ? +x[1] : -1); }
+  if (evento === "intento") c.i++; else if (evento === "victoria") { if (c.v && !c.w) c.w = 1; if (!c.v) c.iv = Math.max(intentosHoy("rapido-" + modo), c.i); c.v = 1; c.m = 6; c.w = Math.max(c.w || 0, enRegistro(modo)) + 1; } else if (evento.startsWith("derrota")) { c.d++; c.m = Math.max(c.m, x ? +x[1] : -1); }
   guardaMio(m);
 }
+const teFaltan = (n) => `Te ${n === 1 ? "falta" : "faltan"} ${n} PB`;
 // Lo que falta por mandar se queda en m.faltan hasta que tenga nombre; de los cambios de ropa solo se manda el último
 let envio = 0;
 function apuntaClub(evento) {
@@ -220,21 +232,30 @@ function premioDelCombate(antes, R, gano) {
   verClub();
   return { total: c.puntos - antes.puntos, saldo: c.saldo, logros, racha, dia: c.racha.dia, combate: c.puntos - antes.puntos - racha - logros.reduce((n, l) => n + l.pb, 0) };
 }
-function cartelPremio(p) {
-  if (!p) return "";
+function cartelPremio(p, oferta = "") {
+  if (!p) return oferta;
   const x = COSA.get(OBJETIVO), falta = x && x.p > 0 ? x.p - p.saldo : 0, partes = [p.racha ? `Día ${p.dia} de racha: ${p.racha}` : "", p.combate ? `Combate: ${p.combate}` : "", p.logros.length ? `Logros: ${p.logros.reduce((n, l) => n + l.pb, 0)}` : ""].filter(Boolean).join(". ");
-  const meta = x ? (falta > 0 ? `Te faltan ${falta} PB para ${suNombre(x)}.` : `Ya te llega para ${suNombre(x)}.`) : "", ver = p.logros.slice(0, 2), mas = p.logros.length - ver.length;
-  if (!p.total) return `<p class="r-premio r-meta">${meta || `Tienes ${p.saldo} PB. Supera tu marca de hoy y caen más.`}</p>`;
+  const meta = x ? (falta > 0 ? `${teFaltan(falta)} para ${suNombre(x)}.` : `Ya te llega para ${suNombre(x)}.`) : "", ver = p.logros.slice(0, 1), mas = p.logros.length - ver.length;
+  if (!p.total) return `${meta ? `<p class="r-premio r-meta">${meta}</p>` : ""}${oferta}`;
   return `<div class="r-premio"><p><b>+${p.total} PB</b><span>${partes}.${meta ? ` ${meta}` : ` Tienes ${p.saldo}.`}</span></p>
-    ${ver.map((l) => `<p class="r-logro"><img src="${sprite(l.e)}" alt=""><span><b>${l.n}</b>${l.que}</span></p>`).join("")}${mas > 0 ? `<p>Y ${mas} ${mas === 1 ? "logro" : "logros"} más.</p>` : ""}</div>`;
+    ${ver.map((l) => `<p class="r-logro"><img src="${sprite(l.e)}" alt=""><span><b>${l.n}</b>${l.que}</span></p>`).join("")}${mas > 0 ? `<p>Y ${mas} ${mas === 1 ? "logro" : "logros"} más.</p>` : ""}${oferta}</div>`;
 }
 
 // ---------- dibujos ----------
 const ent = (s, z = 2, clase = "") => `<i class="ent ${clase}" style="--z:${z};--c:${s % 15};--f:${Math.floor(s / 15)};--a:${ALTO[s]}"></i>`;
 const banda = (b) => `background-image:url(img/club/${b}.png)`;
 const ballDe = (p) => `<img class="bola" src="img/club/ball_${p}.webp" alt="">`;
-const tituloDe = (t) => (t && t !== "0" ? COSA.get("t" + t).n : "");
+const tituloDe = (t) => (t && t !== "0" ? COSA.get("t" + t).n : ""), tituloHtml = (t) => (tituloDe(t) ? `<em class="ep${rareza(t)}">${tituloDe(t)}</em>` : "");
+const colorDe = (v) => (COLORES[v.n] ? "nc-" + v.n : "");
 let HOJA;
+// En cada modo, cómo vas hoy o lo que puedes ganar (solo si ya has jugado algo)
+function verModos(c) {
+  for (const i of document.querySelectorAll("input[name=rmodo]")) {
+    const m = i.value, d = (loMio().dias[hoy] || {})[m], s = i.nextElementSibling; let e = s.querySelector("small"); if (!e) s.append(e = document.createElement("small"));
+    e.hidden = !c.dias; e.textContent = !d || (!d.v && d.m < 0) ? `Hoy sin jugar. Hasta ${6 * PB_MODO[m][0] + PB_MODO[m][1]} PB` : d.v ? (m === "aleatorio" && d.w > 1 ? `Hoy le has ganado ${d.w} veces` : "Hoy ya le has ganado") : `Hoy llevas ${d.m} de 6`;
+  }
+}
+const vestirBoton = () => { const v = miClub().lleva; $("rk-viste").innerHTML = `<span class="cara" aria-hidden="true">${ent(+v.s, 2)}</span><span>Personalizar mi entrenador</span>`; };      // junto al ranking (Pau, 17/12)
 const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.png"; }));
 async function recorte(s, alto) {                      // un entrenador suelto, para la pantalla de combate
   const i = await hojaEnt(), c = document.createElement("canvas"), h = alto ? Math.min(alto, ALTO[s]) : 80; c.width = 80; c.height = h;
@@ -242,6 +263,10 @@ async function recorte(s, alto) {                      // un entrenador suelto, 
   return c.toDataURL();
 }
 const ESPALDA = { 0: 0, 1: 1, 63: 2, 90: 3, 91: 4, 92: 5, 93: 6, 94: 7, 95: 8, 96: 9 };
+async function vestirPortada() {                       // y en el VS de la portada, si ha elegido algo (17/12)
+  const m = document.querySelector(".vs-portada .tu"), i = m.querySelector("img"), { s, b } = miClub().lleva, k = /(^|\.)s\d/.test(loMio().lleva) ? s : "0"; if (m.dataset.va === k + b) return; m.dataset.va = k + b;
+  try { const src = k === "0" ? "img/vs/lucas.png" : await recorte(k, 54); if (m.dataset.va !== k + b) return; i.src = src; i.classList.toggle("cuerpo", k !== "0"); m.style.cssText = b === "azul" ? "" : banda(b); } catch (e) { m.dataset.va = ""; }
+}
 async function vestirCombate() {                       // tu entrenador y tu banda, en la entrada del combate
   const { s, b } = miClub().lleva, vs = $("r-juego").querySelector(".r-vs .tu"), lucas = $("r-juego").querySelector(".r-lucas");
   vs.style.cssText = b === "azul" ? "" : banda(b); vs.querySelector("img").classList.toggle("cuerpo", s !== "0");
@@ -255,23 +280,23 @@ async function vestirCombate() {                       // tu entrenador y tu ban
 let vistaClub = "tienda", abiertoAqui = false, pestana = "s", queMiro = "", todoAbierto = false;
 function fichaCosa(x, c) {
   const key = x.k + x.id, mio = c.tiene(key), puesto = c.lleva[x.k] === x.id, especial = typeof x.p === "object";
-  const dibujo = { s: () => ent(+x.id, 1), b: () => `<span class="muestra" style="${banda(x.id)}"></span>`, p: () => `<img src="img/club/ball_${x.id}.webp" alt="">`, t: () => "" }[x.k]();
+  const dibujo = { s: () => ent(+x.id, 1), b: () => `<span class="muestra" style="${banda(x.id)}"></span>`, p: () => `<img src="img/club/ball_${x.id}.webp" alt="">`, t: () => (x.id === "0" ? "" : `<em class="ep${rareza(x.id)}">${EPICO[rareza(x.id)][0]}</em>`), n: () => "" }[x.k]();
   const pie = puesto ? "Puesto" : mio ? "Tuyo" : especial ? (typeof x.p.como === "function" ? x.p.como() : x.p.como) : `${x.p} PB`;
-  return `<button type="button" data-cosa="${key}" class="${[mio ? "mio" : especial ? "cerrado" : c.saldo >= x.p ? "llega" : "", puesto ? "puesto" : "", queMiro === key ? "miro" : ""].join(" ")}" aria-pressed="${puesto}">${dibujo}<b>${x.n}</b><small>${pie}</small>${OBJETIVO === key && !mio ? "<small>Tu objetivo</small>" : ""}</button>`;
+  return `<button type="button" data-cosa="${key}" class="${[mio ? "mio" : especial ? "cerrado" : c.saldo >= x.p ? "llega" : "", puesto ? "puesto" : "", queMiro === key ? "miro" : ""].join(" ")}" aria-pressed="${puesto}">${dibujo}<b class="${x.k === "n" && x.id !== "0" ? "nc-" + x.id : x.k === "t" && x.id !== "0" ? "ep" + rareza(x.id) : ""}">${x.n}</b><small>${pie}</small>${OBJETIVO === key && !mio ? "<small>Tu objetivo</small>" : ""}</button>`;
 }
 function verClub() {
   if (!DIA) return;
   const c = miClub(), v = c.lleva, nombre = nombreGuardado(), x = COSA.get(queMiro), meta = COSA.get(OBJETIVO);
   $("club-ficha").style.cssText = banda(v.b);
-  $("club-ficha").innerHTML = `${ent(+v.s, 2)}<div><b>${esc(nombre || "Sin nombre")}</b>${tituloDe(v.t) ? `<span>${tituloDe(v.t)}</span>` : ""}</div>${ballDe(v.p)}`;
+  $("club-ficha").innerHTML = `${ent(+v.s, 2)}<div><b class="${colorDe(v)}">${esc(nombre || "Sin nombre")}</b>${tituloHtml(v.t)}</div>${ballDe(v.p)}`;
   $("club-saldo").innerHTML = `<strong>${miles(c.saldo)}</strong> PB`;
   document.querySelectorAll("#club-vistas button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === vistaClub));
   document.querySelectorAll("#club [data-vista]").forEach((d) => { d.hidden = d.dataset.vista !== vistaClub; });
   const va = c.racha.dia, hecho = c.racha.hechoHoy, toca = hecho ? va : va + 1;
   $("club-racha").innerHTML = PREMIO_RACHA.map((n, k) => `<li class="${k < va ? "si" : ""}${k + 1 === toca ? " hoy" : ""}"><small>Día ${k + 1}</small>${k < va ? ballDe(v.p) : ""}<b>+${n}</b></li>`).join("");
-  $("club-racha-que").textContent = hecho ? (va === 7 ? "Semana completa. Mañana empieza otra." : `Día ${va} hecho. Mañana, ${PREMIO_RACHA[va]} PB más.`) : va ? `Acaba un combate hoy y sigues la racha: +${PREMIO_RACHA[va]} PB.` : "Acaba un combate hoy y empiezas una racha. Vale perder, que nos conocemos.";
+  $("club-racha-que").textContent = hecho ? (va === 7 ? "Semana completa. Con el próximo equipo empieza otra." : `Día ${va} hecho. Con el próximo equipo, ${PREMIO_RACHA[va]} PB más.`) : va ? `Acaba un combate hoy y sigues la racha: +${PREMIO_RACHA[va]} PB.` : "Acaba un combate hoy y empiezas una racha. Vale perder, que nos conocemos.";
   $("club-meta").hidden = !meta || c.tiene(OBJETIVO);
-  if (meta && meta.p > 0) $("club-meta").innerHTML = `<p>${c.saldo >= meta.p ? `Ya te llega para ${suNombre(meta)}.` : `Tu objetivo: ${suNombre(meta)}. Te faltan ${meta.p - c.saldo} PB.`}</p><span class="barra-meta"><i style="width:${Math.min(100, c.saldo / meta.p * 100)}%"></i></span>`;
+  if (meta && meta.p > 0) $("club-meta").innerHTML = `<p>${c.saldo >= meta.p ? `Ya te llega para ${suNombre(meta)}.` : `Tu objetivo: ${suNombre(meta)}. ${teFaltan(meta.p - c.saldo)}.`}</p><span class="barra-meta"><i style="width:${Math.min(100, c.saldo / meta.p * 100)}%"></i></span>`;
   document.querySelectorAll("#club-pestanas button").forEach((b) => b.setAttribute("aria-selected", b.dataset.p === pestana));
   if (vistaClub === "logros") {
     $("club-logros").innerHTML = `<p class="nota">Llevas ${c.logros.size} de ${LOGROS.length} logros. Cada uno da PB.</p>` + GRUPOS.map(([g, l]) => `<h3>${g}</h3><ul>${l.map(([id]) => LOGRO.get(id)).map((q) => { const si = c.logros.has(q.id), oculto = q.x && !si;
@@ -282,16 +307,16 @@ function verClub() {
     $("club-mas").hidden = corto.length === l.length; $("club-mas").textContent = `Ver los ${l.length} entrenadores`;
   }
   const a = $("club-elige"); a.hidden = !x || c.tiene(queMiro) || typeof x.p === "object";
-  if (!a.hidden) a.innerHTML = c.saldo >= x.p ? `<p><b>${x.n}</b>Te quedarán ${c.saldo - x.p} PB.</p><button type="button" class="boton oro" data-compra="${queMiro}">Comprar por ${x.p} PB</button>`
-    : `<p><b>${x.n}</b>Te faltan ${x.p - c.saldo} PB.</p>${OBJETIVO === queMiro ? "<p>Ya es tu objetivo.</p>" : `<button type="button" class="boton oro" data-meta="${queMiro}">Ponerlo de objetivo</button>`}`;
-  $("ir-club").hidden = false; $("ir-club").innerHTML = `<span class="cara" style="${banda(v.b)}">${ent(+v.s, 2)}</span><span>Tu perfil${c.puntos ? `<b>${c.saldo} PB</b>` : ""}</span>`;
-  if (typeof verBarra === "function") verBarra();      // cuenta.js
+  if (!a.hidden) a.innerHTML = c.saldo >= x.p ? `<p><b>${x.n}</b>Te ${c.saldo - x.p === 1 ? "quedará" : "quedarán"} ${c.saldo - x.p} PB.</p><button type="button" class="boton oro" data-compra="${queMiro}">Comprar por ${x.p} PB</button>`
+    : `<p><b>${x.n}</b>${teFaltan(x.p - c.saldo)}.</p>${OBJETIVO === queMiro ? "<p>Ya es tu objetivo.</p>" : `<button type="button" class="boton oro" data-meta="${queMiro}">Ponerlo de objetivo</button>`}`;
+  $("ir-club").hidden = false; $("ir-club").innerHTML = `<span class="cara" style="${banda(v.b)}">${ent(+v.s, 2)}</span><span>${!c.compradas && typeof alcance === "function" && alcance(c).length ? "Vístete" : "Tu perfil"}${c.puntos ? `<b>${c.saldo} PB</b>` : ""}</span>`;
+  verModos(c); vestirPortada(); if (typeof verBarra === "function") verBarra();      // cuenta.js
   if (typeof rachaPortada === "function") rachaPortada();      // presumir.js
   verPerfil();
 }
 function verPerfil() {
   const d = $("club"), toca = location.hash === "#club"; if (!d.showModal || !DIA) return;
-  if (toca && !d.open) { d.showModal(); d.scrollTop = 0; } else if (!toca && d.open) d.close();
+  if (toca && !d.open) { d.showModal(); d.scrollTop = 0; } else if (!toca && d.open) { d.close(); if ($("mi-cuenta").open && !$("mi-cuenta-cerrar").hidden) $("mi-cuenta").close(); }
 }
 function abrePerfil(v) { vistaClub = v || "tienda"; queMiro = ""; if (location.hash !== "#club") location.hash = "club"; verClub(); }
 addEventListener("hashchange", () => { abiertoAqui = true; verPerfil(); });
@@ -305,6 +330,7 @@ $("club").onclick = (e) => {
   if (d.v) { vistaClub = d.v; queMiro = ""; $("club").scrollTop = Math.min($("club").scrollTop, $("club-ficha").offsetHeight); }
   else if (d.p) { pestana = d.p; queMiro = ""; }
   else if (b.id === "club-mas") todoAbierto = true;
+  else if ((d.cosa === "s31" || /^n[a-z]/.test(d.cosa || "")) && CUENTAS && !laCuenta()) { contar("cuenta-desde-tienda"); return abreCuenta("crear"); }      // el que regala la cuenta
   else if (d.cosa) { if (miClub().tiene(d.cosa)) { ponerse(d.cosa); queMiro = ""; } else queMiro = queMiro === d.cosa ? "" : d.cosa; }
   else if (d.compra) {
     if (!nombreGuardado()) return pedirNombre(() => verClub());

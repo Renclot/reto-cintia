@@ -18,13 +18,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <link rel="icon" href="img/platino/icono.png">
-<link rel="stylesheet" href="estilo.css?v=1222a">
-<link rel="stylesheet" href="rapido.css?v=1222a">
+<link rel="stylesheet" href="estilo.css?v=1231k">
+<link rel="stylesheet" href="rapido.css?v=1231k">
 </head>
 <body>
 
 <header class="barra">
-  <a class="marca" data-yt="marca" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">RENCLOT</a>
+  <a class="marca" data-yt="marca" href="https://www.youtube.com/@renclot" target="_blank" rel="noopener">RENCLOT</a>
   <nav class="menu" aria-label="Secciones">
     <a href="#reto">El reto</a>
     <a href="#ranking-ir">Ranking</a>
@@ -34,13 +34,13 @@
     <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok</a>
     <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram</a>
     <a class="red twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">Twitch</a>
-    <a class="red yt" data-yt="cabecera" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">YouTube</a>
+    <a class="red yt" data-yt="cabecera" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">YouTube</a>
   </nav>
   <button type="button" id="mi-boton" class="mi-boton">Entrar</button>
 </header>
 
 <div class="vs-portada" id="reto">
-  <div class="mitad ella"><img src="img/vs/cintia.png" alt="" width="78" height="96"><p class="tanteo"><b>CINTIA</b><strong id="mc-ella" hidden></strong><span id="mc-ella-que" hidden></span></p></div>
+  <div class="mitad ella"><img src="img/vs/cintia_hd.webp" alt="" width="700" height="609"><p class="tanteo"><b>CINTIA</b><strong id="mc-ella" hidden></strong><span id="mc-ella-que" hidden></span></p></div>
   <div class="mitad tu"><img src="img/vs/lucas.png" alt="" width="90" height="64"><p class="tanteo"><b>VOSOTROS</b><strong id="mc-tu" hidden></strong><span id="mc-tu-que" hidden></span></p></div>
   <img class="vs" src="img/vs/vs.png" alt="contra" width="58" height="34">
 </div>
@@ -55,9 +55,16 @@
       <button class="boton oro" id="reto-ir">Aceptar el reto</button>
       <p id="reto-aviso" class="aviso-carga" role="status"></p>
     </div>
+    <div id="liga-caja" class="reto-caja ventana" hidden>
+      <p class="reto-quien" id="liga-quien"></p>
+      <p id="liga-texto"></p>
+      <button class="boton oro" id="liga-ir">Entrar en la liga</button>
+      <p id="liga-aviso" class="aviso-carga" role="status"></p>
+    </div>
     <div class="jugar-ya solo-rapido" hidden>
       <div class="jugar-fila"><button class="boton oro" id="ir-rapido">Jugar ya</button><a href="#club" id="ir-club" class="ir-club" hidden></a></div>
       <p id="ir-rapido-aviso" class="aviso-carga" role="status"></p>
+      <p id="mi-liga" hidden></p>
       <p>Sin instalar nada y sin cuenta.</p>
     </div>
     <p class="sub">Seis Pokémon al azar, los mismos que me tocaron a mí. No sabrás cuáles hasta el primer turno. Si la ganas tú y yo no, no pasa nada. Bueno, un poco sí.</p>
@@ -75,12 +82,12 @@
 <main>
   <section class="bloque compartir" id="compartir" hidden>
     <h2 id="compartir-titulo">Tu resultado</h2>
-    <p class="nota">Súbela a tus historias o mándasela a un colega, a ver si puede. Y ponme en los comentarios <a id="yt-comenta" data-yt="comentarios" href="https://www.youtube.com/@renclotlol1001" target="_blank" rel="noopener">del vídeo</a> a cuántos le has tumbado.</p>
+    <p class="nota">Hecha para tus historias. En Instagram, ponle encima el enlace de la web. O mándasela a un colega, a ver si puede. Y ponme en los comentarios <a id="yt-comenta" data-yt="comentarios" href="https://www.youtube.com/@renclot" target="_blank" rel="noopener">del vídeo</a> a cuántos le has tumbado.</p>
     <div class="compartir-caja">
-      <canvas id="tarjeta" width="1080" height="1350" aria-label="Tarjeta con tu resultado del reto"></canvas>
+      <canvas id="tarjeta" width="1080" height="1920" aria-label="Tarjeta con tu resultado del reto"></canvas><img id="tarjeta-img" alt="Tarjeta con tu resultado del reto" hidden>
       <div class="compartir-botones">
         <button id="tarjeta-compartir" class="boton oro" hidden>Compartir</button>
-        <button id="tarjeta-bajar" class="boton linea">Descargar la imagen</button>
+        <p id="tarjeta-mano" class="nota" hidden>Mantén pulsada la imagen para guardarla.</p>
       </div>
     </div>
   </section>
@@ -91,7 +98,7 @@
     <fieldset class="elige">
       <legend class="oculto">Modo</legend>
       <label><input type="radio" name="rmodo" value="tope" checked><span><b>Renclot</b>Mi equipo de hoy contra Cintia a tope. Es el que cuenta.</span></label>
-      <label><input type="radio" name="rmodo" value="aleatorio"><span><b>Aleatorio</b>Seis al azar en cada intento, legendarios incluidos. Cintia, igual de bestia.</span></label>
+      <label><input type="radio" name="rmodo" value="aleatorio"><span><b>Aleatorio</b>Seis al azar en cada intento, legendarios incluidos. Puedes ganar las veces que quieras y cuentan todas.</span></label>
       <label><input type="radio" name="rmodo" value="normal"><span><b>Normal</b>Mi equipo de hoy contra la Cintia del juego. Se puede, pero hay que pensar.</span></label>
       <label><input type="radio" name="rmodo" value="lloron"><span><b>Llorón</b>Equipo al azar y Cintia flojita. Nadie te juzga. Bueno, yo un poco.</span></label>
     </fieldset>
@@ -101,10 +108,13 @@
       <p id="r-estado" class="estado" role="status"></p></div>
   </section>
 
-  <dialog id="r-pide" class="r-pide">
+  <section class="meta-todos" id="meta-todos" hidden></section>
+  <section class="meta-todos meta-insta" id="meta-insta" hidden></section>
+
+  <dialog id="r-pide" class="r-pide" aria-label="Tu nombre para el ranking">
     <form id="r-pide-form">
       <h2>¿Cómo te llamas?</h2>
-      <p>Es para el ranking: sales con tus intentos, tus derrotas y, si cae, tu victoria. Lo ve todo el mundo, así que mejor un mote.</p>
+      <p>Es para el ranking: sales con tus intentos, a cuántos le has tumbado y, si cae, tu victoria. Lo ve todo el mundo, así que mejor un mote.</p>
       <input id="r-pide-nombre" class="campo" maxlength="16" placeholder="De 3 a 16 letras o números" aria-label="Tu nombre para el ranking" autocomplete="off" enterkeyhint="go">
       <p id="r-pide-mal" class="estado mal" role="status"></p>
       <button class="boton oro" id="r-pide-si">A por Cintia</button>
@@ -123,7 +133,7 @@
         <p class="nota">Cada día que juegas ganas Puntos de Batalla (PB). Aquí los cambias por cosas para lucir en el ranking y en el combate. Ventaja, ninguna: aquí se viene a sufrir.</p>
         <div id="club-meta" hidden></div>
         <div id="club-pestanas" role="tablist" aria-label="Qué quieres cambiar">
-          <button type="button" role="tab" data-p="s">Skins</button><button type="button" role="tab" data-p="b">Bandas</button><button type="button" role="tab" data-p="p">Balls</button><button type="button" role="tab" data-p="t">Títulos</button>
+          <button type="button" role="tab" data-p="s">Skins</button><button type="button" role="tab" data-p="b">Bandas</button><button type="button" role="tab" data-p="p">Balls</button><button type="button" role="tab" data-p="t">Títulos</button><button type="button" role="tab" data-p="n">Nombre</button>
         </div>
         <div id="club-cosas"></div>
         <button type="button" id="club-mas" class="boton" hidden></button>
@@ -137,11 +147,13 @@
       <div data-vista="cuenta" hidden><div id="club-cuenta" class="club-cuenta"></div></div>
     </div>
   </dialog>
-  <dialog id="mi-cuenta" class="cuenta">
+  <dialog id="mi-cuenta" class="cuenta" aria-label="Tu cuenta">
     <button type="button" id="mi-cuenta-cerrar">Cerrar</button>
     <div id="mi-cuenta-arriba"></div>
     <form id="mi-cuenta-form" novalidate></form>
   </dialog>
+
+  <section class="bloque" id="liga" hidden></section>
 
   <span id="ranking-ir"></span>
   <div class="dupla claro">
@@ -150,6 +162,7 @@
       <fieldset class="rk-cuando"><legend class="oculto">Cuándo</legend>
         <label><input type="radio" name="rk-cuando" value="hoy" checked><span>Hoy</span></label>
         <label><input type="radio" name="rk-cuando" value="siempre"><span>Desde siempre</span></label>
+        <label id="rk-ligas"><input type="radio" name="rk-cuando" value="ligas"><span>Ligas</span></label>
       </fieldset></div>
     <fieldset class="rk-modos">
       <legend class="oculto">Modo</legend>
@@ -160,7 +173,7 @@
     </fieldset>
     <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
     <ol id="ranking-filas"></ol>
-    <button type="button" id="ranking-mas" class="boton" hidden></button>
+    <div class="rk-pie"><button type="button" id="ranking-mas" class="boton" hidden></button><button type="button" id="rk-viste" class="boton oro"></button></div>
     <p id="ranking-nota" class="nota"></p>
     <button type="button" id="rk-que" class="enlace"></button>
   </section>
@@ -168,7 +181,7 @@
     <h2>En YouTube sufro a lo grande</h2>
     <p>Los vídeos largos: combates épicos y desastres, bien montados.</p>
     <div id="videos-largos" class="videos"></div>
-    <a class="boton yt" data-yt="bloque" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a>
+    <a class="boton yt" data-yt="bloque" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a>
     <p class="nota">Slowpoke tardó tres años en suscribirse. Tú puedes ir más rápido.</p>
   </section>
   </div>
@@ -206,7 +219,7 @@
     </div>
     <div class="canales">
       <h3>También estoy por aquí</h3>
-      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><b>Twitch</b><span>Directo de Pokémon cada día a las 18:00, con gritos por cada crítico.</span></a>
+      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><b>Twitch</b><span>Directo de Pokémon cada día a las 18:00 de España, con gritos por cada crítico.</span></a>
       <a class="canal tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener"><b>TikTok</b><span>Cada día contra Cintia, y Adivina el Pokémon.</span></a>
       <a class="canal instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener"><b>Instagram</b><span>Clips, puzzles y alguna muerte que todavía me duele.</span></a>
     </div>
@@ -251,7 +264,7 @@
       <li><b>Si te sale «no es Pokémon Platino en español sin tocar»,</b> es otro idioma, está recortada o lleva cambios. Saca una copia limpia de tu cartucho y prueba otra vez.</li>
       <li><b>Tu ROM no se toca ni se sube a ningún sitio.</b> Se hace una copia en tu equipo y se juega con esa.</li>
     </ul>
-    <p class="nota"><b>«¿Me la pasas?»</b> No puedo, chicos, que Nintendo no perdona. Todo lo demás lo tienes aquí.</p>
+    <p class="nota"><b>«¿Me la pasas?»</b> No puedo, que Nintendo no perdona. Todo lo demás lo tienes aquí.</p>
   </section>
 
   <details class="manual" id="a-mano">
@@ -291,7 +304,7 @@
       <li>Pon la partida junto a la ROM con <b>el mismo nombre</b>: <code>Cintia.nds</code> y <code>Cintia.sav</code>.</li>
       <li>Ábrela con un emulador de DS: <b>melonDS</b> o <b>DeSmuME</b> en PC, <b>melonDS</b> en Android, <b>Delta</b> en iPhone.</li>
       <li>Dale a «Continuar»: apareces delante de Cintia y empieza el combate.</li>
-      <li>Si ganas, <b>no cierres el juego hasta que termine de guardar</b> en el Salón de la Fama (cuando acaba empiezan los créditos). Esa partida es tu prueba: súbela en el paso 5 ese mismo día.</li>
+      <li>Si ganas, <b>no cierres el juego hasta que termine de guardar</b> en el Salón de la Fama (cuando acaba empiezan los créditos). Esa partida es tu prueba: súbela en el paso 5 antes de que salga el equipo nuevo.</li>
     </ol>
   </section>
 
@@ -317,11 +330,11 @@
 
 <footer>
   <span class="marca">RENCLOT</span>
-  <p class="pie-yt">¿Has llegado hasta aquí abajo? Pues ya que estás. <a class="enlace" data-yt="pie" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></p>
+  <p class="pie-yt">¿Has llegado hasta aquí abajo? Pues ya que estás. <a class="enlace" data-yt="pie" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></p>
   <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Gráficos, letra, música y sonidos: Pokémon Platino, de Nintendo, Creatures y Game Freak. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span> <a href="privacidad.html">Qué guardo y qué no</a>.</p>
 </footer>
 
-<script src="config.js?v=1222a"></script>
+<script src="config.js?v=1231k"></script>
 <div id="r-juego" class="r-juego" role="dialog" aria-label="Combate contra Cintia" hidden>
   <div class="r-arriba"><button id="r-salir">Salir</button><p id="r-num" aria-live="off"></p><button id="r-vel" aria-label="Combate más rápido">x2</button><button id="r-ajustes" aria-expanded="false" aria-controls="r-menu">Ajustes</button>
     <div id="r-menu" class="r-menu" hidden><button id="r-musica"></button><button id="r-sonidos"></button><button id="r-otra">Empezar de cero</button></div></div>
@@ -345,17 +358,20 @@
     <div class="ventana"><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1222a"></script>
-<script src="movil.js?v=1222a"></script>
-<script src="sonido.js?v=1222a"></script>
-<script src="platino_alturas.js?v=1222a"></script>
-<script src="rapido_nombres.js?v=1222a"></script>
-<script src="rapido.js?v=1222a"></script>
-<script src="rapido_textos.js?v=1222a"></script>
-<script src="rapido_ui.js?v=1222a"></script>
-<script src="victoria.js?v=1222a"></script>
-<script src="club.js?v=1222a"></script>
-<script src="presumir.js?v=1222a"></script>
-<script src="cuenta.js?v=1222a"></script>
+<script src="app.js?v=1231k"></script>
+<script src="movil.js?v=1231k"></script>
+<script src="sonido.js?v=1231k"></script>
+<script src="platino_alturas.js?v=1231k"></script>
+<script src="rapido_nombres.js?v=1231k"></script>
+<script src="rapido.js?v=1231k"></script>
+<script src="rapido_textos.js?v=1231k"></script>
+<script src="rapido_ui.js?v=1231k"></script>
+<script src="victoria.js?v=1231k"></script>
+<script src="club.js?v=1231k"></script>
+<script src="presumir.js?v=1231k"></script>
+<script src="carta.js?v=1231k"></script>
+<script src="cuenta.js?v=1231k"></script>
+<script src="ligas.js?v=1231k"></script>
+<script src="volver.js?v=1231k"></script>
 </body>
 </html>
