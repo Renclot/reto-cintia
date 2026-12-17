@@ -500,11 +500,11 @@ function pintarIntentos() {
   $("r-jugar").className = "boton " + (g ? "linea" : "oro");
   $("ir-rapido").textContent = g ? "Seguir mi combate" : n ? "Otra vez contra Cintia" : "Jugar ya";
 }
-// Va a la misma hoja con su propio nombre de evento («rapido-victoria»), para que no se mezcle con el ranking del Platino real
-const EN_PRUEBAS = /^(localhost|127\.)/.test(location.hostname);      // en mi ordenador no se manda nada al ranking de verdad
+// Va al mismo registro con su propio nombre de evento («rapido-victoria»), para que no se mezcle con el ranking del Platino real
+const EN_PRUEBAS = EN_CASA;                            // en mi ordenador no se cuentan visitas, y el registro es el de pruebas (app.js)
 // La derrota lleva a cuántos le tumbaste («rapido-derrota-4»). Con el equipo al azar de un colega va como modo «reto»: no entra en el ranking,
 // que si no bastaría con pasarse un enlace con seis legendarios.
-function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (EN_PRUEBAS) return; if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
+function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
 const conSuEquipo = () => !!P.reto && alAzar(P.modo);
 const claveLocal = () => "rapido-" + (conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
 function dialogoRapido(titulo, texto, botones, extra = "") {
@@ -663,10 +663,10 @@ function apuntarFinal(R) {
   if (!gano) apuntar("derrota-" + n);
   else if (ALMACEN.getItem(k) !== "1") {
     apuntar("victoria"); ALMACEN.setItem(k, "1");
-    if (P.modo === "tope" && R.reglas === 3 && RAPIDO_ABIERTO && !EN_PRUEBAS) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
+    if (P.modo === "tope" && R.reglas === 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
   }
   P.premio = premioDelCombate(antes, R, gano);
-  if (RAPIDO_ABIERTO) setTimeout(verMarcador, 4000);
+  if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(verMarcador, 4000);      // el ranking cambia cada minuto: no hace falta pedirlo en cada combate
 }
 // Las frases del final van rotando: no se repite ninguna hasta que han salido todas las de su montón
 function rota(monton, lista) {
@@ -771,7 +771,7 @@ function contraReto(gano, n) {
 }
 // Los récords de antes de que la derrota llevara el número (15/12) se mandan una vez, cada uno con su día, para que salgan en el ranking
 function mandarRecords() {
-  if (EN_PRUEBAS || !RAPIDO_ABIERTO || !nombreGuardado() || ALMACEN.getItem("reto-cintia-records") === "1") return;
+  if (!RAPIDO_ABIERTO || !nombreGuardado() || ALMACEN.getItem("reto-cintia-records") === "1") return;
   for (const k of ALMACEN.claves()) { const x = /^reto-cintia-mejor-(\d{4}-\d\d-\d\d)-rapido-(tope|aleatorio|normal|lloron)$/.exec(k); if (x) registrar("rapido-mejor-" + Number(ALMACEN.getItem(k)), x[2], x[1]); }
   ALMACEN.setItem("reto-cintia-records", "1");
 }

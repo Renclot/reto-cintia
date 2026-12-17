@@ -1,6 +1,6 @@
 // Reto Cintia · Renclot. El equipo del día es el del vídeo de Renclot y sale con él a las 19:00; cuando acabe la serie, uno al azar cada noche a las 00:00 (.github/equipo_diario.py):
 // su partida (hoy_tope.sav, y hoy_normal.sav con el mismo equipo a Nv 60), hoy.json y el parche de Cintia.
-// Todo pasa en el navegador: ni la ROM ni las partidas salen del ordenador (solo el resultado, si hay formulario).
+// Todo pasa en el navegador: ni la ROM ni las partidas salen del ordenador (solo el resultado).
 // Salón de la Fama (bloque extra en 0x20000, copia en 0x60000; estructura de pret/pokeplatinum): 30 entradas
 // de 6 Pokémon x 60 bytes = especie u16, nivel u8, forma u8, PID u32, ID u32, mote, entrenador, ataques.
 "use strict";
@@ -114,37 +114,38 @@ function limpiarNombre(t) {
   return t.length >= 3 ? t : "";
 }
 const nombreGuardado = () => ALMACEN.getItem("reto-cintia-nombre") || "";
-// Al formulario va «Nombre#código» (12 letras; hasta el 16/12 eran 4 y se repetían, el lanzador aún manda 4): separa a dos con el mismo nombre.
+// Al registro va «Nombre#código» (12 letras; hasta el 16/12 eran 4 y se repetían, el lanzador aún manda 4): separa a dos con el mismo nombre.
 function jugador() {
   const n = nombreGuardado();
   return n ? `${n}#${idJugador()}` : idJugador();
 }
+// El registro está en el servidor (17/12; antes, un formulario de Google). Lo que hay que apuntar hace cola en el navegador: si falla la conexión, sale la próxima vez.
+// El «intento» espera a su resultado para ir en el mismo envío; si sales antes, se manda al salir.
+const EN_CASA = /^(localhost|127\.)/.test(location.hostname), SERVIDOR = !EN_CASA ? CONFIG.cuentas || "" : location.port === "8776" ? "http://127.0.0.1:8788" : "";      // en mi ordenador no se manda nada al de verdad
+const COLA = "reto-cintia-cola", leerCola = () => { try { const c = JSON.parse(ALMACEN.getItem(COLA)); return Array.isArray(c) ? c : []; } catch (e) { return []; } };
+let envioCola = 0, enviando = false;
 function registrar(evento, m, fecha = hoy) {
-  const f = CONFIG.formulario;
-  if (!f.url) return;
-  const datos = new URLSearchParams();
-  datos.set(f.fecha, fecha); datos.set(f.modo, m); datos.set(f.evento, evento); datos.set(f.jugador, jugador());
-  fetch(f.url, { method: "POST", mode: "no-cors", body: datos, keepalive: true }).catch(() => {});
+  if (!SERVIDOR) return;
+  ALMACEN.setItem(COLA, JSON.stringify(leerCola().concat([[fecha, m, evento]]).slice(-200)));
+  if (evento === "rapido-intento") return;
+  clearTimeout(envioCola); envioCola = setTimeout(mandarCola, 400);
 }
-function leerCSV(texto) {
-  const filas = [];
-  let fila = [], campo = "", comillas = false;
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto[i];
-    if (comillas) {
-      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
-      else if (c === '"') comillas = false;
-      else campo += c;
-    } else if (c === '"') comillas = true;
-    else if (c === ",") { fila.push(campo); campo = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && texto[i + 1] === "\n") i++;
-      fila.push(campo); filas.push(fila); fila = []; campo = "";
-    } else campo += c;
-  }
-  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
-  return filas;
+async function mandarCola() {
+  if (!SERVIDOR || enviando) return;
+  const van = leerCola().slice(0, 30); if (!van.length) return;
+  enviando = true; ALMACEN.setItem(COLA, JSON.stringify(leerCola().slice(van.length)));
+  let bien = false;
+  try {                                                // texto plano: así el navegador no pregunta antes, que sería otra petición
+    const r = await fetch(SERVIDOR + "/apuntar", { method: "POST", body: JSON.stringify({ j: jugador(), e: van }), keepalive: true });
+    bien = r.ok || r.status === 400;                   // 400: no lo va a querer nunca, no se repite
+  } catch (e) { /* sin conexión */ }
+  enviando = false;
+  if (!bien) ALMACEN.setItem(COLA, JSON.stringify(van.concat(leerCola())));
+  else if (leerCola().some((x) => x[2] !== "rapido-intento")) mandarCola();
 }
+addEventListener("pagehide", mandarCola);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") mandarCola(); });
+setTimeout(mandarCola, 3000);                          // lo que quedara de la última vez
 // Quién es cada uno en el marcador. Con código largo, el código. Con el corto, que se repite entre gente distinta, código + nombre;
 // y si ese nombre ya ha jugado con un código largo que empieza igual, es la misma persona y se junta.
 const igualado = (n) => n.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase() || n;
@@ -168,11 +169,8 @@ function quienEsQuien(jugadores) {
 // La portada es el marcador del día: Cintia contra todos los que juegan, solo en modo Renclot (Pau, 16/12)
 const miles = (n) => n.toLocaleString("es-ES", { useGrouping: "always" });
 function ponerTanteo(k, n, que) { $("mc-" + k).textContent = miles(n); $(`mc-${k}-que`).textContent = que; $("mc-" + k).hidden = $(`mc-${k}-que`).hidden = false; }
-// El registro crece con cada combate. dias/ranking.json (resumen_ranking.py) lo lleva resumido hasta una fila, y a la hoja solo se le piden las de después.
-// Si el resumen falta o no cuadra, se baja la hoja entera. Cada fila: { fecha, modo, evento, jugador, n } (n = cuántas veces).
-let RESUMEN;
-const COLUMNAS = "Marca temporal,fecha,modo,evento,jugador";
-const aFilas = (csv) => csv.map(([, fecha, modo, evento, jugador]) => ({ fecha, modo, evento, jugador: jugador || "", n: 1 }));
+// El ranking viene ya sumado del servidor, que lo rehace cada minuto. Si no contesta, se enseña la copia de dias/ranking.json.
+// Cada fila: { fecha, modo, evento, jugador, n } (n = cuántas veces).
 function abrirResumen(r) {
   const filas = [], pon = (f, evento, n) => { if (n) filas.push({ ...f, evento, n }); };
   for (const g of r.grupos.split(" ")) {
@@ -185,20 +183,12 @@ function abrirResumen(r) {
   return filas;
 }
 async function filasMarcador() {
-  const pide = async (rango) => leerCSV(await (await fetch(CONFIG.marcador_csv + (rango ? "&range=" + rango : "") + "&t=" + Date.now())).text());
-  if (RESUMEN === undefined) {
-    try { const r = await (await fetch("dias/ranking.json")).json(); RESUMEN = { fila: r.fila, ultima: r.ultima.join(), filas: abrirResumen(r) }; } catch (e) { RESUMEN = null; }
-  }
-  if (RESUMEN) {
-    const [primera, ...nuevas] = await pide(`A${RESUMEN.fila}:E1000000`);
-    if (primera && primera.join() === RESUMEN.ultima) return RESUMEN.filas.concat(aFilas(nuevas));
-    RESUMEN = null;                                    // han tocado la hoja: el resumen ya no vale
-  }
-  const [cab, ...todas] = await pide();
-  return cab.join() === COLUMNAS ? aFilas(todas) : null;
+  const pide = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return abrirResumen(await r.json()); };
+  try { if (!SERVIDOR) throw new Error("sin servidor"); return await pide(SERVIDOR + "/ranking"); } catch (e) { return pide("dias/ranking.json"); }
 }
+let VISTO = 0;
 async function verMarcador() {
-  if (!CONFIG.marcador_csv) return;
+  VISTO = Date.now();
   try {
     const todas = await filasMarcador();
     if (!todas) return;

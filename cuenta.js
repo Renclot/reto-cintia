@@ -1,6 +1,6 @@
 // Cuentas opcionales: nombre y contraseña, sin correo. Guardan lo de «Tu entrenador» (club.js) en el servidor de _claude\cintia\servidor.
 // Sin CONFIG.cuentas no aparece nada y todo sigue como antes. La contraseña no sale de aquí: se manda una clave calculada con ella.
-const CUENTAS = !window.HTMLDialogElement || !window.crypto.subtle ? "" : EN_PRUEBAS && location.port === "8776" ? "http://127.0.0.1:8788" : CONFIG.cuentas || "";      // en un navegador muy viejo no salen
+const CUENTAS = !window.HTMLDialogElement || !window.crypto.subtle ? "" : SERVIDOR;      // en un navegador muy viejo no salen
 const CTA = "reto-cintia-cuenta", ANTES = "reto-cintia-antes", VUELTAS = 600000;
 const leeJSON = (k) => { try { return JSON.parse(ALMACEN.getItem(k)) || null; } catch (e) { return null; } };
 const laCuenta = () => leeJSON(CTA), ponCuenta = (x) => ALMACEN.setItem(CTA, JSON.stringify({ ...laCuenta(), ...x }));

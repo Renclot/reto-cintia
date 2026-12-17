@@ -205,7 +205,7 @@ function apuntaClub(evento) {
   guardaMio(m); clearTimeout(envio); envio = setTimeout(mandarClub, 5000);
 }
 function mandarClub() {
-  if (EN_PRUEBAS || !RAPIDO_ABIERTO || !nombreGuardado()) return;
+  if (!RAPIDO_ABIERTO || !nombreGuardado()) return;
   const m = loMio(), van = m.faltan || []; if (!van.length) return;
   m.faltan = []; guardaMio(m); van.forEach((e) => registrar("rapido-" + e, "club"));
 }
