@@ -317,7 +317,7 @@ function verClub() {
 }
 function verPerfil() {
   const d = $("club"), toca = location.hash === "#club"; if (!d.showModal || !DIA) return;
-  if (toca && !d.open) { d.showModal(); d.scrollTop = 0; } else if (!toca && d.open) { d.close(); if ($("mi-cuenta").open && !$("mi-cuenta-cerrar").hidden) $("mi-cuenta").close(); }
+  if (toca && !d.open) { d.showModal(); d.scrollTop = 0; contar("perfil-abierto"); } else if (!toca && d.open) { d.close(); if ($("mi-cuenta").open && !$("mi-cuenta-cerrar").hidden) $("mi-cuenta").close(); }
 }
 function abrePerfil(v) { vistaClub = v || "tienda"; queMiro = ""; if (location.hash !== "#club") location.hash = "club"; verClub(); }
 addEventListener("hashchange", () => { abiertoAqui = true; verPerfil(); });

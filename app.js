@@ -687,10 +687,13 @@ async function tarjeta({ gano, modo: m, dia, intentos, nombre, tumbados = 0, del
 if (CONFIG.contador) {
   const sc = document.createElement("script");
   sc.async = true; sc.src = "https://gc.zgo.at/count.js"; sc.dataset.goatcounter = CONFIG.contador;
+  sc.onload = () => { for (const x of CLICS.splice(0)) contar(x); };
   document.head.appendChild(sc);
 }
+const CLICS = [];                                      // lo pulsado antes de que cargue el contador: sale en cuanto llega
 function contar(evento) {
-  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: evento, title: evento, event: true }); } catch (e) {}
+  if (!window.goatcounter || !window.goatcounter.count) { if (CONFIG.contador && CLICS.length < 40) CLICS.push(evento); return; }
+  try { window.goatcounter.count({ path: evento, title: evento, event: true }); } catch (e) {}
 }
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a, button");

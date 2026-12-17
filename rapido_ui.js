@@ -483,7 +483,7 @@ let trasNombre = null;
 function pedirNombre(luego, cambia, boton) {
   const d = $("r-pide"); trasNombre = luego; $("r-pide-mal").textContent = ""; $("r-pide-nombre").value = nombreGuardado(); $("r-pide-si").textContent = boton || (cambia ? "Guardar" : "A por Cintia"); $("r-pide-no").textContent = cambia ? "Dejarlo como está" : "Ahora no";
   if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
-  $("r-pide-nombre").focus();
+  $("r-pide-nombre").focus(); if (!cambia) contar("nombre-pedido");
   porAdelantado();                                     // mientras lo escribe, se va cargando el combate
 }
 function cerrarNombre() { const d = $("r-pide"); if (d.close) d.close(); else d.removeAttribute("open"); }
@@ -710,7 +710,7 @@ async function retar(gano, tumbados, boton) {
 }
 async function compartir(texto, enlace, boton, cuenta = "retar-enviado") {
   if (navigator.share) {
-    try { await navigator.share({ text: texto, url: enlace }); contar(cuenta); return; } catch (e) { if (e.name === "AbortError") return; }
+    try { await navigator.share({ text: texto, url: enlace }); contar(cuenta); contar("compartir-en-movil"); return; } catch (e) { if (e.name === "AbortError") return; }
   }
   hojaCompartir(texto, enlace, cuenta);
 }

@@ -63,7 +63,7 @@ async function mandaImagen(b, texto, enlace, cuenta) {
 }
 async function mandaFoto(b, texto, enlace, cuenta) {
   const f = new File([b], `reto-cintia-dia-${DIA.dia}.png`, { type: "image/png" });
-  if (navigator.canShare && navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f], text: texto + enlace }); return contar(cuenta); } catch (e) { if (e.name === "AbortError") return; }
+  if (navigator.canShare && navigator.canShare({ files: [f] })) try { await navigator.share({ files: [f], text: texto + enlace }); contar("compartir-en-movil"); return contar(cuenta); } catch (e) { if (e.name === "AbortError") return; }
   hojaCompartir(texto, enlace, cuenta, b);
 }
 // En el cartel final: sale en cuanto está pintada. Si no se puede pintar, se queda tu foto de siempre
