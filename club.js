@@ -25,7 +25,8 @@ const CATALOGO = {
     ...aVeces(450, "86 Helio|97 Jericor"),
     ["103", "León de Diamante", { si: (c) => c.mejorRacha >= 3, como: "Juega 3 días seguidos" }],
     ["104", "Maya de Perla", { si: (c) => c.mejorRacha >= 3, como: "Juega 3 días seguidos" }],
-    ...[[82, "Los de la tele"], [105, "Eco"], [106, "Lira"], [107, "Lucho"], [108, "Liza"], [109, "Nancho"], [110, "Rizzo"]].map(([s, n]) => [String(s), n, { si: (c) => metaHecha(s) && c.dias >= 1, como: "Meta entre todos" }]),
+    ["82", "Los de la tele", { si: (c) => metaHecha(82) && c.dias >= 1, como: "50.000 palizas entre todos" }],
+    ...[[105, "Eco"], [106, "Lira"], [107, "Lucho"], [108, "Liza"], [109, "Nancho"], [110, "Rizzo"], [84, "Reportera"], [83, "Cámara"], [23, "Novios"], [8, "Gemelas"], [70, "Rancheros"]].map(([s, n]) => [String(s), n, { si: (c) => c.metas.has(s), como: "Premio de la meta del día" }]),
     ["95", "León de viaje", { si: (c) => c.semanas >= 1, como: "Completa una racha de 7 días" }],
     ["96", "Maya de viaje", { si: (c) => c.semanas >= 1, como: "Completa una racha de 7 días" }],
     ["31", "Dúo ranger", { si: (c) => c.logros.has("cuenta"), como: "Crea tu cuenta" }],
@@ -156,7 +157,7 @@ function clubDe(filas, mio) {
     }
     mio.otros.forEach(suelto); if (mio.lleva) lleva = puesto(mio.lleva);
   }
-  const c = { derrotas: 0, mejorTope: 0, ganados: { tope: 0, normal: 0, aleatorio: 0, lloron: 0 }, modos: new Set(), dias: 0, semanas: 0, compradas: 0, logros: new Set(), puntos: 0, gastado: 0 };
+  const c = { derrotas: 0, mejorTope: 0, ganados: { tope: 0, normal: 0, aleatorio: 0, lloron: 0 }, modos: new Set(), dias: 0, semanas: 0, compradas: 0, logros: new Set(), metas: new Set(), puntos: 0, gastado: 0 };
   const jugados = [];
   for (const [f, d] of dias) {
     let hoyD = 0, acabado = false;
@@ -167,7 +168,7 @@ function clubDe(filas, mio) {
     }
     c.derrotas += hoyD; if (hoyD >= 25) c.malDia = true;
     if (d.tope) { c.mejorTope = Math.max(c.mejorTope, d.tope.m); if (d.tope.v && d.tope.iv === 1) c.aLaPrimera = true; if (d.tope.v && d.tope.iv >= 50) c.cabezon = true; }
-    const n = numDia(f); if (acabado) { c.dias++; if (n) jugados.push(n); }
+    const n = numDia(f); if (acabado) { c.dias++; if (n) jugados.push(n); if (metaHecha(f)) for (const s of (premioDe(n) || [[]])[0]) c.metas.add(s); }
   }
   // la racha: días del reto seguidos (si un día no hubo reto, no se rompe); del 7 se vuelve al 1
   jugados.sort((a, b) => a - b); let pos = 0, seguidos = 0; c.mejorRacha = 0;

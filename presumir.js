@@ -71,18 +71,19 @@ function cartelRacha() {
     <p><b>${r.seguidos === 1 ? "Primer día de racha" : `Llevas ${r.seguidos} días seguidos`}</b>${cuandoHayEquipo()} Vuelve y son ${sig}: +${PREMIO_RACHA[r.dia % 7]} PB.</p>
     ${premio ? `<p class="r-racha-premio"><span>${premio.ver}</span>Te ${premio.en === 1 ? "falta 1 día" : `faltan ${premio.en} días`} para ${premio.que}.</p>` : ""}</div>`;
 }
-// ---------- la meta entre todos (17/12): todas las palizas en modo Renclot, de todos los días ----------
-// METAS está en app.js, que la necesitan el ranking y la tienda. Al llegar se queda apuntado: el premio no se pierde aunque se lea una copia vieja.
-const META_ABIERTA = false;                            // pasa a ser diaria
+// ---------- la meta del día, entre todos (Pau, 17/12): está en app.js, que la necesitan el ranking y la tienda ----------
 function contarPalizas() {
-  PALIZAS = RANKING.reduce((n, f) => n + (f.modo === "tope" && f.evento === "derrota" ? f.n : 0), 0);
-  for (const [n, skins] of METAS) if (PALIZAS >= n) for (const s of skins) ALMACEN.setItem("reto-cintia-meta-" + s, "1");
-  const d = $("meta-todos"), k = METAS.findIndex((m) => !metaHecha(m[1][0])), antes = METAS[(k < 0 ? METAS.length : k) - 1]; d.hidden = !META_ABIERTA || !PALIZAS; if (d.hidden) return;
-  const [n, skins, quien, titulo] = METAS[k < 0 ? METAS.length - 1 : k];
-  d.innerHTML = `<span class="meta-quien">${skins.map((s) => ent(s, 2)).join("")}</span><div><h2>${k < 0 ? `${miles(n)} palizas. Esto es histórico` : titulo}</h2>
-    <p><b>${miles(PALIZAS)}</b> palizas de Cintia entre todos.${k < 0 ? "" : ` A las ${miles(n)} os lleváis a ${quien}.`}</p>
-    <span class="barra-meta"><i style="width:${Math.min(100, PALIZAS / n * 100)}%"></i></span>
-    <p class="nota">${k < 0 ? "" : "Gratis, de entrenador, si has acabado algún combate. Aquí perder también suma."}${antes ? ` Ya son vuestros ${antes[2]}. <a href="#club">Ponérmelos</a>` : ""}</p></div>`;
+  const por = new Map(); let todas = 0;
+  for (const f of RANKING) if (f.modo === "tope" && f.evento === "derrota") { por.set(f.fecha, (por.get(f.fecha) || 0) + f.n); todas += f.n; }
+  if (todas >= 50000) ALMACEN.setItem("reto-cintia-meta-82", "1");      // los de la tele: se ganaron con las palizas de los primeros días
+  for (const [f, n] of por) if (n >= META_DIA) ALMACEN.setItem("reto-cintia-meta-" + f, "1");
+  PALIZAS = por.get(hoy) || 0;
+  const d = $("meta-todos"), premio = premioDe(DIA.dia); d.hidden = !premio; if (!premio) return;
+  const [skins, quien, titulo] = premio, hecha = metaHecha(hoy), tuyo = hecha && miClub().tiene("s" + skins[0]);
+  d.innerHTML = `<span class="meta-quien">${skins.map((s) => ent(s, 2)).join("")}</span><div><h2>${hecha ? "¡Conseguido entre todos!" : titulo}</h2>
+    <p>Hoy, <b>${miles(PALIZAS)}</b>${hecha ? "" : ` de ${miles(META_DIA)}`} palizas. ${tuyo ? `Ya tienes a ${quien}.` : hecha ? `Acaba un combate hoy y te llevas a ${quien}.` : `Si llegamos, os lleváis a ${quien}.`}</p>
+    <span class="barra-meta"><i style="width:${Math.min(100, PALIZAS / META_DIA * 100)}%"></i></span>
+    <p class="nota">${tuyo ? `<a href="#club">Ponérmelo</a>. ` : `Solo para quien acabe un combate hoy. ${hecha ? "" : "Perder también suma. "}`}Con el próximo equipo, otro premio.</p></div>`;
 }
 // La de Instagram (Pau, 17/12): para todos, en tres escalones. El número va en insta.json, que se cambia a mano. Los dibujos (img/reto/1.png y 2.png) NO se suben
 // hasta llegar a su escalón: lo que está en la web lo ve cualquiera.
@@ -97,7 +98,7 @@ async function metaInsta() {
   d.querySelector("a").onclick = () => contar("meta-instagram"); d.hidden = false;
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada
-const palizaNumero = () => { const m = META_ABIERTA && PALIZAS && METAS.find((x) => PALIZAS < x[0]); return m ? `Otra paliza para el bote: faltan ${miles(m[0] - PALIZAS)} para ${m[2]}. ` : ""; };
+const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Otra paliza para el bote: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };
 // En la portada, si vuelves
 function rachaPortada() {
   const r = miClub().racha, p = document.querySelector(".jugar-ya > p:last-child"); if (!p) return;

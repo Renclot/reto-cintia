@@ -22,11 +22,13 @@ function ofertaRopa() {
   return `<div class="r-oferta">${ent(+o.id, 1)}<p>Ya te llega para <b>${suNombre(o)}</b></p><button type="button" class="enlace" data-viste="s${o.id}" aria-label="Ponérmelo por ${o.p} PB">Ponérmelo (${o.p} PB)</button></div>`;
 }
 
-// La meta entre todos ha caído: una vez, en el cartel final
+// La meta de un día que jugaste ha caído: una vez, en el cartel final
 function ofertaMeta() {
-  const c = miClub(), m = METAS.findLast ? METAS.findLast((x) => metaHecha(x[1][0])) : null; if (!m || !c.tiene("s" + m[1][0]) || m[1].includes(+c.lleva.s) || ALMACEN.getItem("reto-cintia-meta-vista") >= String(m[0]).padStart(8, "0")) return "";
-  ALMACEN.setItem("reto-cintia-meta-vista", String(m[0]).padStart(8, "0"));
-  const s = m[1][0]; return `<div class="r-oferta">${ent(s, 1)}<p>${miles(m[0])} palizas entre todos. Ya tenéis a <b>${m[1].map((x) => COSA.get("s" + x).n).join(" y ")}</b></p><button type="button" class="enlace" data-viste="s${s}">Ponérmelo</button></div>`;
+  const c = miClub(), vista = ALMACEN.getItem("reto-cintia-meta-vista") || "";
+  const f = Object.keys(loMio().dias).filter((x) => x > vista && metaHecha(x) && premioDe(numDia(x))).sort().pop(); if (!f) return "";
+  const [skins, quien] = premioDe(numDia(f)), s = skins[0]; if (!c.tiene("s" + s) || skins.includes(+c.lleva.s)) return "";
+  ALMACEN.setItem("reto-cintia-meta-vista", f);
+  return `<div class="r-oferta">${ent(s, 1)}<p>${miles(META_DIA)} palizas entre todos. Te llevas a <b>${quien}</b></p><button type="button" class="enlace" data-viste="s${s}">Ponérmelo</button></div>`;
 }
 
 // ---------- tres seguidas en modo Renclot: otro modo, una vez al día ----------

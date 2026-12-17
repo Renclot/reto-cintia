@@ -189,9 +189,13 @@ async function filasMarcador() {
   try { if (!SERVIDOR) throw new Error("sin servidor"); return await pide(SERVIDOR + "/ranking"); } catch (e) { return pide("dias/ranking.json"); }
 }
 let VISTO = 0, PALIZAS = 0;
-// La meta entre todos va por escalones: [palizas, skins que regala, quiénes son, título].
-const METAS = [[50000, [82], "los de la tele", "Esto va a salir en la tele"], [100000, [105, 106], "Eco y Lira, de Johto", "Johto quiere verlo"], [250000, [107, 108], "Lucho y Liza, de Teselia", "Se entera hasta Teselia"], [500000, [109, 110], "Nancho y Rizzo, de Teselia", "Media Teselia mirando"]];
-const metaDe = (s) => METAS.find((m) => m[1].includes(s)), metaHecha = (p) => ALMACEN.getItem("reto-cintia-meta-" + p) === "1";      // la meta entre todos (presumir.js)
+// La meta de cada día (Pau, 17/12): palizas en modo Renclot entre todos; con el equipo nuevo, a cero y con otro premio. Se lo lleva quien acabe un combate ese día.
+// Los premios van por orden desde el Día 7 y dan la vuelta cada semana: el que se pierde, vuelve. [skins, quiénes son, título]
+const META_DIA = 40000, PREMIOS_DIA = [[[105, 106], "Eco y Lira", "Johto quiere verlo"], [[107, 108], "Lucho y Liza", "Se entera hasta Teselia"], [[109, 110], "Nancho y Rizzo", "Media Teselia mirando"],
+  [[84, 83], "la reportera y su cámara", "Esto va a salir en la tele"], [[23], "los Novios", "Hoy vienen en pareja"], [[8], "las Gemelas", "Hoy vienen de dos en dos"], [[70], "los Rancheros", "Se entera hasta el pueblo"]];
+const premioDe = (dia) => (dia >= 7 ? PREMIOS_DIA[(dia - 7) % PREMIOS_DIA.length] : null);
+// Al llegar se queda apuntado: el premio no se pierde aunque luego se lea una copia vieja
+const metaHecha = (que) => ALMACEN.getItem("reto-cintia-meta-" + que) === "1";
 async function verMarcador() {
   VISTO = Date.now();
   try {
