@@ -685,23 +685,25 @@ function queDecir(gano, { tumbados: n, verdugo }) {
 }
 // Manda el reto con tu resultado: el menú de compartir del móvil o, si no hay, al portapapeles
 async function retar(gano, tumbados, boton) {
-  const azar = alAzar(P.modo), enlace = enlaceReto(gano, tumbados);
-  const texto = textoReto({ gano, tumbados, intentos: azar ? 0 : intentosHoy(claveLocal()), dia: DIA.dia, aleatorio: azar, lloron: P.modo === "lloron", mismo: azar && !!P.sorteo });
+  const azar = alAzar(P.modo), v = azar ? { gano, n: tumbados } : comoVas(gano, tumbados);      // con el equipo del día, lo mejor que llevas hoy
   contar("rapido-retar");
-  return compartir(texto, enlace, boton);
+  return compartir(textoPresumir(gano, tumbados, azar), enlaceReto(v.gano, v.n), boton);
 }
 async function compartir(texto, enlace, boton) {
   if (navigator.share) {
-    try { await navigator.share({ text: texto, url: enlace }); return; } catch (e) { if (e.name === "AbortError") return; }
+    try { await navigator.share({ text: texto, url: enlace }); contar("retar-enviado"); return; } catch (e) { if (e.name === "AbortError") return; }
   }
-  const todo = texto + " " + enlace;
+  const bien = await alPortapapeles(texto + enlace, boton); if (bien) contar("retar-enviado");
+  boton.textContent = bien ? "Copiado. Pégaselo a quien quieras" : "Cópialo de aquí abajo";
+}
+async function alPortapapeles(todo, boton) {
   let bien = false;
   try { await navigator.clipboard.writeText(todo); bien = true; } catch (e) {
     const c = document.createElement("textarea"); c.value = todo; boton.after(c); c.select();
     try { bien = document.execCommand("copy"); } catch (e2) {}
-    if (bien) c.remove(); else { c.readOnly = true; c.rows = 4; c.className = "campo r-copiar"; }      // ni eso: queda a la vista para copiarlo a mano
+    if (bien) c.remove(); else { c.readOnly = true; c.rows = 6; c.className = "campo r-copiar"; }      // ni eso: queda a la vista para copiarlo a mano
   }
-  boton.textContent = bien ? "Copiado. Pégaselo a quien quieras" : "Cópialo de aquí abajo";
+  return bien;
 }
 function acabar(gano) {
   const R = P.R, { tumbados } = resumenCombate(R), n = intentosHoy(claveLocal()), mejor = Number(ALMACEN.getItem(claveMejor()) || 0), [titulo, texto] = queDecir(gano, resumenCombate(R));
@@ -709,12 +711,13 @@ function acabar(gano) {
   const llevas = gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} turnos. ` : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img src="img/renclot_${gano ? "gana" : "pierde"}.webp" alt="" width="800" height="619"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
-    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${cartelPremio(P.premio)}${cartelResumen(gano)}
+    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${cartelPresumir(gano, tumbados)}${cartelPremio(P.premio)}${cartelResumen(gano)}
       <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
         <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
         <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclotlol1001?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
-      <p class="r-cuando">${alAzar(P.modo) ? "" : cuandoHayEquipo() + " "}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
+      ${cartelRacha()}<p class="r-cuando">Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
     <div class="r-pie"></div>`;
+  $("r-copiar").onclick = () => copiarResultado(gano, tumbados);
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = f; pie.append(x); return x; };
   const otra = () => pon(gano ? "Otra vez" : "Revancha", "boton" + (gano ? "" : " oro"), () => { cerrarHoja(); revancha(); });
   const reto = () => { const x = pon(P.reto ? `Contestar a ${P.reto.de}` : "Retar a un colega", "boton" + (gano ? " oro" : ""), () => retar(gano, tumbados, x)); return x; };      // este no cierra el cartel

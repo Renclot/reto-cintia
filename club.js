@@ -22,6 +22,8 @@ const CATALOGO = {
     ...aVeces(220, "62 Roco|74 Gardenia|76 Brega|75 Mananti|77 Fantina|64 Acerón|78 Inverna|79 Lectro"),
     ...aVeces(300, "72 Venus|87 Ceres|88 Saturno|65 Alecrán|66 Gaia|67 Fausto|68 Delos|99 Argenta|100 Espinal|101 Delila"),
     ...aVeces(450, "86 Helio|97 Jericor"),
+    ["103", "León de Diamante", { si: (c) => c.mejorRacha >= 3, como: "Juega 3 días seguidos" }],
+    ["104", "Maya de Perla", { si: (c) => c.mejorRacha >= 3, como: "Juega 3 días seguidos" }],
     ["95", "León de viaje", { si: (c) => c.semanas >= 1, como: "Completa una racha de 7 días" }],
     ["96", "Maya de viaje", { si: (c) => c.semanas >= 1, como: "Completa una racha de 7 días" }],
     ["63", "El rival", { si: (c) => c.logros.size >= 20, como: "Consigue 20 logros" }],
@@ -158,10 +160,10 @@ function clubDe(filas, mio) {
     const n = numDia(f); if (acabado) { c.dias++; if (n) jugados.push(n); }
   }
   // la racha: días del reto seguidos (si un día no hubo reto, no se rompe); del 7 se vuelve al 1
-  jugados.sort((a, b) => a - b); let pos = 0;
-  jugados.forEach((n, k) => { pos = k && n === jugados[k - 1] + 1 ? pos % 7 + 1 : 1; c.puntos += PREMIO_RACHA[pos - 1]; if (pos === 7) c.semanas++; });
+  jugados.sort((a, b) => a - b); let pos = 0, seguidos = 0; c.mejorRacha = 0;
+  jugados.forEach((n, k) => { const sigue = k && n === jugados[k - 1] + 1; pos = sigue ? pos % 7 + 1 : 1; seguidos = sigue ? seguidos + 1 : 1; c.mejorRacha = Math.max(c.mejorRacha, seguidos); c.puntos += PREMIO_RACHA[pos - 1]; if (pos === 7) c.semanas++; });
   const ultimo = jugados.at(-1), hechoHoy = ultimo === DIA.dia;
-  c.racha = { hechoHoy, dia: hechoHoy || ultimo === DIA.dia - 1 ? pos : 0 };                                // en qué día de la racha vas
+  c.racha = { hechoHoy, dia: hechoHoy || ultimo === DIA.dia - 1 ? pos : 0, seguidos: hechoHoy || ultimo === DIA.dia - 1 ? seguidos : 0 };                                // en qué día de la racha vas
   if (!hechoHoy && c.racha.dia === 7) c.racha.dia = 0;
   const cumple = () => { for (const l of LOGROS) if (!c.logros.has(l.id) && (l.si ? l.si(c) : hechos.has(l.id))) { c.logros.add(l.id); c.puntos += l.pb; } };
   const suyas = new Set(); c.completo = false;
@@ -284,6 +286,7 @@ function verClub() {
     : `<p><b>${x.n}</b>Te faltan ${x.p - c.saldo} PB.</p>${OBJETIVO === queMiro ? "<p>Ya es tu objetivo.</p>" : `<button type="button" class="boton oro" data-meta="${queMiro}">Ponerlo de objetivo</button>`}`;
   $("ir-club").hidden = false; $("ir-club").innerHTML = `<span class="cara" style="${banda(v.b)}">${ent(+v.s, 2)}</span><span>Tu perfil${c.puntos ? `<b>${c.saldo} PB</b>` : ""}</span>`;
   if (typeof verBarra === "function") verBarra();      // cuenta.js
+  if (typeof rachaPortada === "function") rachaPortada();      // presumir.js
   verPerfil();
 }
 function verPerfil() {
