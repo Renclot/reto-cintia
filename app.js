@@ -310,7 +310,7 @@ function verRanking() {
   if (cuando === "ligas") return verRankingLigas();    // ligas.js
   lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
   if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=tope]").checked = true;
-  const m = RK("rk-modo"), varias = m === "aleatorio", { todos, nombres } = tablaRanking(rapido, m, deHoy), mio = todos.findIndex((r) => r.quien === idJugador());
+  const m = RK("rk-modo"), varias = rapido && cuentanTodas(m), { todos, nombres } = tablaRanking(rapido, m, deHoy), mio = todos.findIndex((r) => r.quien === idJugador());
   // Quien ha ganado sale en su banda (la lleva de la tienda, club.js); el resto, en una línea con los que ha tumbado. La tuya, siempre en banda y siempre a la vista.
   const fila = (r, n) => {
     const c = clubDeOtro(r.quien), v = c.lleva, gano = r.w, nombre = `<b class="${colorDe(v)}">${esc(nombres.get(r.quien))}</b>${tituloHtml(v.t)}`, racha = mejorRacha([...r.gan]);
@@ -463,7 +463,7 @@ async function arrancar() {
   verMarcador();
   verDias();
   verVideos();
-  tarjetaDesdeEnlace();
+  if (!arrancar.hecho) { arrancar.hecho = true; tarjetaDesdeEnlace(); }      // solo al abrir: no vuelve a salir a mitad de las revanchas
   cuentaAtras();
 }
 
@@ -512,7 +512,7 @@ async function verVideos() {
     const v = await (await fetch("videos.json?" + Date.now())).json();
     const limpio = (t) => esc(t.replace(/#\S+/g, "").trim());
     const tarjeta = (x, corto) => `<a class="video" href="https://www.youtube.com/${corto ? "shorts/" : "watch?v="}${x.id}" target="_blank" rel="noopener">
-      <img src="https://i.ytimg.com/vi/${x.id}/maxresdefault.jpg" onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${x.id}/hqdefault.jpg'" alt="" loading="lazy"><span>${limpio(x.titulo)}</span></a>`;
+      <img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><span>${limpio(x.titulo)}</span></a>`;
     $("videos-largos").innerHTML = (v.videos || []).slice(0, 2).map((x) => tarjeta(x, false)).join("");
     $("videos-shorts").innerHTML = (v.shorts || []).slice(0, 4).map((x) => tarjeta(x, true)).join("");
     if ((v.shorts || []).length) $("videos").hidden = false;
@@ -522,7 +522,7 @@ async function verVideos() {
     if (corto) {
       const esShort = (v.shorts || []).includes(corto);
       $("mi-short").href = `https://www.youtube.com/${esShort ? "shorts/" : "watch?v="}${corto.id}`;
-      $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/maxresdefault.jpg`;
+      $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/mqdefault.jpg`;
       $("mi-short-titulo").textContent = `El Día ${DIA.dia}, en YouTube`;
       $("yt-comenta").href = $("mi-short").href;
       $("mi-short-img").onerror = () => { $("mi-short-img").onerror = null; $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/hqdefault.jpg`; };

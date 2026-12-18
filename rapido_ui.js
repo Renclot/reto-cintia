@@ -130,7 +130,7 @@ const pasa = (ms) => new Promise((ok) => {             // un toque en la pantall
 });
 const IMGS = new Map();                                 // se guardan para que no se vuelvan a bajar a mitad de combate
 function traerImg(src) {
-  if (!IMGS.has(src)) IMGS.set(src, new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { IMGS.delete(src); ok(null); }; i.src = src; }));
+  if (!IMGS.has(src)) IMGS.set(src, new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => { IMGS.delete(src); ok(null); }; i.src = src; }));
   return Promise.race([IMGS.get(src), new Promise((ok) => setTimeout(ok, 4000, null))]);
 }
 const caja = (id) => $(lado(id) === "p1" ? "r-yo" : "r-ella");
@@ -510,7 +510,7 @@ function pintarIntentos() {
 const EN_PRUEBAS = EN_CASA;                            // en mi ordenador no se cuentan visitas, y el registro es el de pruebas (app.js)
 // La derrota lleva a cuántos le tumbaste («rapido-derrota-4»). Con el equipo al azar de un colega va como modo «reto»: no entra en el ranking,
 // que si no bastaría con pasarse un enlace con seis legendarios.
-function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && /^(intento|victoria|derrota-[0-6])$/.test(evento)) { const antes = misPuntos(m); if (evento === "intento" || antes !== null) { if (evento === "intento") P.puntosAntes = { m, p: antes ?? 1000 }; ponPuntos(m, tras(m, antes ?? 1000, evento)); } } if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
+function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && /^(intento|victoria|derrota-[0-6])$/.test(evento)) { const antes = evento !== "intento" && P.puntosAntes && P.puntosAntes.m === m ? tras(m, P.puntosAntes.p, "intento") : misPuntos(m); if (evento === "intento" || antes !== null) { if (evento === "intento") P.puntosAntes = { m, p: antes ?? 1000 }; ponPuntos(m, tras(m, antes ?? 1000, evento)); } } if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
 const conSuEquipo = () => !!P.reto && alAzar(P.modo);
 const claveLocal = () => "rapido-" + (conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
 function dialogoRapido(titulo, texto, botones, extra = "") {
@@ -619,6 +619,10 @@ async function empezarRapido(reto = null) {
 async function diaAlDia(obligado) {
   const visto = Date.now() - diaVisto;                 // pasada la hora del equipo nuevo se mira más a menudo
   if (!obligado && hoy && visto < (tocaNuevo() ? 20000 : 600000)) return;
+  if (!obligado && hoy) {      // revisión 18/12: si el día no ha cambiado, no se rehace toda la portada (ranking, vídeos…) en cada revancha
+    const n = await fresco("hoy.json").then((r) => r.json()).catch(() => null);
+    if (!n || n.fecha === hoy) { diaVisto = Date.now(); return; }
+  }
   const antes = hoy;
   await arrancar();
   if (!hoy) throw new Error("no se sabe qué día es");
