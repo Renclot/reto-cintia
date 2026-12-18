@@ -194,8 +194,9 @@ let VISTO = 0, PALIZAS = 0, PALIZAS_POR = new Map();
 // Los premios van por orden desde el Día 7 y dan la vuelta cada semana: el que se pierde, vuelve. [skins, quiénes son, título]
 // 18/12 (Pau): la meta empieza en 40.000 y, cada día que se consigue, la del día siguiente sube un 10 % (a millares). Si no se llega, se queda
 // igual. Los días de antes del 18/12 tuvieron 40.000 y así se quedan. Todo sale del ranking, así que es la misma para todo el mundo.
-const metaDe = (f) => { let m = 40000;
-  for (let d = "2026-12-17"; d < f; d = new Date(Date.parse(d + "T12:00:00Z") + 864e5).toISOString().slice(0, 10)) if ((PALIZAS_POR.get(d) || 0) >= m) m = Math.round(m * 1.1 / 1000) * 1000;
+// 18/12 (Pau, 19:00): el Día 8 (18/12) pide 50.000 y desde ahí sigue igual: +10 % cada día que se consigue.
+const metaDe = (f) => { let m = 40000, d0 = "2026-12-17"; if (f >= "2026-12-18") { m = 50000; d0 = "2026-12-18"; }
+  for (let d = d0; d < f; d = new Date(Date.parse(d + "T12:00:00Z") + 864e5).toISOString().slice(0, 10)) if ((PALIZAS_POR.get(d) || 0) >= m) m = Math.round(m * 1.1 / 1000) * 1000;
   return m; };
 let META_DIA = 40000;
 const PREMIOS_DIA = [[[105, 106], "Eco y Lira", "Johto quiere verlo"], [[107, 108], "Lucho y Liza", "Se entera hasta Teselia"], [[109, 110], "Nancho y Rizzo", "Media Teselia mirando"],
