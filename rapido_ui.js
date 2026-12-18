@@ -505,7 +505,7 @@ function pintarIntentos() {
   const g = combateGuardado();
   $("r-medias").hidden = !g;
   if (g) $("r-medias-texto").innerHTML = `<b>Tienes un combate a medias ${g.reto ? `del reto de ${esc(g.reto.de)}` : `en modo ${NOMBRE_CORTO[g.modo]}`}.</b> A ti ${g.quedan[0] === 1 ? "te queda 1" : `te quedan ${g.quedan[0]}`} y a Cintia ${g.quedan[1] === 1 ? "le queda 1" : `le quedan ${g.quedan[1]}`}.<span class="r-medias-eq">${g.eq.map((p) => `<img src="${sprite(p.especie)}" alt="${esc(NOMBRES_ES.pokemon[p.especie])}">`).join("")}</span>`;
-  $("r-jugar").textContent = g ? "Rendirme y empezar otro" : n ? "Otra vez" : "A por Cintia";
+  $("r-jugar").textContent = g ? "Rendirme y empezar otra" : n ? "Otra vez" : "A por Cintia";
   $("r-jugar").className = "boton " + (g ? "linea" : "oro");
   $("ir-rapido").textContent = g ? "Seguir mi combate" : n ? "Otra vez contra Cintia" : "Jugar ya";
 }

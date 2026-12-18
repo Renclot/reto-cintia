@@ -42,7 +42,7 @@ function contarSeguidas(gano) {
 function ofertaModo(n) {
   if (n < 3 || ALMACEN.getItem("reto-cintia-hoy-modo") === hoy) return "";
   const ya = loMio().dias[hoy] || {}, o = OTROS_MODOS.find(([m]) => !ya[m]); if (!o || !unaVezHoy("modo")) return "";
-  return `<div class="r-oferta sin"><p><b>Van ${n} seguidas. ¿Un respiro?</b>${o[1]}</p><button type="button" class="boton linea" data-prueba="${o[0]}">Probar el modo ${NOMBRE_CORTO[o[0]]}</button></div>`;
+  return `<div class="r-oferta sin"><p><b>Van ${n} derrotas seguidas. ¿Un respiro?</b>${o[1]}</p><button type="button" class="boton linea" data-prueba="${o[0]}">Probar el modo ${NOMBRE_CORTO[o[0]]}</button></div>`;
 }
 const ponModo = (m) => { document.querySelector(`input[name=rmodo][value=${m}]`).checked = true; pintarIntentos(); };
 function tocaOferta(e) {

@@ -98,7 +98,7 @@ const GRUPOS = [
     ["maraton", 324, "¿Pero esto cuándo acaba?", "Aguanta 40 turnos en un combate", 25],
     ["visto", 63, "Visto y no visto", "Pierde en 7 turnos o menos", 5],
     ["cero", 191, "Con buena intención", "Pierde sin tumbarle ninguno", 5],
-    ["juntos", 101, "Nos vamos todos", "Caed los dos a la vez", 60],
+    ["juntos", 101, "Nos vamos todos", "Que tu último Pokémon y el suyo caigan a la vez", 60],
     ["gible", 443, "Ya nos conocemos", "Que Garchomp te tumbe a cuatro", 10],
     ["flor", 406, "Alergia a las flores", "Que Roserade te tumbe a tres", 10],
     ["duelo", 57, "Duelo ganado", "Gánale a Cintia con el equipo de un colega", 15]]],
