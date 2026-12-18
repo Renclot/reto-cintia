@@ -38,7 +38,7 @@ async function cartaVictoria({ modo, dia, intentos, veces = 0, nombre, equipo = 
   // Abajo, poca letra (18/12, Pau: «hay mucha letra»): quién eres, un solo dato y la pregunta. Todo acaba en 1650: más abajo Instagram pone lo suyo
   g.fillStyle = NOCHE; g.fillRect(0, 1290, W, H - 1290); g.fillStyle = ORO; g.fillRect(0, 1290, W, 10);
   g.imageSmoothingEnabled = true; if (bola) g.drawImage(bola, 48, 1328, 92, 92);
-  lee(nombre || "Yo", 162, 1396, 68, COLORES[nc] || "#ffffff", 560);
+  lee(nombre || "Yo", 162, 1396, 68, COLORES[nc] || "#ffffff", 540);
   g.textAlign = "right"; lee(`Día ${dia}${modo === "tope" ? "" : `, ${NOMBRE_CORTO[modo]}`}`, W - 48, 1396, 42, "#cfc3d6", 320, 700); g.textAlign = "left";
   // el dato que más se presume, y solo uno
   const una = !casi && veces < 2 && intentos === 1;

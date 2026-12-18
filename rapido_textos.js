@@ -38,12 +38,23 @@ const HAB_ES = {
 // Qué hace cada ataque, para quien no ha jugado nunca (Pau, 15/12). Con palabras propias: no se copian los textos de la ROM.
 // Los que no están aquí los escribe efectoAtaque() con los datos del motor.
 const ATAQUE_ES = {
+  // 18/12: los de los sets de Showdown (Aleatorio y Llorón) que no tenían texto
+  substitute: "Gastas un cuarto de tus PS en un muñeco que se lleva los golpes por ti.", rest: "Duermes 2 turnos y recuperas todos los PS y los estados.",
+  sleeptalk: "Solo dormido: usa al azar otro de tus ataques.", haze: "Quita todas las subidas y bajadas de los dos.",
+  toxicspikes: "Pone púas: el rival que entre queda envenenado.", switcheroo: "Cambias tu objeto por el del rival.", trick: "Cambias tu objeto por el del rival.",
+  roar: "Echa al rival y sale otro suyo al azar.", whirlwind: "Echa al rival y sale otro suyo al azar.",
+  aromatherapy: "Cura los estados de todo tu equipo.", healbell: "Cura los estados de todo tu equipo.", refresh: "Te cura el veneno, la parálisis o la quemadura.",
+  wish: "El turno que viene recuperas la mitad de tus PS (o el que salga en tu lugar).", morningsun: "Recuperas PS: la mitad, más con sol y menos con lluvia.",
+  encore: "El rival repite su último ataque unos turnos.", curse: "Sube Ataque y Defensa y baja Velocidad (si eres Fantasma, maldices al rival).",
+  spikes: "Pone pinchos: el rival que entre pierde PS.", painsplit: "Juntáis vuestros PS y os los repartís a medias.",
+  taunt: "El rival solo puede usar ataques que hagan daño unos turnos.", bellydrum: "Gastas la mitad de tus PS y subes el Ataque al máximo.",
+  healingwish: "Te debilitas y el que salga en tu lugar se cura entero.", grassknot: "Más fuerte cuanto más pesa el rival.", lowkick: "Más fuerte cuanto más pesa el rival.",
   solarbeam: "Con sol sale al momento. Sin sol, tarda un turno en cargar.", raindance: "Llueve 5 turnos: el agua pega un 50 % más y el fuego, la mitad. Trueno no falla.", sunnyday: "Hace sol 5 turnos: el fuego pega un 50 % más y el agua, la mitad. Rayo Solar sale al momento.",
   sandstorm: "Tormenta de arena 5 turnos: daña a quien no sea Roca, Tierra o Acero, y a los de Roca les sube la Def. Esp.", hail: "Graniza 5 turnos: daña a quien no sea Hielo. Ventisca no falla.",
   struggle: "Solo sale si no te quedan PP. Pierdes una cuarta parte de tus PS.",
   facade: "El doble de fuerte si estás envenenado o paralizado.", uturn: "Pegas y te cambias por otro.", suckerpunch: "Pega antes, pero solo si el rival va a atacar.", pursuit: "El doble de fuerte si el rival se está cambiando.",
   payback: "El doble de fuerte si atacas después que el rival.", triattack: "20 % de quemar, congelar o paralizar.", uproar: "Dura varios turnos y nadie puede dormirse.", flail: "Más fuerte cuantos menos PS te quedan.",
-  transform: "Te conviertes en el rival y usas sus ataques.", eruption: "Más flojo cuantos menos PS te quedan.", waterspout: "Más flojo cuantos menos PS te quedan.", hiddenpower: "El tipo y la potencia dependen de cada Pokémon.",
+  transform: "Te conviertes en el rival y usas sus ataques.", eruption: "Más flojo cuantos menos PS te quedan.", waterspout: "Más flojo cuantos menos PS te quedan.", hiddenpower: "Su tipo y su potencia dependen de cada Pokémon: los ves en el botón.",
   counter: "Devuelve el doble del último golpe físico. Va el último.", mirrorcoat: "Devuelve el doble del último golpe especial. Va el último.", destinybond: "Si te debilita antes de que vuelvas a moverte, cae contigo.",
   safeguard: "Tu equipo no sufre problemas de estado en 5 turnos.", revenge: "Va el último. El doble de fuerte si te han pegado antes.", avalanche: "Va el último. El doble de fuerte si te han pegado antes.",
   brickbreak: "Rompe Reflejo y Pantalla de Luz.", bugbite: "Se come la baya del rival.", brine: "El doble de fuerte si al rival le queda media vida o menos.", highjumpkick: "Si fallas, te haces daño tú.", jumpkick: "Si fallas, te haces daño tú.",

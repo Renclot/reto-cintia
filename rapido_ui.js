@@ -223,6 +223,8 @@ function ordenarGolpes(lineas) {
   }
   return out;
 }
+// Poder Oculto: con su tipo y su potencia de verdad (los sets de Showdown lo traen de Fuego, de Roca…)
+const conHP = (mv, p) => (mv.id === "hiddenpower" && p && p.hpType ? { ...mv, id: mv.id, name: mv.name, type: p.hpType, basePower: p.hpPower || mv.basePower, category: mv.category, accuracy: mv.accuracy } : mv);
 function tipoDeAtaque([, x, y]) {
   const mv = P.R.b.dex.moves.get(y), p = P.R.b.sides[lado(x) === "p1" ? 0 : 1].active[0];
   return mv.id === "hiddenpower" && p ? p.hpType || "Normal" : mv.type;
@@ -318,7 +320,7 @@ function pintarBotones() {
   $("r-juego").classList.toggle("cambia", cambio);      // al elegir a quién sacar, el equipo entero ocupa el sitio de los ataques
   $("r-ataques").innerHTML = cambio ? equipo.map(({ p, n }) => `<button class="r-saca${p.fainted ? " caido" : ""}" data-saca="${n}" ${p.fainted || p.isActive ? "disabled" : ""}><img src="${sprite(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b>
       ${p.fainted ? "<small>Debilitado</small>" : `<span class="tipos">${p.getTypes().map(chipTipo).join("")}</span>${barra(p)}<small>${p.hp}/${p.maxhp}</small>`}</span></button>`).join("") : ops.map((m, i) => {
-    const mv = b.dex.moves.get(m.id), sl = act.moveSlots.find((q) => q.id === m.id), descansa = m.id === "recharge", falla = mv.accuracy !== true && mv.accuracy < 100;
+    const mv = conHP(b.dex.moves.get(m.id), act), sl = act.moveSlots.find((q) => q.id === m.id), descansa = m.id === "recharge", falla = mv.accuracy !== true && mv.accuracy < 100;
     return `<button data-mov="${i + 1}" class="t-${mv.type.toLowerCase()}" ${m.disabled ? "disabled" : ""}><b>${descansa ? "Descansar" : nombreAtaque(mv)}</b>
       <small>${descansa ? "" : chipTipo(mv.type) + chipClase(mv.category)}${sl ? `<span class="r-pp">PP ${sl.pp}/${sl.maxpp}</span>` : ""}</small>
       ${descansa ? "" : `<span class="r-que"><i>${[sl ? `PP ${sl.pp}/${sl.maxpp}` : "", mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</i> ${efectoAtaque(mv)}</span>`}</button>`;
@@ -363,7 +365,7 @@ function verPoke(i) {
       const v = statAhora(b, p, k), base = k === "hp" ? v : p.storedStats[k];
       return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;
     }).join("")}</dl>
-    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(b.dex.moves.get(m.id), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
+    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
   [["Volver", "linea", cerrarHoja], ...(puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
 }
 function verRival() {                                  // de Cintia solo se enseña lo que ya se ha visto en el combate
@@ -437,6 +439,7 @@ function combateGuardado() {
 }
 const rendirse = (g) => { if (g.hechos.length) { const { modo, reto } = P, n = 6 - g.quedan[1]; Object.assign(P, { modo: g.modo, reto: g.reto || null }); apuntar("derrota-" + n); mejorDeHoy(n); Object.assign(P, { modo, reto }); } borrarCombate(); };      // si no habías atacado, solo cuenta el intento
 async function seguirCombate() {
+  P.puntosAntes = null;
   const g = combateGuardado();
   if (!g) return pintarIntentos();
   if (P.cargando) return;
@@ -489,7 +492,7 @@ function pedirNombre(luego, cambia, boton) {
 function cerrarNombre() { const d = $("r-pide"); if (d.close) d.close(); else d.removeAttribute("open"); }
 const NOMBRE_CORTO = { tope: "Renclot", aleatorio: "Aleatorio", normal: "Normal", lloron: "Llorón" };
 const alAzar = (m) => m === "aleatorio" || m === "lloron";      // modos con equipo nuevo en cada intento
-const ganadas = (m) => ((loMio().dias[hoy] || {})[m] || {}).w || 0;      // victorias de hoy en ese modo
+const ganadas = (m) => (typeof loMio === "function" ? ((loMio().dias[hoy] || {})[m] || {}).w || 0 : 0);      // club.js llega después: en un móvil lento puede no estar aún      // victorias de hoy en ese modo
 const modoElegido = () => document.querySelector("input[name=rmodo]:checked").value;
 const cuantos = (n) => `${n} ${n === 1 ? "intento" : "intentos"}`;
 function pintarIntentos() {
@@ -507,7 +510,7 @@ function pintarIntentos() {
 const EN_PRUEBAS = EN_CASA;                            // en mi ordenador no se cuentan visitas, y el registro es el de pruebas (app.js)
 // La derrota lleva a cuántos le tumbaste («rapido-derrota-4»). Con el equipo al azar de un colega va como modo «reto»: no entra en el ranking,
 // que si no bastaría con pasarse un enlace con seis legendarios.
-function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && /^(intento|victoria|derrota-[0-6])$/.test(evento)) { const antes = misPuntos(m) ?? 1000; if (evento === "intento") P.puntosAntes = antes; ALMACEN.setItem(clavePuntos(m), tras(m, antes, evento)); } if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
+function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && /^(intento|victoria|derrota-[0-6])$/.test(evento)) { const antes = misPuntos(m); if (evento === "intento" || antes !== null) { if (evento === "intento") P.puntosAntes = { m, p: antes ?? 1000 }; ponPuntos(m, tras(m, antes ?? 1000, evento)); } } if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
 const conSuEquipo = () => !!P.reto && alAzar(P.modo);
 const claveLocal = () => "rapido-" + (conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
 function dialogoRapido(titulo, texto, botones, extra = "") {
@@ -533,8 +536,7 @@ function porAdelantado() {
   const m = modoElegido(), cintia = NOMBRES_ES.cintia[DIFICULTAD[m].cintia];
   cargarMotor().catch(() => {});
   cintia.forEach((p) => traerImg(sprite(p.especie)));
-  if (alAzar(m)) cargarPokes().catch(() => {});
-  else traerEquipo(m).then((eq) => eq.forEach((p) => { traerImg(sprite(p.especie)); traerImg(spriteEspalda(p.especie)); }), () => {});
+  if (!alAzar(m)) traerEquipo(m).then((eq) => eq.forEach((p) => { traerImg(sprite(p.especie)); traerImg(spriteEspalda(p.especie)); }), () => {});
 }
 // Solo se espera a los dos que salen primero; los demás llegan mientras se juega
 const traerSprites = (R) => Promise.all(R.b.sides.flatMap((s, k) => s.pokemon.map((p) => {
@@ -765,7 +767,7 @@ function acabar(gano) {
   const R = P.R, { tumbados } = resumenCombate(R), n = gano ? comoVas(true, 6).intentos : intentosHoy(claveLocal()), mejor = Number(ALMACEN.getItem(claveMejor()) || 0), yaGano = ALMACEN.getItem(`reto-cintia-gano-${hoy}-${claveLocal()}`) === "1", [titulo, texto] = queDecir(gano, resumenCombate(R));
   const van = cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, carta = gano && van < 2;      // a partir de la segunda del día en Aleatorio, el cartel corto: lo suyo es seguir
   P.alFinal = P.adios = false; const otroModo = ofertaModo(contarSeguidas(gano));
-  const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Hoy ya le has ganado. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
+  const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Esta no, pero hoy ya le ganaste una. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img ${caraAlAzar(gano)} alt="" width="528" height="400"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
     <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + cartelPremio(P.premio, otroModo ? "" : ofertaMeta() || ofertaRopa()) : resumenDerrota(tumbados)}
@@ -805,7 +807,7 @@ function leerReto(q) {
   const modo = Object.keys(LETRA).find((m) => LETRA[m] === x[1]), gano = x[2] === "7";
   const r = { modo, gano, n: gano ? 6 : Number(x[2]), de: limpiarNombre(q.get("de")) || "Tu colega", codigo: x[3] };
   if (!alAzar(modo)) { r.dia = /^\d+$/.test(x[3]) ? Number(x[3]) : 0; return r.dia > 0 && (!DIA || r.dia <= DIA.dia + 1) ? r : null; }
-  if (x[3].startsWith("4.")) {      // 18/12: equipo con sets de Showdown
+  if (x[3].split(".").length === 7 && x[3].startsWith("4.")) {      // 18/12: equipo con sets de Showdown (los viejos tienen 6 trozos)
     const v = x[3].slice(2).split(".").map((t) => parseInt(t, 36)), ids = v.map((t) => Math.floor(t / 128));
     if (v.length !== 6 || v.some((t) => !(t >= 0)) || new Set(ids).size !== 6 || ids.some((i) => !ALEA4[i])) return null;
     r.sorteo = { v: 4, ids, variantes: v.map((t) => t % 128) }; return r;
