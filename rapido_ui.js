@@ -507,7 +507,7 @@ function pintarIntentos() {
 const EN_PRUEBAS = EN_CASA;                            // en mi ordenador no se cuentan visitas, y el registro es el de pruebas (app.js)
 // La derrota lleva a cuántos le tumbaste («rapido-derrota-4»). Con el equipo al azar de un colega va como modo «reto»: no entra en el ranking,
 // que si no bastaría con pasarse un enlace con seis legendarios.
-function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && (evento === "intento" || evento === "victoria")) ALMACEN.setItem(clavePuntos(m), tras(m, misPuntos(m) ?? 1000, evento)); if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
+function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && /^(intento|victoria|derrota-[0-6])$/.test(evento)) { const antes = misPuntos(m) ?? 1000; if (evento === "intento") P.puntosAntes = antes; ALMACEN.setItem(clavePuntos(m), tras(m, antes, evento)); } if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
 const conSuEquipo = () => !!P.reto && alAzar(P.modo);
 const claveLocal = () => "rapido-" + (conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
 function dialogoRapido(titulo, texto, botones, extra = "") {

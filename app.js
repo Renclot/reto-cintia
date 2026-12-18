@@ -264,10 +264,14 @@ function miFila(m, deHoy) {                            // la tuya, con lo de est
   return r;
 }
 // 18/12 (Pau): en Aleatorio y Llorón, puntos como el Elo de Showdown en vez de victorias, para que no compense cambiar de equipo sin parar.
-// Los lleva el servidor combate a combate (servidor\registro.js: tras, con las mismas cifras). Empiezas el día en 1.000; cada combate que empiezas
-// resta (también si sales sin atacar) y ganarlo suma 32. Lo que pesa es cómo juegas ahora: unos malos primeros intentos se recuperan ganando.
-const RIVAL = { aleatorio: 1290, lloron: 489 }, K_PUNTOS = 32, PUNTOS = RIVAL;
-const tras = (m, p, que) => (que === "victoria" ? p + K_PUNTOS : p - Math.max(1, Math.round(K_PUNTOS / (1 + 10 ** ((RIVAL[m] - p) / 400)))));
+// Los lleva el servidor combate a combate (servidor\registro.js: tras, con las mismas cifras). Empiezas el día en 1.000 y cada combate suma o resta
+// según a cuántos tumbas: irte sin luchar o con 0, -12; 1, -8; 2, -5; 3, -2; 4, +1; 5, +4; ganar, +20 (en Llorón, menos). Al empezar se apunta lo peor y al acabar se corrige.
+const PUNTOS_TABLA = { aleatorio: [-12, -8, -5, -2, 1, 4, 20], lloron: [-12, -8, -5, -2, 1, 2, 4] }, RIVAL = PUNTOS_TABLA, PUNTOS = PUNTOS_TABLA;
+function tras(m, p, que) {
+  const t = PUNTOS_TABLA[m], d = /^derrota-([0-6])$/.exec(que);
+  if (que === "intento") return Math.max(0, p + t[0]);
+  return Math.max(0, p - t[0] + (que === "victoria" ? t[6] : d ? t[Math.min(5, +d[1])] : t[0]));
+}
 const PUNTOS_SRV = new Map();                          // jugador|fecha|modo -> puntos, del ranking del servidor
 const clavePuntos = (m) => `reto-cintia-puntos-${hoy}-${m}`;
 const misPuntos = (m) => { const v = ALMACEN.getItem(clavePuntos(m)); return v === null ? null : Number(v); };      // los tuyos van por delante del servidor
