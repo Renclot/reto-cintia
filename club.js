@@ -257,7 +257,7 @@ function verModos(c) {
   }
 }
 const vestirBoton = () => { const v = miClub().lleva; $("rk-viste").innerHTML = `<span class="cara" aria-hidden="true">${ent(+v.s, 2)}</span><span>Personalizar mi entrenador</span>`; };      // junto al ranking (Pau, 17/12)
-const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.png"; }));
+const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.webp"; }));
 async function recorte(s, alto) {                      // un entrenador suelto, para la pantalla de combate
   const i = await hojaEnt(), c = document.createElement("canvas"), h = alto ? Math.min(alto, ALTO[s]) : 80; c.width = 80; c.height = h;
   c.getContext("2d").drawImage(i, s % 15 * 80, Math.floor(s / 15) * 80 + (alto ? 80 - ALTO[s] : 0), 80, h, 0, 0, 80, h);

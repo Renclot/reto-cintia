@@ -330,7 +330,7 @@ function pintarBotones() {
 }
 function bloquear() { $("r-juego").classList.add("mira"); document.querySelectorAll("#r-ataques button, #r-equipo button").forEach((x) => (x.disabled = true)); }
 const detras = (quieto) => { for (const x of $("r-juego").children) if (x.id !== "r-hoja") x.inert = quieto; };      // con un cartel abierto, el teclado no llega a los botones de detrás
-const aparte = (si) => { for (const x of document.querySelectorAll("header.barra, main > :not(dialog), footer")) x.inert = si; };      // y en el combate, ni a la portada
+const aparte = (si) => { for (const x of document.querySelectorAll("header.barra, #reto, section.portada, main > :not(dialog), footer")) x.inert = si; };      // y en el combate, ni a la portada
 function cerrarHoja() { $("r-hoja").hidden = true; P.hoja = 0; P.alCerrar = null; detras(false); }
 const STATS_FICHA = [["hp", "PS"], ["spe", "Velocidad"], ["atk", "Ataque"], ["def", "Defensa"], ["spa", "At. Esp."], ["spd", "Def. Esp."]];
 function filaAtaque(mv, pp) {
@@ -638,7 +638,7 @@ function abrirPantalla(intento) {
   const j = $("r-juego"); j.classList.remove("entrada", "vs"); j.classList.toggle("repe", !!P.repe);
   for (const id of ["r-yo", "r-ella"]) { $(id).classList.add("vacia"); $(id).querySelector(".sprite").className = "sprite fuera"; }
   cerrarHoja(); $("r-ataques").innerHTML = ""; $("r-equipo").innerHTML = "";
-  if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); aparte(true); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
+  if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); aparte(true); $("r-salir").focus({ preventScroll: true }); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
   ponerTanteoCombate();
   P.fotos = P.fotos || ["gana", "pierde"].map((x) => Object.assign(new Image(), { src: `img/renclot_${x}.webp` }));      // la foto del cartel final, lista antes de que haga falta
   SON.abrir(); SON.musica("cintia"); SON.preparar(P.R.b.sides.flatMap((s) => s.pokemon.map((p) => p.species.num)));
@@ -648,7 +648,7 @@ async function abrirRapido() {
   abrirPantalla(n); await vestirCombate(); if (P.R !== R) return;
   $("r-texto").textContent = "¡Cintia, la Campeona, quiere luchar!";
   j.classList.add("entrada", "vs"); ponerBolas();
-  await Promise.race([espera(n > 1 ? 500 : 1900), new Promise((ok) => j.addEventListener("pointerdown", ok, { once: true }))]);      // la revancha, casi sin ceremonia; un toque la salta (18/12)
+  await Promise.race([espera(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : n > 1 ? 500 : 1900), new Promise((ok) => j.addEventListener("pointerdown", ok, { once: true }))]);      // la revancha, casi sin ceremonia; un toque la salta (18/12)
   j.classList.remove("entrada", "vs");
   if (P.R !== R) return;
   P.prisa = n > 1; pintarBotones(); bloquear();        // para ir leyendo tus ataques mientras salen
@@ -897,7 +897,8 @@ function mandarRecords() {
     if (jugando) { if (combateGuardado()) seguirCombate(); else history.replaceState(null, ""); }
   })();
   const cerca = new IntersectionObserver((v) => { if (v.some((q) => q.isIntersecting)) { cerca.disconnect(); porAdelantado(); } }, { rootMargin: "900px" });
-  cerca.observe($("rapido"));
+  cerca.observe($("rapido")); cerca.observe($("ir-rapido"));      // revisión 18/12: el motor empieza a bajar en cuanto se ve «Jugar ya»
+  $("ir-rapido").addEventListener("pointerdown", porAdelantado, { once: true });
   document.querySelectorAll("input[name=rmodo]").forEach((x) => (x.onchange = () => { pintarIntentos(); porAdelantado(); }));
   $("r-seguir").onclick = seguirCombate;
   $("r-jugar").onclick = () => empezarRapido();

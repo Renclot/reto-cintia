@@ -674,7 +674,7 @@ async function tarjeta({ gano, modo: m, dia, intentos, nombre, tumbados = 0, del
   const c = $("tarjeta"), g = c.getContext("2d"), W = c.width, H = c.height, { s, b, p, t, n: nc } = miClub().lleva;
   await document.fonts.load('40px "Platino"', "RENCLOT");
   await document.fonts.load('800 40px "Archivo"', "¿Le ganas?").catch(() => {});
-  const [banda, cintia, vs, mia, hoja, bola] = await Promise.all(["img/vs/banda_cintia.png", "img/vs/cintia_hd.webp", "img/vs/vs.png", `img/club/${b}.png`, "img/club/frente.png", `img/club/ball_${p}.webp`].map(cargarImg));
+  const [banda, cintia, vs, mia, hoja, bola] = await Promise.all(["img/vs/banda_cintia.png", "img/vs/cintia_hd.webp", "img/vs/vs.png", `img/club/${b}.png`, "img/club/frente.webp", `img/club/ball_${p}.webp`].map(cargarImg));
   const escribe = (x0, x, y, tam, color, sombra) => { g.font = `400 ${tam}px "Platino", monospace`; if (sombra) { g.fillStyle = sombra; g.fillText(x0, x + tam / 16, y + tam / 16); } g.fillStyle = color; g.fillText(x0, x, y); };
   const lee = (x0, x, y, tam, color, ancho, peso = 800) => { if ("fontStretch" in g) g.fontStretch = peso > 700 ? "condensed" : "normal"; do g.font = `${peso} ${tam}px "Archivo", "Segoe UI", sans-serif`; while (ancho && g.measureText(x0).width > ancho && --tam > 20); g.fillStyle = color; g.fillText(x0, x, y); };
   g.textAlign = "left"; g.filter = "none"; g.fillStyle = "#211629"; g.fillRect(0, 0, W, H);
