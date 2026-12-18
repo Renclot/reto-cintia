@@ -547,6 +547,24 @@ function soloAlgunos(eq, sorteo) {
   for (const k of orden) { const o = eq[k].objeto, c = o > 281 && o < 286 ? "clima" : o; if (o && quedan.size < 3 && !clases.has(c)) { clases.add(c); quedan.add(k); } }
   return eq.map((p, k) => (quedan.has(k) ? p : { ...p, objeto: 0 }));
 }
+// ---------- Aleatorio y Llorón con sets de Showdown (18/12) ----------
+// Se sortean 6 especies distintas de ALEA4 (aleatorio4.js) y, de cada una, una forma y un set. El reto guarda las mismas cifras.
+const formasDe = (i) => ALEA4[i][1].flatMap(([forma, nivel, sets]) => sets.map((s) => [forma, nivel, s]));
+function sorteo4() {
+  const r = crypto.getRandomValues(new Uint32Array(40)), ids = [], variantes = [];
+  for (let k = 0; ids.length < 6; k++) { const i = r[k % 40] % ALEA4.length; if (ids.includes(i)) { r[k % 40] = crypto.getRandomValues(new Uint32Array(1))[0]; continue; } ids.push(i); variantes.push(r[(k + 20) % 40] % formasDe(i).length); }
+  return { v: 4, ids, variantes };
+}
+const STATS = ["hp", "atk", "def", "spa", "spd", "spe"], aStats = (l, d) => Object.fromEntries(STATS.map((s, k) => [s, l ? l[k] : d]));
+function pokeDe4(i, v) {
+  const num = ALEA4[i][0], [forma, nivel, [hab, item, ataques, nat, evs, ivs]] = formasDe(i)[v], d = SIM.Dex.forGen(4);
+  const set = { name: NOMBRES_ES.pokemon[num], species: forma, level: nivel, gender: "", ability: d.abilities.all().find((h) => h.num === hab)?.name || "",
+    item: d.items.get(item).name || "", nature: nat || "Hardy", moves: ataques.map((a) => d.moves.all().find((m) => m.num === a && !/^hiddenpower./.test(m.id))?.id || "tackle"),
+    evs: aStats(evs, 85), ivs: aStats(ivs, 31), happiness: 255 };
+  return { especie: num, nivel, objeto: 0, set, ataques };
+}
+const fichaDe4 = (p) => ({ n: p.set.name, especie: p.especie, t: SIM.Dex.forGen(4).species.get(p.set.species).types.map((t) => TIPO_ES[t] || t), ataques: p.ataques.map((a) => NOMBRES_ES.ataques[a] || "") });
+const numDe = (s, k) => (s.v === 4 ? ALEA4[s.ids[k]][0] : s.ids[k] + 1);
 const revancha = () => empezarRapido(P.reto);           // con el equipo de un colega, siempre ese mismo equipo
 async function empezarRapido(reto = null) {
   if (P.cargando) return;
@@ -556,7 +574,11 @@ async function empezarRapido(reto = null) {
   try {
     await Promise.all([cargarMotor(), diaAlDia()]);
     let eq, equipo, sorteo = null;
-    if (alAzar(modo)) {
+    if (alAzar(modo) && (!reto || reto.sorteo.v === 4)) {      // 18/12 (Pau): sets de Showdown, los seis con objeto y nivel según lo fuerte que es cada uno
+      const e = sorteo = reto ? reto.sorteo : sorteo4();
+      if (!e.ids.every((i, k) => ALEA4[i] && formasDe(i)[e.variantes[k]])) throw new Error("ese reto no vale");
+      eq = e.ids.map((i, k) => pokeDe4(i, e.variantes[k])); equipo = eq.map(fichaDe4);
+    } else if (alAzar(modo)) {      // los retos de antes del 18/12, con su equipo de entonces
       const pokes = await cargarPokes(), esp = mapas(SIM.Dex.forFormat("gen4customgame")).especie;
       const vale = (p, i) => !esp.get(i + 1).nfe, e = sorteo = reto ? reto.sorteo : equipoAleatorio(pokes, vale);
       if (reto && !e.ids.every((i) => vale(pokes[i], i))) throw new Error("ese reto no vale");      // últimas evoluciones de la 4.ª gen. y los que no evolucionan
@@ -569,7 +591,7 @@ async function empezarRapido(reto = null) {
       if (reto && reto.dia !== DIA.dia) { if (RETO) pintarReto(); cerrarRapido(); return; }      // el equipo del día ya es otro
     }
     if (P.vez !== vez) return;                         // se ha ido mientras cargaba
-    eq = eq.map((p) => ({ ...p, nivel: DIFICULTAD[modo].nivel }));
+    eq = eq.map((p) => (p.set ? p : { ...p, nivel: DIFICULTAD[modo].nivel }));      // los de Showdown traen su nivel
     const viejo = combateGuardado(); if (viejo) rendirse(viejo);
     Object.assign(P, { modo, reto, sorteo });
     const R = crearCombate(eq, modo);
@@ -769,7 +791,7 @@ function ponerNombre(n) { ALMACEN.setItem("reto-cintia-nombre", n); $("nombre").
 // El enlace lleva el modo, cómo quedó quien reta y, en los modos al azar, su equipo: ?reto=a4-<6 Pokémon>&de=Nombre (7 = le ganó).
 // En Renclot y Normal lleva el día: es el equipo de hoy, y solo vale mientras no salga el siguiente.
 const LETRA = { tope: "t", aleatorio: "a", normal: "n", lloron: "l" };
-const codigoEquipo = (s) => s.ids.map((i, k) => (i * 2 + s.variantes[k]).toString(36)).join(".");
+const codigoEquipo = (s) => (s.v === 4 ? "4." + s.ids.map((i, k) => (i * 128 + s.variantes[k]).toString(36)).join(".") : s.ids.map((i, k) => (i * 2 + s.variantes[k]).toString(36)).join("."));
 function enlaceReto(gano, tumbados) {
   if (alAzar(P.modo) && !P.sorteo) return WEB;         // combate guardado de antes de que hubiera retos
   return `${WEB}reto.html?reto=${LETRA[P.modo]}${gano ? 7 : tumbados}-${alAzar(P.modo) ? codigoEquipo(P.sorteo) : DIA.dia}&de=${encodeURIComponent(nombreGuardado())}`;
@@ -780,6 +802,11 @@ function leerReto(q) {
   const modo = Object.keys(LETRA).find((m) => LETRA[m] === x[1]), gano = x[2] === "7";
   const r = { modo, gano, n: gano ? 6 : Number(x[2]), de: limpiarNombre(q.get("de")) || "Tu colega", codigo: x[3] };
   if (!alAzar(modo)) { r.dia = /^\d+$/.test(x[3]) ? Number(x[3]) : 0; return r.dia > 0 && (!DIA || r.dia <= DIA.dia + 1) ? r : null; }
+  if (x[3].startsWith("4.")) {      // 18/12: equipo con sets de Showdown
+    const v = x[3].slice(2).split(".").map((t) => parseInt(t, 36)), ids = v.map((t) => Math.floor(t / 128));
+    if (v.length !== 6 || v.some((t) => !(t >= 0)) || new Set(ids).size !== 6 || ids.some((i) => !ALEA4[i])) return null;
+    r.sorteo = { v: 4, ids, variantes: v.map((t) => t % 128) }; return r;
+  }
   const v = x[3].split(".").map((t) => parseInt(t, 36)), ids = v.map((t) => t >> 1);
   if (v.length !== 6 || v.some((t) => !(t >= 0 && t < 986)) || new Set(ids).size !== 6) return null;
   r.sorteo = { ids, variantes: v.map((t) => t & 1) };
@@ -793,7 +820,7 @@ function pintarReto() {
   $("reto-quien").textContent = `${r.de} te reta`;
   $("reto-texto").textContent = tarde ? `Era con el equipo del día ${r.dia}, y ya ha salido el nuevo. Juega el de hoy y le contestas.`
     : `${azar ? "Con este equipo" : "Con el equipo de hoy"}, en modo ${NOMBRE_CORTO[r.modo]}, ${hizo}. ${r.gano ? "A ver si tú también." : r.n ? "A ver si le superas." : "Tampoco está tan difícil superarlo."}`;
-  $("reto-equipo").innerHTML = tarde ? "" : (azar ? r.sorteo.ids.map((i) => `<img src="${sprite(i + 1)}" alt="${esc(NOMBRES_ES.pokemon[i + 1])}">`) : Array(6).fill('<img src="img/platino/ball.png" alt="" class="bola">')).join("");
+  $("reto-equipo").innerHTML = tarde ? "" : (azar ? r.sorteo.ids.map((i, k) => `<img src="${sprite(numDe(r.sorteo, k))}" alt="${esc(NOMBRES_ES.pokemon[numDe(r.sorteo, k)])}">`) : Array(6).fill('<img src="img/platino/ball.png" alt="" class="bola">')).join("");
   $("reto-ir").textContent = tarde ? "Jugar el de hoy" : "Aceptar el reto";
   let avisado = false;
   $("reto-ir").onclick = () => {

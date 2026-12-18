@@ -49,6 +49,7 @@ function mapas(dex) {
     especie: por(dex.species, (x) => x.baseSpecies === x.name) });
 }
 function aSet(p, dex) {
+  if (p.set) return p.set;                           // Aleatorio y Llorón desde el 18/12: el set de Showdown, ya hecho
   const m = mapas(dex), [hp, atk, def, spa, spd, spe] = p.iv;
   return { name: NOMBRES_ES.pokemon[p.especie], species: m.especie.get(p.especie).name, level: p.nivel, gender: "MFN"[p.sexo],
     ability: m.habilidad.get(p.hab).name, nature: NATURALEZAS[p.nat], item: OBJETO[p.objeto] || "",
