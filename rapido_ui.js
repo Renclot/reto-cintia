@@ -666,13 +666,14 @@ function ensenarRapido(gano, R, ya = false) {
   tarjeta({ gano: v.gano, tumbados: v.n, modo: "rapido-" + P.modo, dia: DIA.dia, intentos: v.intentos, nombre: nombreGuardado(), delante: p ? p.corto : "", ya, carta: v.gano && gano ? cartaDe(R) : null, enlace: alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(v.gano, v.n) });
 }
 // 18/12 (Pau): mi cara cambia en cada tarjeta. Sacadas de las grabaciones de los retos (días 2 a 7); nunca la misma dos veces seguidas.
-const CARAS = { gana: 8, pierde: 20 };
+// Por cada foto, a qué altura (%) va la cara: la tarjeta la recorta a 16:9 o a 3:1 y así nunca queda cortada. La primera es la de antes.
+const CARAS = { gana: [33, 12, 42, 8, 30, 31, 5, 28, 28], pierde: [38, 21, 30, 34, 38, 70, 27, 25, 30, 28, 43, 32, 21, 36, 34, 46, 33, 38, 33, 36, 30] };
 function caraAlAzar(gano) {
-  const q = gano ? "gana" : "pierde", n = CARAS[q] + 1, k = "reto-cintia-cara-" + q;
-  let ant = -1; try { ant = Number(sessionStorage.getItem(k)); } catch (e) {}
+  const q = gano ? "gana" : "pierde", n = CARAS[q].length, k = "reto-cintia-cara-" + q;
+  let ant = -1; try { const v = sessionStorage.getItem(k); if (v !== null) ant = Number(v); } catch (e) {}
   let i = Math.floor(Math.random() * n); if (i === ant) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
   try { sessionStorage.setItem(k, String(i)); } catch (e) {}
-  return i === 0 ? `img/renclot_${q}.webp` : `img/caras/${q}_${String(i).padStart(2, "0")}.webp`;
+  return `src="${i === 0 ? `img/renclot_${q}.webp` : `img/caras/${q}_${String(i).padStart(2, "0")}.webp`}" style="object-position:50% ${CARAS[q][i]}%"`;
 }
 function cartelResumen(gano, deQuien = "Tu mejor Pokémon") {
   const { b } = P.R, r = resumenCombate(P.R), num = (k, n) => b.sides[k].pokemon.find((p) => p.name === n).baseSpecies.num;
@@ -738,7 +739,7 @@ function acabar(gano) {
   P.alFinal = P.adios = false; const otroModo = ofertaModo(contarSeguidas(gano));
   const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Hoy ya le has ganado. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
-  d.innerHTML = `<div class="r-foto"><img src="${caraAlAzar(gano)}" alt="" width="528" height="400"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
+  d.innerHTML = `<div class="r-foto"><img ${caraAlAzar(gano)} alt="" width="528" height="400"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
     <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + cartelPremio(P.premio, otroModo ? "" : ofertaMeta() || ofertaRopa()) : resumenDerrota(tumbados)}
       <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
         <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
