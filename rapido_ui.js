@@ -246,7 +246,7 @@ function golpear(L, g) {
   vibrar(fuerte ? (L === "p1" ? [70, 40, 110] : [60, 30, 60]) : L === "p1" ? 45 : 25);
 }
 // La etiqueta de cada tipo es la del juego (graficos/sacar.py)
-const chipTipo = (t) => `<img class="tipo" src="img/platino/tipo_${t.toLowerCase()}.png" alt="${TIPO_ES[t] || t}" title="${TIPO_ES[t] || t}" width="64" height="28">`;
+const chipTipo = (t) => (t === "???" ? "" : `<img class="tipo" src="img/platino/tipo_${t.toLowerCase()}.png" alt="${TIPO_ES[t] || t}" title="${TIPO_ES[t] || t}" width="64" height="28">`);
 // Los tipos de Cintia, en su placa: no todo el mundo se sabe los 493
 const ponerTipos = (tipos) => { $("r-ella").querySelector(".tipos").innerHTML = tipos.map(chipTipo).join(""); };
 async function ponerPoke(L, e, { nombre, nivel, sexo, ps, max, estado, tipos }) {
@@ -400,7 +400,7 @@ async function elegir(que) {
   P.ocupado = true; bloquear();
   const suyo = /^move (\d)/.exec(que); if (suyo) { const x = $("r-ataques").querySelector(`[data-mov="${suyo[1]}"]`); if (x) x.classList.add("elegido"); }
   await mostrar(l);
-  if (P.R !== R) return;                               // ha salido a mitad
+  if (P.R !== R || P.cargando) return;                 // ha salido a mitad, o se ha rendido y ya viene otro (revisión 18/12)
   if (!R.b.ended) return pedirJugada();
   ponerBolas(); bloquear();
   const gano = R.b.winner === "Tú";
@@ -832,7 +832,8 @@ let RETO = null;                                       // el del enlace con el q
 function pintarReto() {
   const r = RETO, azar = alAzar(r.modo), tarde = !azar && r.dia !== DIA.dia, hizo = r.gano ? "le ha ganado a Cintia" : r.n ? `le ha tumbado a ${r.n} de 6` : "no le ha tumbado ni a uno";
   $("reto-quien").textContent = `${r.de} te reta`;
-  $("reto-texto").textContent = tarde ? `Era con el equipo del día ${r.dia}, y ya ha salido el nuevo. Juega el de hoy y le contestas.`
+  $("reto-texto").textContent = tarde && r.dia > DIA.dia ? `Es con el equipo del día ${r.dia}, que sale a las ${horaAqui().hora}. Vuelve entonces y le contestas.`
+    : tarde ? `Era con el equipo del día ${r.dia}, y ya ha salido el nuevo. Juega el de hoy y le contestas.`
     : `${azar ? "Con este equipo" : "Con el equipo de hoy"}, en modo ${NOMBRE_CORTO[r.modo]}, ${hizo}. ${r.gano ? "A ver si tú también." : r.n ? "A ver si le superas." : "Tampoco está tan difícil superarlo."}`;
   $("reto-equipo").innerHTML = tarde ? "" : (azar ? r.sorteo.ids.map((i, k) => `<img src="${sprite(numDe(r.sorteo, k))}" alt="${esc(NOMBRES_ES.pokemon[numDe(r.sorteo, k)])}">`) : Array(6).fill('<img src="img/platino/ball.png" alt="" class="bola">')).join("");
   $("reto-ir").textContent = tarde ? "Jugar el de hoy" : "Aceptar el reto";

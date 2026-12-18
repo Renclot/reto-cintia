@@ -302,7 +302,7 @@ function tablaRanking(rapido, m, deHoy) {
   }
   if (rapido && typeof casillas === "function" && nombreGuardado()) { nombres.set(yo, nombreGuardado()); tabla.set(yo, miFila(m, deHoy)); }
   for (const r of tabla.values()) if (r.w) r.intentos = Math.max(r.w, r.intentos);      // cada victoria cuesta al menos un intento, aunque el apunte no haya llegado
-  return { nombres, todos: [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.w || r.intentos)).sort(porPuesto) };
+  return { nombres, todos: [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.w || r.intentos)).sort((x, y) => porPuesto(x, y) || (y.quien === yo) - (x.quien === yo)) };      // empatado, tú delante (revisión 18/12)
 }
 function verRanking() {
   const cuando = RK("rk-cuando"), rapido = rkRapido, deHoy = cuando === "hoy", lloron = $("rk-lloron");
