@@ -639,7 +639,10 @@ function salirRapido() {
   if (enOtraPestana(P.R)) return;
   const luego = combateGuardado() ? [["Guardar y salir", "linea", cerrarRapido]] : [];
   dialogoRapido("¿Lo dejas?", luego.length ? "Si lo guardas, tu equipo te espera tal cual hasta que salga el equipo nuevo del día." : "Si te rindes, este combate cuenta como perdido.", [
-    ["Seguir jugando", "oro", () => {}], ...luego,
+    ["Seguir jugando", "oro", () => {}],
+    // 18/12: de 1.600 que tocaban Salir a mitad, 1.500 se rendían y se iban a la portada. Aquí se rinden y siguen jugando, sin pasar por ella.
+    ["Rendirme y empezar otra", "linea", () => { if (!P.R || P.cargando) return; cerrarHoja(); P.ocupado = true; bloquear(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); }],
+    ...luego,
     ["Rendirme y salir", "linea", () => { const R = P.R; if (!R) return; if (R.hechos.length) { const n = resumenCombate(R).tumbados; apuntar("derrota-" + n); mejorDeHoy(n); } borrarCombate(); cerrarRapido(); if (R.hechos.length) ensenarRapido(false, R); }]]);
   P.alCerrar = cerrarHoja;
 }
@@ -663,7 +666,7 @@ function reiniciar() {
 }
 function ensenarRapido(gano, R, ya = false) {
   const v = comoVas(gano, resumenCombate(R).tumbados), m = miPuesto(gano), p = m && m.corto ? m : porDelante(v);      // lo mejor que llevas hoy
-  tarjeta({ gano: v.gano, tumbados: v.n, modo: "rapido-" + P.modo, dia: DIA.dia, intentos: v.intentos, nombre: nombreGuardado(), delante: p ? p.corto : "", ya, carta: v.gano && gano ? cartaDe(R) : null, enlace: alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(v.gano, v.n) });
+  tarjeta({ gano: v.gano, tumbados: v.n, modo: "rapido-" + P.modo, dia: DIA.dia, intentos: v.intentos, nombre: nombreGuardado(), delante: p ? p.corto : "", ya, carta: v.gano && gano ? cartaDe(R) : esCasi(gano, resumenCombate(R).tumbados) ? cartaCasi(R, resumenCombate(R).tumbados) : null, enlace: alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(v.gano, v.n) });
 }
 // 18/12 (Pau): mi cara cambia en cada tarjeta. Sacadas de las grabaciones de los retos (días 2 a 7); nunca la misma dos veces seguidas.
 // Por cada foto, a qué altura (%) va la cara: la tarjeta la recorta a 16:9 o a 3:1 y así nunca queda cortada. La primera es la de antes.
@@ -754,6 +757,7 @@ function acabar(gano) {
   const reto = () => { const x = pon(P.reto || contestaA() ? `Contestar a ${(P.reto || contestaA()).de}` : "Retar a un colega", "boton", () => retar(gano, tumbados, x)); return x; };      // este no cierra el cartel
   const presume = () => pon("Compartir mi victoria", "boton oro", async () => { contar("victoria-compartir"); const b = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 1500))]); (b ? mandaImagen : (x, ...y) => compartir(y[0], y[1], null, y[2]))(b, textoPresumir(true, 6), P.reto || alAzar(P.modo) && !P.sorteo ? WEB : enlaceReto(true, 6), "victoria-enviada"); });
   if (carta) ponerCarta(R);
+  if (esCasi(gano, tumbados)) { P.carta = cartaCasi(R, tumbados); const b = $("r-casi"); if (b) b.onclick = async () => { contar("casi-compartir"); const x = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 2500))]); if (x) mandaImagen(x, textoPresumir(false, tumbados, true), alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(false, tumbados), "casi-enviada"); else compartirResultado(gano, tumbados); }; }
   const primero = carta ? presume() : otra(); if (carta) otra(); else reto();      // en Aleatorio, lo primero es seguir sumando
   if (carta) reto().className = "enlace"; else pon("Para mis historias", "enlace", () => { cerrarRapido(); ensenarRapido(gano, R, true); }); pon("Salir", "enlace", salirFinal);
   P.hoja = 0; $("r-hoja").hidden = false; detras(true); d.scrollTop = 0; primero.focus({ preventScroll: true });
