@@ -507,7 +507,7 @@ function pintarIntentos() {
 const EN_PRUEBAS = EN_CASA;                            // en mi ordenador no se cuentan visitas, y el registro es el de pruebas (app.js)
 // La derrota lleva a cuántos le tumbaste («rapido-derrota-4»). Con el equipo al azar de un colega va como modo «reto»: no entra en el ranking,
 // que si no bastaría con pasarse un enlace con seis legendarios.
-function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
+function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && (evento === "intento" || evento === "victoria")) ALMACEN.setItem(clavePuntos(m), tras(m, misPuntos(m) ?? 1000, evento)); if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
 const conSuEquipo = () => !!P.reto && alAzar(P.modo);
 const claveLocal = () => "rapido-" + (conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
 function dialogoRapido(titulo, texto, botones, extra = "") {
@@ -556,8 +556,9 @@ function sorteo4() {
   return { v: 4, ids, variantes };
 }
 const STATS = ["hp", "atk", "def", "spa", "spd", "spe"], aStats = (l, d) => Object.fromEntries(STATS.map((s, k) => [s, l ? l[k] : d]));
-// Con los niveles de Showdown tal cual, el simulador gana el 45 % en Aleatorio (antes, el 2,7 %). 8 niveles menos a todos: 8 %, ganable pero difícil (18/12)
-const BAJA_ALEATORIO = -8;
+// Con los niveles de Showdown tal cual, el simulador gana el 45 % en Aleatorio (antes, el 2,7 %). 5 niveles menos a todos: el jugador medio gana el 16 %
+// y el que solo pega el 10 % (18/12, Pau: que se gane algo más, para que enganche; con los puntos, cambiar de equipo ya no compensa)
+const BAJA_ALEATORIO = -5;
 function pokeDe4(i, v, baja = 0) {
   const num = ALEA4[i][0], [forma, n0, [hab, item, ataques, nat, evs, ivs]] = formasDe(i)[v], d = SIM.Dex.forGen(4), nivel = Math.min(100, n0 + baja);
   const set = { name: NOMBRES_ES.pokemon[num], species: forma, level: nivel, gender: "", ability: d.abilities.all().find((h) => h.num === hab)?.name || "",

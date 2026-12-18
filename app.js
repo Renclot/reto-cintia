@@ -174,8 +174,9 @@ function ponerTanteo(k, n, que) { $("mc-" + k).textContent = miles(n); $(`mc-${k
 function abrirResumen(r) {
   const filas = [], pon = (f, evento, n) => { if (n) filas.push({ ...f, evento, n }); };
   for (const g of r.grupos.split(" ")) {
-    const [j, d, m, rap, mejor = 0, a = 0, b = 0, v = 0, c = 0, e = 0, w = 1] = g.split(",").map(Number), x = rap ? "rapido-" : "";
+    const [j, d, m, rap, mejor = 0, a = 0, b = 0, v = 0, c = 0, e = 0, w = 1, pt] = g.split(",").map(Number), x = rap ? "rapido-" : "";
     const f = { fecha: r.fechas[d], modo: r.modos[m], jugador: r.jugadores[j] };
+    if (rap && pt !== undefined) PUNTOS_SRV.set(`${f.jugador}|${f.fecha}|${f.modo}`, pt);
     pon(f, x + "intento", a); pon(f, x + "derrota", b); if (mejor) pon(f, "rapido-mejor-" + (mejor - 1), 1);
     if (v) pon({ ...f, orden: v }, x + "victoria", w || 1); pon(f, x + "intento", c); pon(f, x + "derrota", e);
   }
@@ -258,17 +259,19 @@ function miFila(m, deHoy) {                            // la tuya, con lo de est
   const yo = idJugador(), d = casillas((FILAS_DE.get(yo) || []).filter((f) => (f.evento || "").startsWith("rapido-"))), r = { quien: yo, m, gan: new Set(), w: 0, intentos: 0, mejor: -1 };
   for (const [f, x] of Object.entries(loMio().dias)) if (x[m]) { const c = enDia(d, f, m), y = x[m]; if (y.v && !c.v) c.iv = y.iv; c.i = Math.max(c.i, y.i); c.m = Math.max(c.m, y.m); c.v = c.v || y.v; c.w = Math.max(c.w, y.w || 0); }
   for (const [f, x] of d) { const c = x[m]; if (!c || (deHoy && f !== hoy)) continue; if (c.v) r.gan.add(f); r.w += cuentanTodas(m) ? Math.max(c.w, c.v) : c.v; r.mejor = Math.max(r.mejor, c.v ? 6 : c.m); r.intentos += deHoy && c.v && c.iv && !cuentanTodas(m) ? c.iv : c.i; }
+  if (RIVAL[m]) { const p = deHoy ? misPuntos(m) : null, srv = (FILAS_DE.get(yo) || []).map((f) => PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`)).filter((x) => x !== undefined);
+    r.p = p ?? (srv.length ? Math.max(...srv) : undefined); }
   return r;
 }
 // 18/12 (Pau): en Aleatorio y Llorón, puntos como el Elo de Showdown en vez de victorias, para que no compense cambiar de equipo sin parar.
-// Empiezas en 1.000; cada victoria sube y cada combate empezado sin ganar baja (también si sales sin atacar). Contra un rival fijo como Cintia, el Elo
-// acaba donde tu porcentaje de victorias: aquí se calcula ese punto directamente, con 3 victorias «de partida» al porcentaje normal del modo para que la suerte de un solo combate no lo decida.
-const PUNTOS = { aleatorio: 0.08, lloron: 0.9 };      // qué parte de los combates se gana normalmente (simulador, 18/12)
-function puntos(r) {
-  const p = PUNTOS[r.m]; if (!p || !r.intentos) return 1000;
-  const a = 3, b = a * (1 - p) / p, pierde = Math.max(0, r.intentos - r.w);
-  return Math.round(1000 + 400 * Math.log10(((r.w + a) / (pierde + b)) / (a / b)));
-}
+// Los lleva el servidor combate a combate (servidor\registro.js: tras, con las mismas cifras). Empiezas el día en 1.000; cada combate que empiezas
+// resta (también si sales sin atacar) y ganarlo suma 32. Lo que pesa es cómo juegas ahora: unos malos primeros intentos se recuperan ganando.
+const RIVAL = { aleatorio: 1290, lloron: 489 }, K_PUNTOS = 32, PUNTOS = RIVAL;
+const tras = (m, p, que) => (que === "victoria" ? p + K_PUNTOS : p - Math.max(1, Math.round(K_PUNTOS / (1 + 10 ** ((RIVAL[m] - p) / 400)))));
+const PUNTOS_SRV = new Map();                          // jugador|fecha|modo -> puntos, del ranking del servidor
+const clavePuntos = (m) => `reto-cintia-puntos-${hoy}-${m}`;
+const misPuntos = (m) => { const v = ALMACEN.getItem(clavePuntos(m)); return v === null ? null : Number(v); };      // los tuyos van por delante del servidor
+const puntos = (r) => r.p ?? 1000;
 const porPuesto = (a, b) => (PUNTOS[a.m] ? puntos(b) - puntos(a) : 0) || b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos;
 function tablaRanking(rapido, m, deHoy) {
   const tabla = new Map(), nombres = new Map(), yo = idJugador(), varias = cuentanTodas(m);
@@ -280,6 +283,7 @@ function tablaRanking(rapido, m, deHoy) {
     if (!tabla.has(quien)) tabla.set(quien, { quien, m, gan: new Set(), w: 0, intentos: 0, mejor: -1 });
     const r = tabla.get(quien);
     if (f.tumbados > r.mejor) r.mejor = f.tumbados;
+    if (RIVAL[m]) { const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`); if (p !== undefined) r.p = Math.max(r.p ?? -1e9, p); }      // sin «hoy», su mejor día
     if (f.evento === "victoria") { r.gan.add(f.fecha); r.w += varias ? f.n : 1; r.mejor = 6; }
     if (deHoy && r.gan.size && !varias) continue;
     if (f.evento === "intento") r.intentos += f.n;
@@ -299,7 +303,7 @@ function verRanking() {
   const fila = (r, n) => {
     const c = clubDeOtro(r.quien), v = c.lleva, gano = r.w, nombre = `<b class="${colorDe(v)}">${esc(nombres.get(r.quien))}</b>${tituloHtml(v.t)}`, racha = mejorRacha([...r.gan]);
     const veces = `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}`, tumbo = r.mejor < 0 ? "" : `Ha tumbado a ${r.mejor} de 6`, son = `${miles(gano)} ${gano === 1 ? "victoria" : "victorias"}`;
-    const que = PUNTOS[m] ? `${miles(puntos(r))} puntos: ${gano ? `${son} en ${veces}` : veces}` : !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
+    const que = PUNTOS[m] ? `${miles(puntos(r))} puntos` : !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
     if (gano || n === mio) return `<li class="banda${n === 0 && gano ? " k1" : ""}${n === mio ? " yo" : ""}${n === mio && n > 10 && !rkTodos ? " aparte" : ""}" style="${banda(n === 0 && gano && v.b === "azul" ? "cintia" : v.b)}">
       <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 && !PUNTOS[m] ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
     return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div>${nombre}<small>${que}</small></div>${r.mejor < 0 ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
