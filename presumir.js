@@ -44,8 +44,14 @@ function miPuesto(gano) {
   else if (!yo.w) for (let k = Math.max(yo.mejor, 0) + 1; k < 7 && !sube; k++) { const p = con(k === 6 ? { w: 1, mejor: 6 } : { mejor: k }); if (p <= n * .8) sube = `${k === 6 ? "Gánale" : `Túmbale a ${k}`} y pasas al ${miles(p)}.º`; }
   return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} puntos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
 }
+// En Aleatorio, aunque aún no salgas en el ranking (va con 1-2 min de retraso), tus puntos se ven siempre (revisión 18/12)
+function puntosSolos() {
+  if (!PUNTOS[P.modo] || conSuEquipo()) return null; const p = misPuntos(P.modo); if (p == null) return null;
+  const d = P.puntosAntes && P.puntosAntes.m === P.modo ? p - P.puntosAntes.p : null;
+  return { grande: `${miles(p)} puntos`, texto: `${d === null ? "" : `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} en este combate. `}Tu puesto sale en el ranking en un minuto.` };
+}
 function cartelPresumir(gano, tumbados, boton = true) {
-  const p = miPuesto(gano) || porDelante(comoVas(gano, tumbados));
+  const p = miPuesto(gano) || puntosSolos() || porDelante(comoVas(gano, tumbados));
   return p ? `<div class="r-presume"><p><b>${p.grande}</b><span>${p.texto}</span></p>${boton ? '<button type="button" class="enlace" id="r-copiar">Compartir mi resultado</button>' : ""}</div>` : "";
 }
 function compartirResultado(gano, tumbados) {
@@ -109,7 +115,7 @@ function lineaInsta() {
 // tu puesto, los PB y la racha. Sin la lista de logros, sin ofertas de ropa y sin «Compartir mi resultado» (lo usaban 14 de 5.800).
 // Al ganar, todo sigue como estaba.
 function resumenDerrota(tumbados) {
-  const p = miPuesto(false) || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
+  const p = miPuesto(false) || puntosSolos() || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
   const filas = [p ? `<div class="r-m-puesto"><b>${p.grande}</b><span>${p.texto.replace(/ en modo [A-Za-zÁ-ú]+/, "")}</span></div>` : "",
     q && q.total ? `<div class="r-m-pb"><b>+${q.total} PB</b><span>${q.logros.length ? `${q.logros.length} ${q.logros.length === 1 ? "logro nuevo" : "logros nuevos"}. ` : ""}Tienes ${miles(q.saldo)}.</span></div>` : "",
     esCasi(false, tumbados) ? `<div class="r-m-casi"><b>A ${6 - tumbados}</b><span>de ganarle. <button type="button" class="enlace" id="r-casi">Compartir mi carta</button></span></div>` : "",
