@@ -103,16 +103,17 @@ async function metaInsta() {
 function lineaInsta() {
   const n = INSTA_N, k = INSTA.findIndex((x) => n < x[0]); if (!n || k < 0) return "";
   const para = ["para ver la silueta del próximo rival", "para saber quién es el próximo rival", "para abrir el reto contra él"][k];
-  return `<p class="r-insta"><b>${miles(n)}/${miles(INSTA[k][0])}</b> en Instagram ${para}. <a href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Seguirme</a></p>`;
+  return `<div class="r-insta"><p><b>${miles(n)}/${miles(INSTA[k][0])}</b> en Instagram ${para}. <a href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Seguirme</a></p><span class="r-exp" aria-hidden="true"><i style="width:${Math.min(100, n / INSTA[k][0] * 100).toFixed(1)}%"></i></span></div>`;
 }
-// 18/12 (Pau): al perder, la tarjeta en corto (antes, casi dos pantallas). Puesto, PB y racha en una línea cada uno; sin la lista de logros,
-// sin ofertas de ropa y sin «Compartir mi resultado» (lo usaban 14 de 5.800). Al ganar, todo sigue como estaba.
+// 18/12 (Pau): al perder, la tarjeta en corto (antes, casi dos pantallas) y con pinta de marcador del juego: en un panel, a quién has tumbado,
+// tu puesto, los PB y la racha. Sin la lista de logros, sin ofertas de ropa y sin «Compartir mi resultado» (lo usaban 14 de 5.800).
+// Al ganar, todo sigue como estaba.
 function resumenDerrota(tumbados) {
   const p = miPuesto(false) || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
-  const lineas = [p ? `<b>${p.grande}</b> ${p.texto}` : "",
-    q && q.total ? `+${q.total} PB${q.logros.length ? ` y ${q.logros.length} ${q.logros.length === 1 ? "logro nuevo" : "logros nuevos"}` : ""}. Tienes ${q.saldo}.` : "",
-    q && q.racha && r.hechoHoy ? `${r.seguidos === 1 ? "Día 1 de racha" : `Llevas ${r.seguidos} días seguidos`}. Vuelve mañana: +${PREMIO_RACHA[r.dia % 7]} PB.` : ""].filter(Boolean);
-  return lineas.length ? `<div class="r-corto">${lineas.map((l) => `<p>${l}</p>`).join("")}</div>` : "";
+  const filas = [p ? `<div class="r-m-puesto"><b>${p.grande}</b><span>${p.texto.replace(/ en modo [^.]+\./, ".")}</span></div>` : "",
+    q && q.total ? `<div class="r-m-pb"><b>+${q.total} PB</b><span>${q.logros.length ? `${q.logros.length} ${q.logros.length === 1 ? "logro nuevo" : "logros nuevos"}. ` : ""}Tienes ${q.saldo}.</span></div>` : "",
+    q && q.racha && r.hechoHoy ? `<div class="r-m-racha"><span class="r-pips" aria-hidden="true">${PREMIO_RACHA.map((_, k) => `<img src="img/platino/ball.png" alt=""${k < r.dia ? "" : ' class="falta"'}>`).join("")}</span><span>${r.seguidos === 1 ? "Día 1 de racha" : `${r.seguidos} días seguidos`}. Mañana, +${PREMIO_RACHA[r.dia % 7]} PB.</span></div>` : ""];
+  return `<div class="r-marcador">${cartelResumen(false)}${filas.join("")}</div>`;
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada
 const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Otra paliza para el bote: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };

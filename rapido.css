@@ -186,6 +186,10 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 @media (max-height: 620px) and (max-width: 599px) { .r-hoja > .r-final .r-foto .r-carta { height: 46vh; } }
 .r-final .r-pie .boton.oro { flex: 2 1 54%; } .r-final .r-pie .oro + .boton { flex: 1 1 30%; }      /* el grande, el grande */
 /* 18/12: la meta de Instagram, pequeña, en el cartel final */
-.r-insta { margin: 0; font-size: 15px; color: #5d4f68; } .r-insta b { color: #1c1526; } .r-insta a { font-weight: 700; color: var(--azul); text-underline-offset: 3px; }
-/* 18/12: la derrota en corto */
-.r-corto { display: grid; gap: 6px; padding: 10px 12px; background: #fff; } .r-corto p { margin: 0; font-size: 15px; } .r-corto p:first-child b { font: 400 22px/1 var(--pix); color: var(--panel); }
+.r-insta { display: grid; gap: 6px; } .r-insta p { margin: 0; font-size: 15px; color: #5d4f68; } .r-insta b { font: 400 17px/1 var(--pix); color: var(--tinta); } .r-insta a { font-weight: 700; color: var(--azul); text-underline-offset: 3px; }
+.r-exp { display: block; height: 8px; padding: 2px; background: var(--noche); } .r-exp i { display: block; height: 100%; background: #3ec6f2; box-shadow: inset 0 -2px 0 #1f8fc4; }      /* como la barra de experiencia del juego */
+/* 18/12: la derrota, como un marcador del juego */
+.r-marcador { display: grid; background: var(--noche); color: #fff; border: 3px solid var(--panel); } .r-marcador .r-resumen { gap: 0; } .r-marcador .r-pareja:empty { display: none; }
+.r-marcador > div:not(.r-resumen) { display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-top: 2px dashed var(--panel); } .r-m-racha span:last-child { font-size: 14px; } .r-marcador span { font-size: 15px; line-height: 1.3; color: #e6def0; }
+.r-m-puesto b { font: 400 30px/1 var(--pix); color: var(--oro); white-space: nowrap; } .r-m-pb b { font: 400 20px/1 var(--pix); color: var(--oro); white-space: nowrap; }
+.r-pips { display: flex; gap: 3px; flex: none; } .r-pips img { width: 16px; height: 16px; image-rendering: pixelated; } .r-pips .falta { filter: grayscale(1) brightness(.45); }
