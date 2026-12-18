@@ -101,8 +101,18 @@ async function metaInsta() {
 }
 // 18/12 (Pau): la misma meta, pequeña, en el cartel final (en la portada casi nadie la ve: 10 de 5.850). Debajo de YouTube, que manda.
 function lineaInsta() {
-  const n = INSTA_N, m = INSTA.find((x) => n < x[0]); if (!n || !m) return "";
-  return `<p class="r-insta"><span>${m[1]}, a los ${miles(m[0])} en Instagram. Vamos ${miles(n)}.</span><span class="barra-meta"><i style="width:${Math.min(100, n / m[0] * 100)}%"></i></span><a class="enlace" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Seguirme en Instagram</a></p>`;
+  const n = INSTA_N, k = INSTA.findIndex((x) => n < x[0]); if (!n || k < 0) return "";
+  const para = ["para ver la silueta del próximo rival", "para saber quién es el próximo rival", "para abrir el reto contra él"][k];
+  return `<p class="r-insta"><b>${miles(n)}/${miles(INSTA[k][0])}</b> en Instagram ${para}. <a href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Seguirme</a></p>`;
+}
+// 18/12 (Pau): al perder, la tarjeta en corto (antes, casi dos pantallas). Puesto, PB y racha en una línea cada uno; sin la lista de logros,
+// sin ofertas de ropa y sin «Compartir mi resultado» (lo usaban 14 de 5.800). Al ganar, todo sigue como estaba.
+function resumenDerrota(tumbados) {
+  const p = miPuesto(false) || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
+  const lineas = [p ? `<b>${p.grande}</b> ${p.texto}` : "",
+    q && q.total ? `+${q.total} PB${q.logros.length ? ` y ${q.logros.length} ${q.logros.length === 1 ? "logro nuevo" : "logros nuevos"}` : ""}. Tienes ${q.saldo}.` : "",
+    q && q.racha && r.hechoHoy ? `${r.seguidos === 1 ? "Día 1 de racha" : `Llevas ${r.seguidos} días seguidos`}. Vuelve mañana: +${PREMIO_RACHA[r.dia % 7]} PB.` : ""].filter(Boolean);
+  return lineas.length ? `<div class="r-corto">${lineas.map((l) => `<p>${l}</p>`).join("")}</div>` : "";
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada
 const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Otra paliza para el bote: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };
