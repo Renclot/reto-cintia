@@ -252,15 +252,17 @@ let RANKING = [], rkRapido = true, rkTodos = false;
 const RK = (n) => document.querySelector(`input[name=${n}]:checked`).value;
 // Orden: victorias, luego a cuántos le has tumbado en tu mejor intento («Mejor»), luego menos intentos.
 // «Hoy» es el día del reto (cambia con el equipo nuevo); si ganas, ahí cuentan los intentos hasta ganar. En Aleatorio se puede ganar varias veces al día y cuentan todas (17/12).
+// 18/12 (Pau): en Normal y Llorón también cuentan todas las victorias del día, como en Aleatorio. En Renclot, una.
+const cuentanTodas = (m) => m === "aleatorio" || m === "normal" || m === "lloron";
 function miFila(m, deHoy) {                            // la tuya, con lo de este navegador, que va por delante del registro
   const yo = idJugador(), d = casillas((FILAS_DE.get(yo) || []).filter((f) => (f.evento || "").startsWith("rapido-"))), r = { quien: yo, gan: new Set(), w: 0, intentos: 0, mejor: -1 };
   for (const [f, x] of Object.entries(loMio().dias)) if (x[m]) { const c = enDia(d, f, m), y = x[m]; if (y.v && !c.v) c.iv = y.iv; c.i = Math.max(c.i, y.i); c.m = Math.max(c.m, y.m); c.v = c.v || y.v; c.w = Math.max(c.w, y.w || 0); }
-  for (const [f, x] of d) { const c = x[m]; if (!c || (deHoy && f !== hoy)) continue; if (c.v) r.gan.add(f); r.w += m === "aleatorio" ? Math.max(c.w, c.v) : c.v; r.mejor = Math.max(r.mejor, c.v ? 6 : c.m); r.intentos += deHoy && c.v && c.iv && m !== "aleatorio" ? c.iv : c.i; }
+  for (const [f, x] of d) { const c = x[m]; if (!c || (deHoy && f !== hoy)) continue; if (c.v) r.gan.add(f); r.w += cuentanTodas(m) ? Math.max(c.w, c.v) : c.v; r.mejor = Math.max(r.mejor, c.v ? 6 : c.m); r.intentos += deHoy && c.v && c.iv && !cuentanTodas(m) ? c.iv : c.i; }
   return r;
 }
 const porPuesto = (a, b) => b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos;
 function tablaRanking(rapido, m, deHoy) {
-  const tabla = new Map(), nombres = new Map(), yo = idJugador(), varias = m === "aleatorio";
+  const tabla = new Map(), nombres = new Map(), yo = idJugador(), varias = cuentanTodas(m);
   for (const f of RANKING) {
     const n = partir(f.jugador)[0], quien = f.quien;
     if (!quien) continue;

@@ -678,7 +678,7 @@ function apuntarFinal(R) {
   const gano = R.b.winner === "Tú", k = `reto-cintia-gano-${hoy}-${claveLocal()}`, n = 6 - R.b.sides[1].pokemonLeft;
   const antes = miClub(); mejorDeHoy(n);
   if (!gano) apuntar("derrota-" + n);
-  else if (ALMACEN.getItem(k) !== "1" || (P.modo === "aleatorio" && !P.reto)) {      // en Aleatorio cuentan todas (Pau, 17/12)
+  else if (ALMACEN.getItem(k) !== "1" || (cuentanTodas(P.modo) && !P.reto)) {      // en Aleatorio (17/12), Normal y Llorón (18/12) cuentan todas
     apuntar("victoria"); ALMACEN.setItem(k, "1");
     if (P.modo === "tope" && R.reglas === 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
   }
@@ -725,9 +725,9 @@ async function alPortapapeles(todo, boton) {
 }
 function acabar(gano) {
   const R = P.R, { tumbados } = resumenCombate(R), n = gano ? comoVas(true, 6).intentos : intentosHoy(claveLocal()), mejor = Number(ALMACEN.getItem(claveMejor()) || 0), yaGano = ALMACEN.getItem(`reto-cintia-gano-${hoy}-${claveLocal()}`) === "1", [titulo, texto] = queDecir(gano, resumenCombate(R));
-  const van = P.modo === "aleatorio" && !P.reto ? ganadas("aleatorio") : 0, carta = gano && van < 2;      // a partir de la segunda del día en Aleatorio, el cartel corto: lo suyo es seguir
+  const van = cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, carta = gano && van < 2;      // a partir de la segunda del día en Aleatorio, el cartel corto: lo suyo es seguir
   P.alFinal = P.adios = false; const otroModo = ofertaModo(contarSeguidas(gano));
-  const llevas = gano && van > 1 ? `Van ${van} hoy, en modo Aleatorio. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Hoy ya le has ganado. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
+  const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Hoy ya le has ganado. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img src="img/renclot_${gano ? "gana" : "pierde"}.webp" alt="" width="800" height="619"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
     <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${cartelPresumir(gano, tumbados, !carta)}${cartelPremio(P.premio, otroModo ? "" : ofertaMeta() || ofertaRopa())}

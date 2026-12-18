@@ -53,7 +53,7 @@ async function cartaVictoria({ modo, dia, intentos, veces = 0, nombre, equipo = 
 // La del combate que se acaba de ganar
 function cartaDe(R, tumbados = 6) {
   const v = comoVas(true, tumbados), filas = conSuEquipo() ? [] : tablaRanking(true, P.modo, true).todos, somos = filas.filter((r) => r.w).length, de = filas.length, pocos = somos && de >= NUM_MINIMO && somos / de <= .3;
-  return cartaVictoria({ modo: P.modo, dia: DIA.dia, intentos: v.intentos, veces: P.modo === "aleatorio" && !P.reto ? ganadas("aleatorio") : 0, nombre: nombreGuardado(), equipo: R.b.sides[0].pokemon.map((p) => p.baseSpecies.num), secreto: !alAzar(P.modo), son: pocos ? [somos, de] : null, deQuien: conSuEquipo() ? P.reto.de : "" }).catch((e) => { console.error(e); return null; });
+  return cartaVictoria({ modo: P.modo, dia: DIA.dia, intentos: v.intentos, veces: cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, nombre: nombreGuardado(), equipo: R.b.sides[0].pokemon.map((p) => p.baseSpecies.num), secreto: !alAzar(P.modo), son: pocos ? [somos, de] : null, deQuien: conSuEquipo() ? P.reto.de : "" }).catch((e) => { console.error(e); return null; });
 }
 // Manda una imagen: el menú del móvil con la foto puesta o, si no hay, la ventana con la foto para guardarla
 let mandando = false;
