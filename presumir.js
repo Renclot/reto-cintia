@@ -42,7 +42,7 @@ function miPuesto(gano) {
   const yo = todos[n], con = (x) => todos.filter((r) => r !== yo && porPuesto(r, { ...yo, intentos: yo.intentos + 1, ...x }) < 0).length + 1, varias = cuentanTodas(P.modo); let sube = "";
   if (varias && yo.w) { const p = con({ w: yo.w + 1 }); if (p <= n) sube = `Otra victoria y pasas al ${miles(p)}.º`; }
   else if (!yo.w) for (let k = Math.max(yo.mejor, 0) + 1; k < 7 && !sube; k++) { const p = con(k === 6 ? { w: 1, mejor: 6 } : { mejor: k }); if (p <= n * .8) sube = `${k === 6 ? "Gánale" : `Túmbale a ${k}`} y pasas al ${miles(p)}.º`; }
-  return { grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
+  return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
 }
 function cartelPresumir(gano, tumbados, boton = true) {
   const p = miPuesto(gano) || porDelante(comoVas(gano, tumbados));

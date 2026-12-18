@@ -6,7 +6,7 @@ function tenida(img, color, tapa = 1, w = img.width, h = img.height) {      // l
   g.drawImage(img, 0, 0, w, h); g.globalCompositeOperation = "source-atop"; g.globalAlpha = tapa; g.fillStyle = color; g.fillRect(0, 0, w, h); return c;
 }
 // 18/12 (Pau): también al perder por poco (casi = los que le has tumbado, 4 o 5). Cambian el titular, el dato del medio y su equipo: los que siguen en pie, a color.
-async function cartaVictoria({ modo, dia, intentos, veces = 0, nombre, equipo = [], secreto, son = null, deQuien = "", casi = 0, caidos = null }) {
+async function cartaVictoria({ modo, dia, intentos, veces = 0, nombre, equipo = [], secreto, son = null, deQuien = "", casi = 0, caidos = null, puesto = null }) {
   const c = document.createElement("canvas"), g = c.getContext("2d"), W = c.width = CARTA_W, H = c.height = CARTA_H, NOCHE = "#211629", ORO = "#ffe05a", { s, b, p, t, n: nc } = miClub().lleva;
   await Promise.all([document.fonts.load('40px "Platino"', "RENCLOT"), document.fonts.load('800 40px "Archivo"', "¿Le ganas?")]).catch(() => {});
   const [banda, cintia, hoja, bola, ball, ...resto] = await Promise.all([`img/club/${b === "azul" ? "am1" : b}.png`, "img/vs/cintia_hd.webp", "img/club/frente.png", `img/club/ball_${p}.webp`, "img/platino/ball.png", ...equipo.map(sprite), ...SUYOS.map((x) => `img/cintia_equipo/${x}.png`)].map((x) => Promise.race([cargarImg(x), new Promise((ok) => setTimeout(ok, 4000, null))])));      // con mala red no se espera más
@@ -42,19 +42,20 @@ async function cartaVictoria({ modo, dia, intentos, veces = 0, nombre, equipo = 
   g.textAlign = "right"; lee(`Día ${dia}${modo === "tope" ? "" : `, ${NOMBRE_CORTO[modo]}`}`, W - 48, 1396, 42, "#cfc3d6", 320, 700); g.textAlign = "left";
   // el dato que más se presume, y solo uno
   const una = !casi && veces < 2 && intentos === 1;
-  const [grande, peque] = casi ? [`${casi} de 6`, "tumbados"] : veces > 1 ? [`${veces} veces`, "hoy"] : son && son[0] === 1 ? ["Solo yo", "hoy"] : una ? ["A la primera", ""] : son ? [`${miles(son[0])} de ${miles(son[1])}`, "ganadores hoy"] : ["", ""];
+  // 18/12 (Pau): al ganar, tu puesto en el ranking de hoy («76.º de 4.704») en vez de cuántos le han ganado
+  const [grande, peque] = casi ? [`${casi} de 6`, "tumbados"] : puesto ? [`${miles(puesto[0])}.º de ${miles(puesto[1])}`, ""] : veces > 1 ? [`${veces} veces`, "hoy"] : son && son[0] === 1 ? ["Solo yo", "hoy"] : una ? ["A la primera", ""] : son ? [`${miles(son[0])} de ${miles(son[1])}`, "ganadores hoy"] : ["", ""];
   if (grande) { const an = pix(grande, 48, 1536, 136, ORO, peque ? 680 : W - 96); if (peque) lee(peque, 48 + an + 30, 1528, 50, "#ffffff", W - 96 - an - 30); }
   else lee(deQuien ? `Con el equipo de ${deQuien}` : modo === "lloron" ? "Sí, en Llorón. Y qué" : "La campeona ha caído", 48, 1528, 70, ORO, W - 96);
   lee(secreto ? "¿Le ganas tú con estos seis?" : "¿Le ganas tú?", 48, 1610, 56, "#ffffff", 720); lee("renclot.github.io/reto-cintia", 48, 1652, 34, "#cfc3d6", 0, 700);
   g.textAlign = "right"; pix("RENCLOT", W - 46, 1652, 64, "#ffffff"); g.textAlign = "left";
-  // al perder por poco, su equipo: en gris los que has tumbado, a color los que le quedaban
-  if (casi && caidos) { g.imageSmoothingEnabled = false; suyos.forEach((img, k) => { if (img) g.drawImage(caidos[k] ? tenida(img, "#4d3f58", .8) : img, 60 + k * 160, 1690, 160, 160); }); }
+  // y su equipo, por los suelos. Al perder por poco, a color los que le quedaban
+  g.imageSmoothingEnabled = false; suyos.forEach((img, k) => { if (img) g.drawImage(casi && caidos && !caidos[k] ? img : tenida(img, "#4d3f58", .8), 60 + k * 160, 1690, 160, 160); });
   return new Promise((ok) => c.toBlob((x) => ok(x), "image/png"));
 }
 // La del combate que se acaba de ganar
 function cartaDe(R, tumbados = 6) {
   const v = comoVas(true, tumbados), filas = conSuEquipo() ? [] : tablaRanking(true, P.modo, true).todos, somos = filas.filter((r) => r.w).length, de = filas.length, pocos = somos && de >= NUM_MINIMO && somos / de <= .3;
-  return cartaVictoria({ modo: P.modo, dia: DIA.dia, intentos: v.intentos, veces: cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, nombre: nombreGuardado(), equipo: R.b.sides[0].pokemon.map((p) => p.baseSpecies.num), secreto: !alAzar(P.modo), son: pocos ? [somos, de] : null, deQuien: conSuEquipo() ? P.reto.de : "" }).catch((e) => { console.error(e); return null; });
+  return cartaVictoria({ modo: P.modo, dia: DIA.dia, intentos: v.intentos, veces: cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, nombre: nombreGuardado(), equipo: R.b.sides[0].pokemon.map((p) => p.baseSpecies.num), secreto: !alAzar(P.modo), son: pocos ? [somos, de] : null, deQuien: conSuEquipo() ? P.reto.de : "", puesto: (miPuesto(true) || {}).pos || null }).catch((e) => { console.error(e); return null; });
 }
 // La de un combate perdido por poco: quién de los suyos ha caído, en el orden de abajo
 function cartaCasi(R, tumbados) {
