@@ -185,3 +185,5 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 #comparte figure { margin: 0 0 12px; text-align: center; } #comparte figure img { height: min(40vh, 320px); width: auto; } #comparte figcaption { margin-top: 6px; font-size: 15px; }
 @media (max-height: 620px) and (max-width: 599px) { .r-hoja > .r-final .r-foto .r-carta { height: 46vh; } }
 .r-final .r-pie .boton.oro { flex: 2 1 54%; } .r-final .r-pie .oro + .boton { flex: 1 1 30%; }      /* el grande, el grande */
+/* 18/12: la meta de Instagram, pequeña, en el cartel final */
+.r-insta { display: grid; gap: 6px; margin: 0; padding: 10px 12px; background: #fff; font-size: 14px; color: #5d4f68; } .r-insta .barra-meta { height: 8px; } .r-insta .enlace { justify-self: start; font-size: 15px; }

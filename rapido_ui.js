@@ -733,11 +733,12 @@ function acabar(gano) {
     <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${cartelPresumir(gano, tumbados, !carta)}${cartelPremio(P.premio, otroModo ? "" : ofertaMeta() || ofertaRopa())}
       <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
         <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
-        <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
+        <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>${lineaInsta()}
       ${cartelResumen(gano)}${!otroModo && laLiga() ? cartelLiga() : ""}
       ${P.premio && P.premio.racha ? cartelRacha() : ""}<p class="r-cuando">${!gano && P.modo === "tope" ? palizaNumero() : ""}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
     <div class="r-pie"></div>`;
   if ($("r-copiar")) $("r-copiar").onclick = () => compartirResultado(gano, tumbados);
+  const ins = d.querySelector(".r-insta a"); if (ins) ins.onclick = () => contar("resultado-instagram");
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = f; pie.append(x); return x; };
   const otra = () => pon(gano ? (van ? "A por otra" : "Otra vez") : "Revancha", "boton" + (carta ? "" : " oro"), () => { cerrarHoja(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); });
   const reto = () => { const x = pon(P.reto || contestaA() ? `Contestar a ${(P.reto || contestaA()).de}` : "Retar a un colega", "boton", () => retar(gano, tumbados, x)); return x; };      // este no cierra el cartel

@@ -188,10 +188,15 @@ async function filasMarcador() {
   const pide = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return abrirResumen(await r.json()); };
   try { if (!SERVIDOR) throw new Error("sin servidor"); return await pide(SERVIDOR + "/ranking"); } catch (e) { return pide("dias/ranking.json"); }
 }
-let VISTO = 0, PALIZAS = 0;
+let VISTO = 0, PALIZAS = 0, PALIZAS_POR = new Map();
 // La meta de cada día (Pau, 17/12): palizas en modo Renclot entre todos; con el equipo nuevo, a cero y con otro premio. Se lo lleva quien acabe un combate ese día.
 // Los premios van por orden desde el Día 7 y dan la vuelta cada semana: el que se pierde, vuelve. [skins, quiénes son, título]
-const META_DIA = 40000, PREMIOS_DIA = [[[105, 106], "Eco y Lira", "Johto quiere verlo"], [[107, 108], "Lucho y Liza", "Se entera hasta Teselia"], [[109, 110], "Nancho y Rizzo", "Media Teselia mirando"],
+// 18/12 (Pau): la meta sale de las palizas del día anterior (el 85 %, a millares; 10.000 como poco), para que siempre quede justa
+// pero se pueda. Los días de antes del 18/12 tuvieron 40.000 y así se quedan.
+const metaDe = (f) => { const p = PALIZAS_POR.get(new Date(Date.parse(f + "T12:00:00Z") - 864e5).toISOString().slice(0, 10)) || 0;
+  return f < "2026-12-18" || !p ? 40000 : Math.max(10000, Math.floor(p * 0.85 / 1000) * 1000); };
+let META_DIA = 40000;
+const PREMIOS_DIA = [[[105, 106], "Eco y Lira", "Johto quiere verlo"], [[107, 108], "Lucho y Liza", "Se entera hasta Teselia"], [[109, 110], "Nancho y Rizzo", "Media Teselia mirando"],
   [[84, 83], "la reportera y su cámara", "Esto va a salir en la tele"], [[23], "los Novios", "Hoy vienen en pareja"], [[8], "las Gemelas", "Hoy vienen de dos en dos"], [[70], "los Rancheros", "Se entera hasta el pueblo"]];
 const premioDe = (dia) => (dia >= 7 ? PREMIOS_DIA[(dia - 7) % PREMIOS_DIA.length] : null);
 // Al llegar se queda apuntado: el premio no se pierde aunque luego se lea una copia vieja

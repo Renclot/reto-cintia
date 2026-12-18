@@ -76,7 +76,8 @@ function contarPalizas() {
   const por = new Map(); let todas = 0;
   for (const f of RANKING) if (f.modo === "tope" && f.evento === "derrota") { por.set(f.fecha, (por.get(f.fecha) || 0) + f.n); todas += f.n; }
   if (todas >= 50000) ALMACEN.setItem("reto-cintia-meta-82", "1");      // los de la tele: se ganaron con las palizas de los primeros días
-  for (const [f, n] of por) if (n >= META_DIA) ALMACEN.setItem("reto-cintia-meta-" + f, "1");
+  PALIZAS_POR = por; META_DIA = metaDe(hoy);      // 18/12: la de hoy sale de las palizas de ayer
+  for (const [f, n] of por) if (n >= metaDe(f)) ALMACEN.setItem("reto-cintia-meta-" + f, "1");
   PALIZAS = por.get(hoy) || 0;
   const d = $("meta-todos"), premio = premioDe(DIA.dia); d.hidden = !premio; if (!premio) return;
   const [skins, quien, titulo] = premio, hecha = metaHecha(hoy), tuyo = hecha && miClub().tiene("s" + skins[0]);
@@ -87,15 +88,21 @@ function contarPalizas() {
 }
 // La de Instagram (Pau, 17/12): para todos, en tres escalones. El número va en insta.json, que se cambia a mano. Los dibujos (img/reto/1.png y 2.png) NO se suben
 // hasta llegar a su escalón: lo que está en la web lo ve cualquiera.
+let INSTA_N = 0;
 const INSTA = [[1000, "La silueta del próximo rival"], [5000, "Quién es el próximo rival"], [10000, "El reto contra él"]];
 async function metaInsta() {
-  const j = await (await fresco("insta.json")).json(), n = Number(j.seguidores), d = $("meta-insta"); if (!(n > 0)) return;
+  const j = await (await fresco("insta.json")).json(), n = Number(j.seguidores), d = $("meta-insta"); if (!(n > 0)) return; INSTA_N = n;
   const k = INSTA.findIndex((m) => n < m[0]), va = k < 0 ? INSTA.length : k, [tope, que] = INSTA[Math.min(va, INSTA.length - 1)];
   d.innerHTML = `<span class="meta-quien meta-rival" aria-hidden="true">?</span><div><p>${va > 2 ? "Reto nuevo abierto: lo habéis conseguido entre todos." : `${que}, a los ${miles(tope)} en Instagram.`}</p>
     <span class="barra-meta"><i style="width:${Math.min(100, n / tope * 100)}%"></i></span>
     <p class="nota">Vamos ${miles(n)} <a href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Seguirme</a></p></div>`;
   if (va) { const i = new Image(); i.alt = ""; i.onload = () => d.querySelector(".meta-rival").replaceChildren(i); i.src = `img/reto/${Math.min(va, 2)}.png`; }
   d.querySelector("a").onclick = () => contar("meta-instagram"); d.hidden = false;
+}
+// 18/12 (Pau): la misma meta, pequeña, en el cartel final (en la portada casi nadie la ve: 10 de 5.850). Debajo de YouTube, que manda.
+function lineaInsta() {
+  const n = INSTA_N, m = INSTA.find((x) => n < x[0]); if (!n || !m) return "";
+  return `<p class="r-insta"><span>${m[1]}, a los ${miles(m[0])} en Instagram. Vamos ${miles(n)}.</span><span class="barra-meta"><i style="width:${Math.min(100, n / m[0] * 100)}%"></i></span><a class="enlace" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Seguirme en Instagram</a></p>`;
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada
 const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Otra paliza para el bote: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };

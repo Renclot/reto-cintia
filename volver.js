@@ -28,7 +28,7 @@ function ofertaMeta() {
   const f = Object.keys(loMio().dias).filter((x) => x > vista && metaHecha(x) && premioDe(numDia(x))).sort().pop(); if (!f) return "";
   const [skins, quien] = premioDe(numDia(f)), s = skins[0]; if (!c.tiene("s" + s) || skins.includes(+c.lleva.s)) return "";
   ALMACEN.setItem("reto-cintia-meta-vista", f);
-  return `<div class="r-oferta">${ent(s, 1)}<p>${miles(META_DIA)} palizas entre todos. Te llevas a <b>${quien}</b></p><button type="button" class="enlace" data-viste="s${s}">Ponérmelo</button></div>`;
+  return `<div class="r-oferta">${ent(s, 1)}<p>${miles(metaDe(f))} palizas entre todos. Te llevas a <b>${quien}</b></p><button type="button" class="enlace" data-viste="s${s}">Ponérmelo</button></div>`;
 }
 
 // ---------- tres seguidas en modo Renclot: otro modo, una vez al día ----------
