@@ -1,91 +1,94 @@
 {
- "fecha": "2026-12-17",
- "dia": 7,
+ "fecha": "2026-12-18",
+ "dia": 8,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Floatzel",
-   "especie": 419,
-   "pid": 504729287,
+   "n": "Gliscor",
+   "especie": 472,
+   "pid": 1486636748,
    "t": [
-    "Agua"
+    "Tierra",
+    "Volador"
    ],
    "ataques": [
-    "Cascada",
-    "Triturar",
-    "Danza Lluvia",
-    "Corpulencia"
+    "Golpe Aéreo",
+    "Terremoto",
+    "Respiro",
+    "Danza Espada"
    ]
   },
   {
-   "n": "Mesprit",
-   "especie": 481,
-   "pid": 3332239200,
+   "n": "Ampharos",
+   "especie": 181,
+   "pid": 2474338148,
    "t": [
-    "Psíquico"
+    "Eléctrico"
    ],
    "ataques": [
-    "Psíquico",
     "Rayo",
-    "Rayo Hielo",
+    "Onda Certera",
+    "Rayo Señal",
     "Onda Trueno"
    ]
   },
   {
-   "n": "Girafarig",
-   "especie": 203,
-   "pid": 2633724590,
+   "n": "Mamoswine",
+   "especie": 473,
+   "pid": 2395825911,
    "t": [
-    "Normal",
-    "Psíquico"
+    "Hielo",
+    "Tierra"
    ],
    "ataques": [
-    "Imagen",
-    "Psíquico",
-    "Rayo",
-    "Paz Mental"
-   ]
-  },
-  {
-   "n": "Gorebyss",
-   "especie": 368,
-   "pid": 3927261520,
-   "t": [
-    "Agua"
-   ],
-   "ataques": [
-    "Hidrobomba",
-    "Rayo Hielo",
-    "Danza Lluvia",
+    "Terremoto",
+    "Colmillo Hielo",
+    "Granizo",
     "Tóxico"
    ]
   },
   {
-   "n": "Tangela",
-   "especie": 114,
-   "pid": 2033219259,
+   "n": "Jolteon",
+   "especie": 135,
+   "pid": 76667593,
    "t": [
-    "Planta"
+    "Eléctrico"
    ],
    "ataques": [
-    "Rayo Solar",
-    "Bomba Lodo",
-    "Día Soleado",
-    "Desarrollo"
+    "Rayo",
+    "Bola Sombra",
+    "Cola Férrea",
+    "Onda Trueno"
    ]
   },
   {
-   "n": "Octillery",
-   "especie": 224,
-   "pid": 3069789151,
+   "n": "Rotom",
+   "especie": 479,
+   "pid": 1455743785,
    "t": [
-    "Agua"
+    "Eléctrico",
+    "Fantasma"
    ],
    "ataques": [
-    "Surf",
-    "Llamarada",
-    "Rayo Hielo",
-    "Onda Trueno"
+    "Rayo",
+    "Bola Sombra",
+    "Pulso Umbrío",
+    "Fuego Fatuo"
+   ]
+  },
+  {
+   "n": "Aerodactyl",
+   "especie": 142,
+   "pid": 3898309361,
+   "t": [
+    "Roca",
+    "Volador"
+   ],
+   "ataques": [
+    "Golpe Aéreo",
+    "Roca Afilada",
+    "Terremoto",
+    "Respiro"
    ]
   }
  ]
