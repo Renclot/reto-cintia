@@ -443,7 +443,7 @@ async function seguirCombate() {
   const g = combateGuardado();
   if (!g) return pintarIntentos();
   if (P.cargando) return;
-  if (!nombreGuardado()) return pedirNombre(seguirCombate);
+  nombreSiFalta();
   const vez = cargando(true, "Volviendo a tu combate…");
   try {
     await cargarMotor();
@@ -483,6 +483,9 @@ function cargando(si, texto) {
 // ---------- empezar, salir y resultado ----------
 // El nombre se pide una vez, antes del primer combate: así salen en el ranking todos, también los que pierden (Pau, 15/12)
 let trasNombre = null;
+// 18/12 (Pau): se juega sin pedir el nombre; sales como «Entrenador1234» y al acabar puedes ponerte el tuyo
+const moteAuto = () => /^Entrenador\d{4}$/.test(nombreGuardado());
+function nombreSiFalta() { if (!nombreGuardado()) { const n = `Entrenador${1000 + Math.floor(Math.random() * 9000)}`; ALMACEN.setItem("reto-cintia-nombre", n); if ($("nombre")) $("nombre").value = n; } }
 function pedirNombre(luego, cambia, boton) {
   const d = $("r-pide"); trasNombre = luego; $("r-pide-mal").textContent = ""; $("r-pide-nombre").value = nombreGuardado(); $("r-pide-si").textContent = boton || (cambia ? "Guardar" : "A por Cintia"); $("r-pide-no").textContent = cambia ? "Dejarlo como está" : "Ahora no";
   if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
@@ -574,7 +577,7 @@ const revancha = () => empezarRapido(P.reto);           // con el equipo de un c
 async function empezarRapido(reto = null) {
   if (P.cargando) return;
   SON.abrir();
-  if (!nombreGuardado()) return pedirNombre(() => empezarRapido(reto));
+  nombreSiFalta();
   const vez = cargando(true, "Buscando a Cintia…"), modo = reto ? reto.modo : modoElegido();
   try {
     await Promise.all([cargarMotor(), diaAlDia()]);
@@ -645,7 +648,7 @@ async function abrirRapido() {
   abrirPantalla(n); await vestirCombate(); if (P.R !== R) return;
   $("r-texto").textContent = "¡Cintia, la Campeona, quiere luchar!";
   j.classList.add("entrada", "vs"); ponerBolas();
-  await espera(n > 1 ? 1200 : 1900);                    // la revancha, sin tanta ceremonia
+  await Promise.race([espera(n > 1 ? 500 : 1900), new Promise((ok) => j.addEventListener("pointerdown", ok, { once: true }))]);      // la revancha, casi sin ceremonia; un toque la salta (18/12)
   j.classList.remove("entrada", "vs");
   if (P.R !== R) return;
   P.prisa = n > 1; pintarBotones(); bloquear();        // para ir leyendo tus ataques mientras salen
@@ -774,14 +777,16 @@ function acabar(gano) {
   const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Esta no, pero hoy ya le ganaste una. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img ${caraAlAzar(gano)} alt="" width="528" height="400"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
-    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + cartelPremio(P.premio, otroModo ? "" : ofertaMeta() || ofertaRopa()) : resumenDerrota(tumbados)}
+    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${contraRenclot(gano, tumbados)}${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + cartelPremio(P.premio, otroModo ? "" : ofertaMeta() || ofertaRopa()) : resumenDerrota(tumbados)}
       <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
         <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
-        <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>${lineaInsta()}
+        <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
+      ${moteAuto() && !conSuEquipo() ? `<p class="r-mote">Sales en el ranking como <b>${esc(nombreGuardado())}</b>. <button type="button" class="enlace" id="r-mote">Ponte tu nombre</button></p>` : ""}
       ${gano ? cartelResumen(gano) : ""}${!otroModo && laLiga() ? cartelLiga() : ""}
       ${gano && P.premio && P.premio.racha ? cartelRacha() : ""}<p class="r-cuando">${!gano && P.modo === "tope" ? palizaNumero() : ""}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
     <div class="r-pie"></div>`;
   if ($("r-copiar")) $("r-copiar").onclick = () => compartirResultado(gano, tumbados);
+  if ($("r-mote")) $("r-mote").onclick = () => pedirNombre(() => { const x = $("r-mote") && $("r-mote").parentNode; if (x && !moteAuto()) x.innerHTML = `Listo: sales como <b>${esc(nombreGuardado())}</b>.`; contar("mote-cambiado"); }, true);
   const ins = d.querySelector(".r-insta a"); if (ins) ins.onclick = () => contar("resultado-instagram");
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = f; pie.append(x); return x; };
   const otra = () => pon(gano ? (van ? "A por otra" : "Otra vez") : "Revancha", "boton" + (carta ? "" : " oro"), () => { cerrarHoja(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); });

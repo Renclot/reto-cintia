@@ -239,7 +239,7 @@ function cartelPremio(p, oferta = "") {
   const meta = x ? (falta > 0 ? `${teFaltan(falta)} para ${suNombre(x)}.` : `Ya te llega para ${suNombre(x)}.`) : "", ver = p.logros.slice(0, 1), mas = p.logros.length - ver.length;
   if (!p.total) return `${meta ? `<p class="r-premio r-meta">${meta}</p>` : ""}${oferta}`;
   return `<div class="r-premio"><p><b>+${p.total} PB</b><span>${partes}.${meta ? ` ${meta}` : ` Tienes ${p.saldo}.`}</span></p>
-    ${ver.map((l) => `<p class="r-logro"><img src="${sprite(l.e)}" alt=""><span><b>${l.n}</b>${l.que}</span></p>`).join("")}${mas > 0 ? `<p>Y ${mas} ${mas === 1 ? "logro" : "logros"} más.</p>` : ""}${oferta}</div>`;
+    ${typeof medallas === "function" ? medallas(p.logros) : ""}${oferta}</div>`;
 }
 
 // ---------- dibujos ----------

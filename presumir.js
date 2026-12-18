@@ -44,6 +44,25 @@ function miPuesto(gano) {
   else if (!yo.w) for (let k = Math.max(yo.mejor, 0) + 1; k < 7 && !sube; k++) { const p = con(k === 6 ? { w: 1, mejor: 6 } : { mejor: k }); if (p <= n * .8) sube = `${k === 6 ? "Gánale" : `Túmbale a ${k}`} y pasas al ${miles(p)}.º`; }
   return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} puntos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
 }
+// Tú contra Renclot (18/12, Pau): su resultado del vídeo se apunta cada día en su cuenta (resultado_dia.py); al acabar en modo Renclot se compara con el tuyo
+const RENCLOT = "Renclot#418e045ef38d";                // el código de su cuenta, el mismo que sale en el ranking
+function suResultado() {
+  let m = -1, w = false;
+  for (const f of RANKING) if (f.jugador === RENCLOT && f.rapido && f.modo === "tope" && f.fecha === hoy) { if (f.evento === "victoria") w = true; if (f.tumbados > m) m = f.tumbados; }
+  return w ? 6 : m;
+}
+function contraRenclot(gano, tumbados) {
+  if (P.modo !== "tope" || P.reto) return ""; const s = suResultado(); if (s < 0) return "";
+  const t = gano ? 6 : tumbados, mas = t > s;
+  const txt = gano && s < 6 ? `<b>Tú le ganas, y Renclot solo le tumbó ${s}.</b>` : mas ? `<b>¡Has superado a Renclot!</b> Él tumbó ${s}, tú ${t}.` : t === s ? `<b>Empate con Renclot.</b> Los dos le tumbasteis ${s}.` : s === 6 ? `<b>Renclot sí le ganó.</b> Tú, ${t}: te faltan ${6 - t}.` : `<b>Renclot tumbó ${s}.</b> Te faltan ${s - t} para empatarle.`;
+  if (mas) contar("supera-renclot");
+  return `<p class="r-vsren${mas ? " gana" : ""}">${txt}${$("mi-short").hidden ? "" : ` <a class="enlace" data-yt="renclot-vs" href="${esc($("mi-short").href)}" target="_blank" rel="noopener">Míralo sufrir</a>`}</p>`;
+}
+// Logros nuevos con su momento (18/12, Pau): uno a uno, con su dibujo y su nombre, como al ganar una medalla
+function medallas(logros) {
+  if (!logros || !logros.length) return ""; const ver = logros.slice(0, 3), mas = logros.length - ver.length;
+  return `<div class="r-medallas"><b>${logros.length === 1 ? "¡Logro nuevo!" : `¡${logros.length} logros nuevos!`}</b>${ver.map((l, k) => `<p style="--k:${k}"><img src="${sprite(l.e)}" alt=""><span><b>${esc(l.n)}</b><small>${esc(l.que)}</small></span><i>+${l.pb}</i></p>`).join("")}${mas > 0 ? `<small class="mas">Y ${mas} más en tu perfil.</small>` : ""}</div>`;
+}
 // En Aleatorio, aunque aún no salgas en el ranking (va con 1-2 min de retraso), tus puntos se ven siempre (revisión 18/12)
 function puntosSolos() {
   if (!PUNTOS[P.modo] || conSuEquipo()) return null; const p = misPuntos(P.modo); if (p == null) return null;
@@ -117,10 +136,10 @@ function lineaInsta() {
 function resumenDerrota(tumbados) {
   const p = miPuesto(false) || puntosSolos() || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
   const filas = [p ? `<div class="r-m-puesto"><b>${p.grande}</b><span>${p.texto.replace(/ en modo [A-Za-zÁ-ú]+/, "")}</span></div>` : "",
-    q && q.total ? `<div class="r-m-pb"><b>+${q.total} PB</b><span>${q.logros.length ? `${q.logros.length} ${q.logros.length === 1 ? "logro nuevo" : "logros nuevos"}. ` : ""}Tienes ${miles(q.saldo)}.</span></div>` : "",
+    q && q.total ? `<div class="r-m-pb"><b>+${q.total} PB</b><span>Tienes ${miles(q.saldo)}.</span></div>` : "",
     esCasi(false, tumbados) ? `<div class="r-m-casi"><b>A ${6 - tumbados}</b><span>de ganarle. <button type="button" class="enlace" id="r-casi">Compartir mi carta</button></span></div>` : "",
     q && q.racha && r.hechoHoy ? `<div class="r-m-racha"><span class="r-pips" aria-hidden="true">${PREMIO_RACHA.map((_, k) => `<img src="img/platino/ball.png" alt=""${k < r.dia ? "" : ' class="falta"'}>`).join("")}</span><span>${r.seguidos === 1 ? "Día 1 de racha" : `${r.seguidos} días seguidos`}. Mañana, +${PREMIO_RACHA[r.dia % 7]} PB.</span></div>` : ""];
-  return `<div class="r-marcador">${cartelResumen(false)}${filas.join("")}</div>`;
+  return `<div class="r-marcador">${cartelResumen(false)}${filas.join("")}</div>${medallas(q && q.logros)}`;
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada
 const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Otra paliza para el bote: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };

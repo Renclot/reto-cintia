@@ -194,3 +194,15 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 .r-m-puesto b { font: 400 30px/1 var(--pix); color: var(--oro); white-space: nowrap; } .r-m-pb b { font: 400 20px/1 var(--pix); color: var(--oro); white-space: nowrap; }
 .r-m-casi b { font: 400 30px/1 var(--pix); color: var(--oro); white-space: nowrap; } .r-m-casi .enlace { color: var(--oro); font-weight: 700; font-size: 15px; padding: 0; }
 .r-pips { display: flex; gap: 3px; flex: none; } .r-pips img { width: 16px; height: 16px; image-rendering: pixelated; } .r-pips .falta { filter: grayscale(1) brightness(.45); }
+/* 18/12: logros con su momento y el mote automático */
+.r-medallas { margin: 10px 0 0; padding: 10px 12px; background: var(--noche); color: var(--papel); border: 3px solid var(--oro); display: grid; gap: 6px; }
+.r-medallas > b { font: 400 22px/1 var(--pix); color: var(--oro); }
+.r-medallas p { margin: 0; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; animation: r-medalla .5s cubic-bezier(.2, 1.6, .4, 1) both; animation-delay: calc(.25s + var(--k) * .35s); }
+.r-medallas img { width: 44px; height: 44px; image-rendering: pixelated; }
+.r-medallas span { display: grid; } .r-medallas span b { font-size: 15px; } .r-medallas span small { font-size: 13px; opacity: .8; }
+.r-medallas i { font: 400 20px/1 var(--pix); font-style: normal; color: var(--oro); } .r-medallas .mas { font-size: 13px; opacity: .8; }
+@keyframes r-medalla { 0% { opacity: 0; transform: scale(.6); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .r-medallas p { animation: none; } }
+.r-mote { margin: 10px 0 0; font-size: 14px; }
+.r-vsren { margin: 8px 0 0; padding: 8px 10px; background: var(--noche); color: var(--papel); font-size: 15px; border-left: 6px solid #8a7a96; }
+.r-vsren.gana { border-left-color: var(--oro); } .r-vsren.gana b { color: var(--oro); } .r-vsren .enlace { color: var(--papel); }
