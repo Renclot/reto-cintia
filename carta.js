@@ -35,21 +35,20 @@ async function cartaVictoria({ modo, dia, intentos, veces = 0, nombre, equipo = 
   if (hoja) { const z = 7, sx = s % 15 * 80, sy = Math.floor(s / 15) * 80, uno = document.createElement("canvas"); uno.width = uno.height = 80; uno.getContext("2d").drawImage(hoja, sx, sy, 80, 80, 0, 0, 80, 80); const bl = tenida(uno, "#ffffff"), x = W / 2 - 40 * z, y = 1290 - 80 * z; for (const [e, f] of [[-z, 0], [z, 0], [0, -z], [0, z]]) g.drawImage(bl, x + e, y + f, 80 * z, 80 * z); g.drawImage(uno, x, y, 80 * z, 80 * z); }
   // el titular
   g.textAlign = "left"; if (casi) { pix(`ME QUEDÉ A ${6 - casi}`, 48, 556, 260, ORO, W - 96); pix("DE CINTIA", 48, 728, 232, ORO, W - 96); } else { pix("LE HE GANADO", 48, 556, 260, ORO, W - 96); pix("A CINTIA", 48, 728, 232, ORO, W - 96); }
-  // quién eres. Todo lo que hay que leer acaba en 1650: más abajo Instagram pone lo suyo
+  // Abajo, poca letra (18/12, Pau: «hay mucha letra»): quién eres, un solo dato y la pregunta. Todo acaba en 1650: más abajo Instagram pone lo suyo
   g.fillStyle = NOCHE; g.fillRect(0, 1290, W, H - 1290); g.fillStyle = ORO; g.fillRect(0, 1290, W, 10);
-  g.imageSmoothingEnabled = true; if (bola) g.drawImage(bola, 48, 1322, 100, 100); const tit = tituloDe(t), una = veces < 2 && intentos === 1;
-  lee(nombre || "Yo", 172, tit ? 1370 : 1392, 66, COLORES[nc] || "#ffffff", 490); if (tit) lee(tit, 172, 1418, 40, EPICO[rareza(t)][1], 490);
-  g.textAlign = "right"; const como = casi ? `Intento ${intentos || 1}` : veces > 1 ? `${veces} veces hoy` : intentos > 1 ? `En ${intentos} intentos` : ""; if (como) lee(como, W - 48, 1370, 50, "#ffffff", 340); lee(`Día ${dia}, modo ${NOMBRE_CORTO[modo]}`, W - 48, como ? 1418 : 1392, 36, "#cfc3d6", 360, 700); g.textAlign = "left";
-  // lo que más se presume: a la primera o de cuánta gente
-  const dos = (x, l1, l2) => { let tam = 44; const ancho = W - 48 - x; for (; tam > 26; tam--) { g.font = `800 ${tam}px "Archivo", "Segoe UI", sans-serif`; if (Math.max(g.measureText(l1).width, g.measureText(l2).width) <= ancho) break; } lee(l1, x, 1490, tam, "#ffffff"); lee(l2, x, 1538, tam, "#ffffff"); };
-  if (casi) { const an = pix(`${casi} de 6`, 48, 1538, 132, ORO, 520); dos(48 + an + 34, "tumbados. Uno", casi === 5 ? "más y caía" : "o dos más y caía"); }
-  else if (una) { const an = pix("A la primera", 48, 1538, 132, ORO, son ? 600 : W - 96); if (son) son[0] === 1 ? dos(48 + an + 34, "Hoy, solo yo", "le he ganado") : dos(48 + an + 34, "Le hemos ganado", `${miles(son[0])} de ${miles(son[1])}`); }
-  else if (son) { const an = pix(`${miles(son[0])} de ${miles(son[1])}`, 48, 1538, 128, ORO, 560); son[0] === 1 ? dos(48 + an + 34, "Hoy, solo yo", "le he ganado") : dos(48 + an + 34, "Los que le", "hemos ganado hoy"); }
-  else lee(deQuien ? `Con el equipo de ${deQuien}` : modo === "lloron" ? "Sí, en Llorón. Y qué" : "La campeona ha caído", 48, 1530, 70, ORO, W - 96);
-  lee(secreto ? "¿Le ganas tú con estos seis?" : "¿Le ganas tú?", 48, 1608, 54, "#ffffff", 660); lee("renclot.github.io/reto-cintia", 48, 1652, 34, "#cfc3d6", 0, 700);
-  g.textAlign = "right"; pix("RENCLOT", W - 46, 1610, 68, "#ffffff"); lee("YouTube @renclot", W - 48, 1652, 32, "#cfc3d6", 0, 700);
-  // y su equipo, por los suelos
-  g.imageSmoothingEnabled = false; suyos.forEach((img, k) => { if (img) g.drawImage(casi && caidos && !caidos[k] ? img : tenida(img, "#4d3f58", .8), 60 + k * 160, 1690, 160, 160); });
+  g.imageSmoothingEnabled = true; if (bola) g.drawImage(bola, 48, 1328, 92, 92);
+  lee(nombre || "Yo", 162, 1396, 68, COLORES[nc] || "#ffffff", 560);
+  g.textAlign = "right"; lee(`Día ${dia}${modo === "tope" ? "" : `, ${NOMBRE_CORTO[modo]}`}`, W - 48, 1396, 42, "#cfc3d6", 320, 700); g.textAlign = "left";
+  // el dato que más se presume, y solo uno
+  const una = !casi && veces < 2 && intentos === 1;
+  const [grande, peque] = casi ? [`${casi} de 6`, "tumbados"] : veces > 1 ? [`${veces} veces`, "hoy"] : son && son[0] === 1 ? ["Solo yo", "hoy"] : una ? ["A la primera", ""] : son ? [`${miles(son[0])} de ${miles(son[1])}`, "ganadores hoy"] : ["", ""];
+  if (grande) { const an = pix(grande, 48, 1536, 136, ORO, peque ? 680 : W - 96); if (peque) lee(peque, 48 + an + 30, 1528, 50, "#ffffff", W - 96 - an - 30); }
+  else lee(deQuien ? `Con el equipo de ${deQuien}` : modo === "lloron" ? "Sí, en Llorón. Y qué" : "La campeona ha caído", 48, 1528, 70, ORO, W - 96);
+  lee(secreto ? "¿Le ganas tú con estos seis?" : "¿Le ganas tú?", 48, 1610, 56, "#ffffff", 720); lee("renclot.github.io/reto-cintia", 48, 1652, 34, "#cfc3d6", 0, 700);
+  g.textAlign = "right"; pix("RENCLOT", W - 46, 1652, 64, "#ffffff"); g.textAlign = "left";
+  // al perder por poco, su equipo: en gris los que has tumbado, a color los que le quedaban
+  if (casi && caidos) { g.imageSmoothingEnabled = false; suyos.forEach((img, k) => { if (img) g.drawImage(caidos[k] ? tenida(img, "#4d3f58", .8) : img, 60 + k * 160, 1690, 160, 160); }); }
   return new Promise((ok) => c.toBlob((x) => ok(x), "image/png"));
 }
 // La del combate que se acaba de ganar
