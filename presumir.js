@@ -42,7 +42,7 @@ function miPuesto(gano) {
   const yo = todos[n], con = (x) => todos.filter((r) => r !== yo && porPuesto(r, { ...yo, intentos: yo.intentos + 1, ...x }) < 0).length + 1, varias = cuentanTodas(P.modo); let sube = "";
   if ((varias && yo.w) || PUNTOS[P.modo]) { const p = con({ w: yo.w + 1, mejor: 6, p: PUNTOS[P.modo] ? puntos(yo) + PUNTOS_TABLA[P.modo][6] : yo.p }); if (p <= n) sube = `${yo.w ? "Otra victoria" : "Gánale"} y pasas al ${miles(p)}.º`; }      // con puntos (Aleatorio y Llorón) solo cuenta ganar
   else if (!yo.w) for (let k = Math.max(yo.mejor, 0) + 1; k < 7 && !sube; k++) { const p = con(k === 6 ? { w: 1, mejor: 6 } : { mejor: k }); if (p <= n * .8) sube = `${k === 6 ? "Gánale" : `Túmbale a ${k}`} y pasas al ${miles(p)}.º`; }
-  return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} puntos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
+  return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} trofeos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
 }
 // Tú contra Renclot (18/12, Pau): su resultado del vídeo se apunta cada día en su cuenta (resultado_dia.py); al acabar en modo Renclot se compara con el tuyo
 const RENCLOT = "Renclot#418e045ef38d";                // el código de su cuenta, el mismo que sale en el ranking
@@ -54,7 +54,7 @@ function suResultado() {
 function contraRenclot(gano, tumbados) {
   if (P.modo !== "tope" || P.reto) return ""; const s = suResultado(); if (s < 0) return "";
   const t = gano ? 6 : tumbados, mas = t > s;
-  const txt = gano && s < 6 ? `<b>Tú le ganas, y Renclot solo le tumbó ${s}.</b>` : mas ? `<b>¡Has superado a Renclot!</b> Él tumbó ${s}, tú ${t}.` : t === s ? `<b>Empate con Renclot.</b> Los dos le tumbasteis ${s}.` : s === 6 ? `<b>Renclot sí le ganó.</b> Tú, ${t}: te faltan ${6 - t}.` : `<b>Renclot tumbó ${s}.</b> Te faltan ${s - t} para empatarle.`;
+  const txt = gano && s < 6 ? `<b>Tú le ganas, y Renclot solo le tumbó ${s}.</b>` : mas ? `<b>¡Has superado a Renclot!</b> Él tumbó ${s}, tú ${t}.` : t === s ? `<b>Empate con Renclot.</b> Los dos le tumbasteis ${s}.` : s === 6 ? `<b>Renclot sí le ganó.</b> Tú, ${t}: te faltan ${6 - t}.` : `<b>Renclot tumbó ${s}.</b> Te quedas a ${s - t} de empatarle. Venga, que yo no soy tan bueno.`;
   if (mas) contar("supera-renclot");
   return `<p class="r-vsren${mas ? " gana" : ""}">${txt}${$("mi-short").hidden ? "" : ` <a class="enlace" data-yt="renclot-vs" href="${esc($("mi-short").href)}" target="_blank" rel="noopener">Míralo sufrir</a>`}</p>`;
 }
@@ -67,7 +67,7 @@ function medallas(logros) {
 function puntosSolos() {
   if (!PUNTOS[P.modo] || conSuEquipo()) return null; const p = misPuntos(P.modo); if (p == null) return null;
   const d = P.puntosAntes && P.puntosAntes.m === P.modo ? p - P.puntosAntes.p : null;
-  return { grande: `${miles(p)} puntos`, texto: `${d === null ? "" : `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} en este combate. `}Tu puesto sale en el ranking en un minuto.` };
+  return { grande: `${miles(p)} trofeos`, texto: `${d === null ? "" : `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} en este combate. `}Tu puesto sale en el ranking en un minuto.` };
 }
 function cartelPresumir(gano, tumbados, boton = true) {
   const p = miPuesto(gano) || puntosSolos() || porDelante(comoVas(gano, tumbados));
@@ -142,7 +142,7 @@ function resumenDerrota(tumbados) {
   return `<div class="r-marcador">${cartelResumen(false)}${filas.join("")}</div>${medallas(q && q.logros)}`;
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada
-const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Otra paliza para el bote: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };
+const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Tu paliza también suma: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };
 // En la portada, si vuelves
 function rachaPortada() {
   const r = miClub().racha, p = document.querySelector(".jugar-ya > p:last-child"); if (!p) return;

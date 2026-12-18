@@ -101,7 +101,7 @@ const GRUPOS = [
     ["juntos", 101, "Nos vamos todos", "Que tu último Pokémon y el suyo caigan a la vez", 60],
     ["gible", 443, "Ya nos conocemos", "Que Garchomp te tumbe a cuatro", 10],
     ["flor", 406, "Alergia a las flores", "Que Roserade te tumbe a tres", 10],
-    ["duelo", 57, "Duelo ganado", "Gánale a Cintia con el equipo de un colega", 15]]],
+    ["duelo", 57, "Duelo ganado", "Gánale a Cintia con el equipo de un amigo", 15]]],
   ["Presumir", [
     ["cuenta", 233, "Con papeles", "Crea tu cuenta", 10],
     ["estreno", 235, "De estreno", "Compra algo en la tienda", 5, (c) => c.compradas >= 1],

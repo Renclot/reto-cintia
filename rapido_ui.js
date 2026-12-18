@@ -752,7 +752,7 @@ async function retar(gano, tumbados, boton) {
   const azar = alAzar(P.modo), v = azar ? { gano, n: tumbados } : comoVas(gano, tumbados);      // con el equipo del día, lo mejor que llevas hoy
   contar("rapido-retar");
   const r = P.reto || contestaA(), n = v.gano ? 6 : azar ? tumbados : v.n, otro = r && (r.gano ? 6 : r.n);
-  const empieza = !r ? "Te reto a ganarle a Cintia." : r.tarde ? `${r.de}, te contesto con el equipo de hoy: ${n} de 6. Te toca.` : n > otro ? `${r.de}, te he superado: ${n} a ${otro}. Te toca.` : n < otro ? `${r.de}, me ganas ${otro} a ${n}. Dame la revancha.` : `${r.de}, empate a ${n}. Hay que desempatar.`;
+  const empieza = !r ? (v.gano ? "Le he ganado a Cintia. A que tú no." : `Le he tumbado ${n} de 6 a Cintia. A que no me superas.`) : r.tarde ? `${r.de}, te contesto con el equipo de hoy: ${n} de 6. Te toca.` : n > otro ? `${r.de}, te he superado: ${n} a ${otro}. Te toca.` : n < otro ? `${r.de}, me ganas ${otro} a ${n}. Dame la revancha.` : `${r.de}, empate a ${n}. Hay que desempatar.`;
   return compartir(`${empieza}\n${textoPresumir(gano, tumbados, azar)}`, enlaceReto(v.gano, v.n), boton);
 }
 async function compartir(texto, enlace, boton, cuenta = "retar-enviado") {
@@ -790,7 +790,7 @@ function acabar(gano) {
   const ins = d.querySelector(".r-insta a"); if (ins) ins.onclick = () => contar("resultado-instagram");
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = f; pie.append(x); return x; };
   const otra = () => pon(gano ? (van ? "A por otra" : "Otra vez") : "Revancha", "boton" + (carta ? "" : " oro"), () => { cerrarHoja(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); });
-  const reto = () => { const x = pon(P.reto || contestaA() ? `Contestar a ${(P.reto || contestaA()).de}` : "Retar a un colega", "boton", () => retar(gano, tumbados, x)); return x; };      // este no cierra el cartel
+  const reto = () => { const x = pon(P.reto || contestaA() ? `Contestar a ${(P.reto || contestaA()).de}` : "Retar a un amigo", "boton", () => retar(gano, tumbados, x)); return x; };      // este no cierra el cartel
   const presume = () => pon("Compartir mi victoria", "boton oro", async () => { contar("victoria-compartir"); const b = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 1500))]); (b ? mandaImagen : (x, ...y) => compartir(y[0], y[1], null, y[2]))(b, textoPresumir(true, 6), P.reto || alAzar(P.modo) && !P.sorteo ? WEB : enlaceReto(true, 6), "victoria-enviada"); });
   if (carta) ponerCarta(R);
   if (esCasi(gano, tumbados)) { P.carta = cartaCasi(R, tumbados); const b = $("r-casi"); if (b) b.onclick = async () => { contar("casi-compartir"); const x = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 2500))]); if (x) mandaImagen(x, textoPresumir(false, tumbados, true), alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(false, tumbados), "casi-enviada"); else compartirResultado(gano, tumbados); }; }
@@ -814,7 +814,7 @@ function leerReto(q) {
   const x = /^([tanl])([0-7])-([0-9a-z.]{1,40})$/.exec(q.get("reto") || "");
   if (!x) return null;
   const modo = Object.keys(LETRA).find((m) => LETRA[m] === x[1]), gano = x[2] === "7";
-  const r = { modo, gano, n: gano ? 6 : Number(x[2]), de: limpiarNombre(q.get("de")) || "Tu colega", codigo: x[3] };
+  const r = { modo, gano, n: gano ? 6 : Number(x[2]), de: limpiarNombre(q.get("de")) || "Tu amigo", codigo: x[3] };
   if (!alAzar(modo)) { r.dia = /^\d+$/.test(x[3]) ? Number(x[3]) : 0; return r.dia > 0 && (!DIA || r.dia <= DIA.dia + 1) ? r : null; }
   if (x[3].split(".").length === 7 && x[3].startsWith("4.")) {      // 18/12: equipo con sets de Showdown (los viejos tienen 6 trozos)
     const v = x[3].slice(2).split(".").map((t) => parseInt(t, 36)), ids = v.map((t) => Math.floor(t / 128));
