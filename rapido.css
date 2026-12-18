@@ -206,3 +206,11 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 .r-mote { margin: 10px 0 0; font-size: 14px; }
 .r-vsren { margin: 8px 0 0; padding: 8px 10px; background: var(--noche); color: var(--papel); font-size: 15px; border-left: 6px solid #8a7a96; }
 .r-vsren.gana { border-left-color: var(--oro); } .r-vsren.gana b { color: var(--oro); } .r-vsren .enlace { color: var(--papel); }
+/* 18/12 (Pau): el combate, más como se ve en Pokémon Platino. Va con la clase del juego del campeón (.platino): con un campeón de otro juego, otra clase */
+.r-juego.platino .r-texto { background: #f8f8f8; color: #484850; font: 400 24px/22px var(--pix); text-shadow: 2px 2px 0 #d8d8d0; border: 3px solid #5a6a8a; box-shadow: inset 0 0 0 2px #f8f8f8, inset 0 0 0 4px #a8b8d0; border-radius: 6px; padding: 4px 16px; }
+.r-juego.platino .r-texto.sigue::after { border-top-color: #e0483c; }
+.r-juego.platino .placa { background: #f8f8e8; color: #404048; border: 3px solid #404048; border-radius: 12px 3px 12px 3px; box-shadow: 3px 3px 0 rgba(0, 0, 0, .35); }
+.r-juego.platino .placa .nombre { text-shadow: 2px 2px 0 #d8d8c8; }
+.r-juego.platino .placa .ps { background: #48405a; border: 2px solid #404048; border-radius: 3px; } .r-juego.platino .placa .ps::before { background: #f8f8f8; }
+.r-juego.platino .placa .ps-num { font: 400 24px/20px var(--pix); }
+@media (max-height: 740px) and (max-width: 799px) and (orientation: portrait) { .r-juego.platino .r-texto { font-size: 22px; line-height: 21px; } }
