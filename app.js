@@ -266,7 +266,8 @@ function miFila(m, deHoy) {                            // la tuya, con lo de est
 // 18/12 (Pau): en Aleatorio y Llorón, puntos como el Elo de Showdown en vez de victorias, para que no compense cambiar de equipo sin parar.
 // Los lleva el servidor combate a combate (servidor\registro.js: tras, con las mismas cifras). Empiezas el día en 1.000 y cada combate suma o resta
 // según a cuántos tumbas: irte sin luchar o con 0, -12; 1, -8; 2, -5; 3, -2; 4, +1; 5, +4; ganar, +20 (en Llorón, menos). Al empezar se apunta lo peor y al acabar se corrige.
-const PUNTOS_TABLA = { aleatorio: [-12, -8, -5, -2, 1, 4, 20], lloron: [-12, -8, -5, -2, 1, 2, 4] }, RIVAL = PUNTOS_TABLA, PUNTOS = PUNTOS_TABLA;
+const PUNTOS_TABLA = { aleatorio: [-12, -8, -5, -2, 1, 4, 20] }      // Llorón vuelve a victorias (Pau, 18/12: allí gana todo el mundo)
+, RIVAL = PUNTOS_TABLA, PUNTOS = PUNTOS_TABLA;
 function tras(m, p, que) {
   const t = PUNTOS_TABLA[m], d = /^derrota-([0-6])$/.exec(que);
   if (que === "intento") return Math.max(0, p + t[0]);
