@@ -556,8 +556,10 @@ function sorteo4() {
   return { v: 4, ids, variantes };
 }
 const STATS = ["hp", "atk", "def", "spa", "spd", "spe"], aStats = (l, d) => Object.fromEntries(STATS.map((s, k) => [s, l ? l[k] : d]));
-function pokeDe4(i, v) {
-  const num = ALEA4[i][0], [forma, nivel, [hab, item, ataques, nat, evs, ivs]] = formasDe(i)[v], d = SIM.Dex.forGen(4);
+// Con los niveles de Showdown tal cual, el simulador gana el 45 % en Aleatorio (antes, el 2,7 %). 8 niveles menos a todos: 8 %, ganable pero difícil (18/12)
+const BAJA_ALEATORIO = -8;
+function pokeDe4(i, v, baja = 0) {
+  const num = ALEA4[i][0], [forma, n0, [hab, item, ataques, nat, evs, ivs]] = formasDe(i)[v], d = SIM.Dex.forGen(4), nivel = Math.min(100, n0 + baja);
   const set = { name: NOMBRES_ES.pokemon[num], species: forma, level: nivel, gender: "", ability: d.abilities.all().find((h) => h.num === hab)?.name || "",
     item: d.items.get(item).name || "", nature: nat || "Hardy", moves: ataques.map((a) => d.moves.all().find((m) => m.num === a && !/^hiddenpower./.test(m.id))?.id || "tackle"),
     evs: aStats(evs, 85), ivs: aStats(ivs, 31), happiness: 255 };
@@ -577,7 +579,7 @@ async function empezarRapido(reto = null) {
     if (alAzar(modo) && (!reto || reto.sorteo.v === 4)) {      // 18/12 (Pau): sets de Showdown, los seis con objeto y nivel según lo fuerte que es cada uno
       const e = sorteo = reto ? reto.sorteo : sorteo4();
       if (!e.ids.every((i, k) => ALEA4[i] && formasDe(i)[e.variantes[k]])) throw new Error("ese reto no vale");
-      eq = e.ids.map((i, k) => pokeDe4(i, e.variantes[k])); equipo = eq.map(fichaDe4);
+      eq = e.ids.map((i, k) => pokeDe4(i, e.variantes[k], modo === "aleatorio" ? BAJA_ALEATORIO : 0)); equipo = eq.map(fichaDe4);
     } else if (alAzar(modo)) {      // los retos de antes del 18/12, con su equipo de entonces
       const pokes = await cargarPokes(), esp = mapas(SIM.Dex.forFormat("gen4customgame")).especie;
       const vale = (p, i) => !esp.get(i + 1).nfe, e = sorteo = reto ? reto.sorteo : equipoAleatorio(pokes, vale);

@@ -255,12 +255,21 @@ const RK = (n) => document.querySelector(`input[name=${n}]:checked`).value;
 // 18/12 (Pau): en Normal y Llorón también cuentan todas las victorias del día, como en Aleatorio. En Renclot, una.
 const cuentanTodas = (m) => m === "aleatorio" || m === "normal" || m === "lloron";
 function miFila(m, deHoy) {                            // la tuya, con lo de este navegador, que va por delante del registro
-  const yo = idJugador(), d = casillas((FILAS_DE.get(yo) || []).filter((f) => (f.evento || "").startsWith("rapido-"))), r = { quien: yo, gan: new Set(), w: 0, intentos: 0, mejor: -1 };
+  const yo = idJugador(), d = casillas((FILAS_DE.get(yo) || []).filter((f) => (f.evento || "").startsWith("rapido-"))), r = { quien: yo, m, gan: new Set(), w: 0, intentos: 0, mejor: -1 };
   for (const [f, x] of Object.entries(loMio().dias)) if (x[m]) { const c = enDia(d, f, m), y = x[m]; if (y.v && !c.v) c.iv = y.iv; c.i = Math.max(c.i, y.i); c.m = Math.max(c.m, y.m); c.v = c.v || y.v; c.w = Math.max(c.w, y.w || 0); }
   for (const [f, x] of d) { const c = x[m]; if (!c || (deHoy && f !== hoy)) continue; if (c.v) r.gan.add(f); r.w += cuentanTodas(m) ? Math.max(c.w, c.v) : c.v; r.mejor = Math.max(r.mejor, c.v ? 6 : c.m); r.intentos += deHoy && c.v && c.iv && !cuentanTodas(m) ? c.iv : c.i; }
   return r;
 }
-const porPuesto = (a, b) => b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos;
+// 18/12 (Pau): en Aleatorio y Llorón, puntos como el Elo de Showdown en vez de victorias, para que no compense cambiar de equipo sin parar.
+// Empiezas en 1.000; cada victoria sube y cada combate empezado sin ganar baja (también si sales sin atacar). Contra un rival fijo como Cintia, el Elo
+// acaba donde tu porcentaje de victorias: aquí se calcula ese punto directamente, con 3 victorias «de partida» al porcentaje normal del modo para que la suerte de un solo combate no lo decida.
+const PUNTOS = { aleatorio: 0.08, lloron: 0.9 };      // qué parte de los combates se gana normalmente (simulador, 18/12)
+function puntos(r) {
+  const p = PUNTOS[r.m]; if (!p || !r.intentos) return 1000;
+  const a = 3, b = a * (1 - p) / p, pierde = Math.max(0, r.intentos - r.w);
+  return Math.round(1000 + 400 * Math.log10(((r.w + a) / (pierde + b)) / (a / b)));
+}
+const porPuesto = (a, b) => (PUNTOS[a.m] ? puntos(b) - puntos(a) : 0) || b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos;
 function tablaRanking(rapido, m, deHoy) {
   const tabla = new Map(), nombres = new Map(), yo = idJugador(), varias = cuentanTodas(m);
   for (const f of RANKING) {
@@ -268,7 +277,7 @@ function tablaRanking(rapido, m, deHoy) {
     if (!quien) continue;
     if (n) nombres.set(quien, n);
     if (f.rapido !== rapido || f.modo !== m || (deHoy && f.fecha !== hoy)) continue;
-    if (!tabla.has(quien)) tabla.set(quien, { quien, gan: new Set(), w: 0, intentos: 0, mejor: -1 });
+    if (!tabla.has(quien)) tabla.set(quien, { quien, m, gan: new Set(), w: 0, intentos: 0, mejor: -1 });
     const r = tabla.get(quien);
     if (f.tumbados > r.mejor) r.mejor = f.tumbados;
     if (f.evento === "victoria") { r.gan.add(f.fecha); r.w += varias ? f.n : 1; r.mejor = 6; }
@@ -290,9 +299,9 @@ function verRanking() {
   const fila = (r, n) => {
     const c = clubDeOtro(r.quien), v = c.lleva, gano = r.w, nombre = `<b class="${colorDe(v)}">${esc(nombres.get(r.quien))}</b>${tituloHtml(v.t)}`, racha = mejorRacha([...r.gan]);
     const veces = `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}`, tumbo = r.mejor < 0 ? "" : `Ha tumbado a ${r.mejor} de 6`, son = `${miles(gano)} ${gano === 1 ? "victoria" : "victorias"}`;
-    const que = !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
+    const que = PUNTOS[m] ? `${miles(puntos(r))} puntos: ${gano ? `${son} en ${veces}` : veces}` : !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
     if (gano || n === mio) return `<li class="banda${n === 0 && gano ? " k1" : ""}${n === mio ? " yo" : ""}${n === mio && n > 10 && !rkTodos ? " aparte" : ""}" style="${banda(n === 0 && gano && v.b === "azul" ? "cintia" : v.b)}">
-      <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
+      <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 && !PUNTOS[m] ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
     return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div>${nombre}<small>${que}</small></div>${r.mejor < 0 ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
   };
   const falto = () => { const v = miClub().lleva; return `<li class="banda yo aparte" style="${banda(v.b)}"><span class="pos">?</span><div class="t"><b class="${colorDe(v)}">${esc(nombreGuardado() || "Tú")}</b>${tituloHtml(v.t)}<small>${deHoy ? "Hoy no has jugado aquí" : "Aquí no has jugado nunca"}</small></div>${ent(+v.s, 2)}</li>`; };
