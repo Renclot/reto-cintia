@@ -6,11 +6,12 @@
 
 // false = solo se ve con ?rapido en la dirección y no apunta nada en el ranking. true = abierto a todos.
 const RAPIDO_ABIERTO = true;
-const MOTOR = "https://esm.sh/@pkmn/sim@0.11.3?bundle";
+// 19/12: el motor va en la propia web y sin los datos que el combate no usa (434 KB en vez de 1 MB; motor.mjs). Si fallara, el de siempre.
+const MOTOR = "./motor.mjs?v=1232i", MOTOR_RESERVA = "https://esm.sh/@pkmn/sim@0.11.3?bundle";
 let SIM = null;
 let motorEnCamino = null;                            // se puede pedir por adelantado; si falla, la próxima vez se vuelve a intentar
 function cargarMotor() {
-  return motorEnCamino || (motorEnCamino = import(MOTOR).then((m) => (SIM = m), (e) => { motorEnCamino = null; throw e; }));
+  return motorEnCamino || (motorEnCamino = import(MOTOR).catch(() => import(MOTOR_RESERVA)).then((m) => (SIM = m), (e) => { motorEnCamino = null; throw e; }));
 }
 
 // ---------- leer un Pokémon de la partida (236 bytes cifrados de la 4.ª gen.) ----------
