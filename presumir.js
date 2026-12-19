@@ -105,8 +105,8 @@ function cartelRacha() {
 // ---------- la meta del día, entre todos (Pau, 17/12): está en app.js, que la necesitan el ranking y la tienda ----------
 function contarPalizas() {
   const por = new Map(); let todas = 0;
-  // 19/12 (Pau): suman las derrotas de Renclot y de Aleatorio; «todas» (premio de los primeros días) sigue solo con Renclot
-  for (const f of RANKING) if ((f.modo === "tope" || f.modo === "aleatorio") && f.evento === "derrota") { por.set(f.fecha, (por.get(f.fecha) || 0) + f.n); if (f.modo === "tope") todas += f.n; }
+  // 19/12 (Pau): suman los combates de Renclot y de Aleatorio, derrotas y victorias (Pau, 19/12 22:40); «todas» (premio de los primeros días) sigue solo con Renclot
+  for (const f of RANKING) if ((f.modo === "tope" || f.modo === "aleatorio") && (f.evento === "derrota" || f.evento === "victoria")) { por.set(f.fecha, (por.get(f.fecha) || 0) + f.n); if (f.modo === "tope" && f.evento === "derrota") todas += f.n; }
   if (todas >= 50000) ALMACEN.setItem("reto-cintia-meta-82", "1");      // los de la tele: se ganaron con las palizas de los primeros días
   PALIZAS_POR = por; META_DIA = metaDe(hoy);      // 18/12: la de hoy sale de las palizas de ayer
   for (const [f, n] of por) if (n >= metaDe(f)) ALMACEN.setItem("reto-cintia-meta-" + f, "1");
