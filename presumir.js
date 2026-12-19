@@ -42,7 +42,7 @@ function miPuesto(gano) {
   const yo = todos[n], con = (x) => todos.filter((r) => r !== yo && porPuesto(r, { ...yo, intentos: yo.intentos + 1, ...x }) < 0).length + 1, varias = cuentanTodas(P.modo); let sube = "";
   if ((varias && yo.w) || PUNTOS[P.modo]) { const p = con({ w: yo.w + 1, mejor: 6, p: PUNTOS[P.modo] ? puntos(yo) + PUNTOS_TABLA[P.modo][6] : yo.p }); if (p <= n) sube = `${yo.w ? "Otra victoria" : "Gánale"} y pasas al ${miles(p)}.º`; }      // con puntos (Aleatorio y Llorón) solo cuenta ganar
   else if (!yo.w) for (let k = Math.max(yo.mejor, 0) + 1; k < 7 && !sube; k++) { const p = con(k === 6 ? { w: 1, mejor: 6 } : { mejor: k }); if (p <= n * .8) sube = `${k === 6 ? "Gánale" : `Túmbale a ${k}`} y pasas al ${miles(p)}.º`; }
-  return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} hoy en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} trofeos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
+  return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"} en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} trofeos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} hoy` : "" };
 }
 // Tú contra Renclot (18/12, Pau): su resultado del vídeo se apunta cada día en su cuenta (resultado_dia.py); al acabar en modo Renclot se compara con el tuyo
 const RENCLOT = "Renclot#418e045ef38d";                // el código de su cuenta, el mismo que sale en el ranking
@@ -65,8 +65,8 @@ function medallas(logros) {
 }
 // En Aleatorio, aunque aún no salgas en el ranking (va con 1-2 min de retraso), tus puntos se ven siempre (revisión 18/12)
 function puntosSolos() {
-  if (!PUNTOS[P.modo] || conSuEquipo()) return null; const p = misPuntos(P.modo); if (p == null) return null;
-  const d = P.puntosAntes && P.puntosAntes.m === P.modo ? p - P.puntosAntes.p : null;
+  if (!PUNTOS[P.modo] || conSuEquipo()) return null; const hoyP = misPuntos(P.modo), p = misTrofeos(P.modo); if (p == null) return null;      // 19/12: los de la semana
+  const d = hoyP != null && P.puntosAntes && P.puntosAntes.m === P.modo ? hoyP - P.puntosAntes.p : null;
   return { grande: `${miles(p)} trofeos`, texto: `${d === null ? "" : `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} en este combate. `}Tu puesto sale en el ranking en un minuto.` };
 }
 function cartelPresumir(gano, tumbados, boton = true) {
