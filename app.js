@@ -200,6 +200,7 @@ let VISTO = 0, PALIZAS = 0, PALIZAS_POR = new Map();
 // igual. Los días de antes del 18/12 tuvieron 40.000 y así se quedan. Todo sale del ranking, así que es la misma para todo el mundo.
 // 18/12 (Pau, 19:00): el Día 8 (18/12) pide 50.000 y desde ahí sigue igual: +10 % cada día que se consigue.
 const metaDe = (f) => { let m = 40000, d0 = "2026-12-17"; if (f >= "2026-12-18") { m = 50000; d0 = "2026-12-18"; }
+  if (f >= "2026-12-19") { m = 70000; d0 = "2026-12-19"; }      // 19/12 (Pau): el Día 9 pide 70.000; desde ahí, +10 % cada día conseguido
   for (let d = d0; d < f; d = new Date(Date.parse(d + "T12:00:00Z") + 864e5).toISOString().slice(0, 10)) if ((PALIZAS_POR.get(d) || 0) >= m) m = Math.round(m * 1.1 / 1000) * 1000;
   return m; };
 let META_DIA = 40000;
