@@ -318,7 +318,7 @@ function tablaRanking(rapido, m, deHoy) {
     const r = tabla.get(quien);
     if (f.tumbados > r.mejor) r.mejor = f.tumbados;
     if (RIVAL[m]) { const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`); if (p !== undefined) { if (SEMANAL(m)) { r.dias ??= new Map(); r.dias.set(f.fecha, Math.max(r.dias.get(f.fecha) ?? -1e9, p)); } else r.p = Math.max(r.p ?? -1e9, p); } }      // sin «hoy», su mejor día
-    if (f.evento === "victoria") { r.gan.add(f.fecha); r.w += varias ? f.n : 1; r.mejor = 6; }
+    if (f.evento === "victoria") { r.gan.add(f.fecha); if (varias) r.w += f.n; else r.w = r.gan.size; /* 19/12: cada día ganado cuenta una vez, aunque la victoria llegue repetida */ r.mejor = 6; }
     if (deHoy && r.gan.size && !varias) continue;
     if (f.evento === "intento") r.intentos += f.n;
   }
