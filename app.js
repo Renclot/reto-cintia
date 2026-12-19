@@ -228,8 +228,8 @@ async function verMarcador() {
     for (const f of todas) {
       if (f.fecha !== hoy || (f.modo !== "tope" && f.modo !== "aleatorio")) continue;
       const e = sinRapido(f.evento);
-      if (e === "derrota") derrotas += f.n;      // 19/12 (Pau): palizas de Renclot y de Aleatorio, igual que la meta
-      else if (e === "victoria" && f.modo === "tope") gan.add(quienDe(f));      // las victorias siguen siendo solo las de Renclot
+      if (e === "derrota" || e === "victoria") derrotas += f.n;      // 19/12 22:50 (Pau): todas las partidas de Renclot y Aleatorio, igual que la meta
+      if (e === "victoria" && f.modo === "tope") gan.add(quienDe(f));      // las victorias siguen siendo solo las de Renclot
     }
     ponerTanteo("ella", derrotas, derrotas === 1 ? "paliza hoy" : "palizas hoy"); ponerTanteo("tu", gan.size, gan.size === 1 ? "victoria hoy" : "victorias hoy");
     RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), n: f.n }));
