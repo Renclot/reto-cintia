@@ -783,7 +783,7 @@ function acabar(gano) {
         <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
       ${moteAuto() && !conSuEquipo() ? `<p class="r-mote">Sales en el ranking como <b>${esc(nombreGuardado())}</b>. <button type="button" class="enlace" id="r-mote">Ponte tu nombre</button></p>` : ""}
       ${gano ? cartelResumen(gano) : ""}${!otroModo && laLiga() ? cartelLiga() : ""}
-      ${gano && P.premio && P.premio.racha ? cartelRacha() : ""}<p class="r-cuando">${!gano && P.modo === "tope" ? palizaNumero() : ""}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
+      ${gano && P.premio && P.premio.racha ? cartelRacha() : ""}<p class="r-cuando">${!gano && (P.modo === "tope" || P.modo === "aleatorio") ? palizaNumero() : ""}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
     <div class="r-pie"></div>`;
   if ($("r-copiar")) $("r-copiar").onclick = () => compartirResultado(gano, tumbados);
   if ($("r-mote")) $("r-mote").onclick = () => pedirNombre(() => { const x = $("r-mote") && $("r-mote").parentNode; if (x && !moteAuto()) x.innerHTML = `Listo: sales como <b>${esc(nombreGuardado())}</b>.`; contar("mote-cambiado"); }, true);
