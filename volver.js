@@ -35,7 +35,7 @@ function ofertaMeta() {
   const f = Object.keys(loMio().dias).filter((x) => x > vista && metaHecha(x) && premioDe(numDia(x))).sort().pop(); if (!f) return "";
   const [skins, quien] = premioDe(numDia(f)), s = skins[0]; if (!c.tiene("s" + s) || skins.includes(+c.lleva.s)) return "";
   ALMACEN.setItem("reto-cintia-meta-vista", f);
-  return `<div class="r-oferta">${ent(s, 1)}<p>${miles(metaDe(f))} palizas entre todos. Te llevas ${aQuien(quien).replace(/(\S+)$/, "<b>$1</b>")}</p><button type="button" class="enlace" data-viste="s${s}">Ponérmelo</button></div>`;
+  return `<div class="r-oferta">${ent(s, 1)}<p>${miles(metaDe(f))} palizas entre todos. Te llevas ${aQuien(quien).replace(/^(a la |al |a los |a las |a )(.+)$/, "$1<b>$2</b>")}</p><button type="button" class="enlace" data-viste="s${s}">Ponérmelo</button></div>`;
 }
 
 // ---------- tres seguidas en modo Renclot: otro modo, una vez al día ----------
@@ -54,7 +54,7 @@ function ofertaModo(n) {
 const ponModo = (m) => { document.querySelector(`input[name=rmodo][value=${m}]`).checked = true; pintarIntentos(); };
 function tocaOferta(e) {
   const b = e.target.closest("[data-viste], [data-prueba], [data-abre-cuenta]"); if (!b) return;
-  if (b.hasAttribute("data-abre-cuenta")) { contar("cuenta-desde-trofeos"); return abreCuenta("crear"); }
+  if (b.hasAttribute("data-abre-cuenta")) { const v = b.dataset.abreCuenta === "entrar" ? "entrar" : "crear"; contar("cuenta-desde-trofeos-" + v); return abreCuenta(v); }
   if (b.dataset.prueba) { contar("modo-otro"); ponModo(b.dataset.prueba); P.prueba = true; return empezarRapido(); }      // al salir vuelve a estar elegido el modo Renclot
   if (vestirse(b.dataset.viste)) { contar("vestir-final"); document.querySelectorAll(".r-premio > p:first-child span").forEach((x) => (x.textContent = x.textContent.replace(/Tienes .*/, `Te quedan ${miClub().saldo}.`))); b.parentElement.querySelector("p").textContent = "Puesto. Así sales en el combate y en el ranking."; b.remove(); }
 }

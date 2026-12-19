@@ -154,7 +154,7 @@ function campeonesSemanas() {
   const sem = new Map();      // semana -> quién -> día -> trofeos
   for (const f of RANKING) {
     if (!f.rapido || f.modo !== "aleatorio" || !f.quien || f.fecha < PRIMERA_SEMANA || !partir(f.jugador)[0] || !salePorCuenta(f.jugador)) continue;      // solo cuentas
-    const s = semanaDe(f.fecha); if (finSemana(s) > hoy) continue;      // solo semanas acabadas
+    const s = semanaDe(f.fecha), fin = finSemana(s); if (fin > hoy || (fin === hoy && Date.now() < Date.parse(fin + "T18:15:00Z"))) continue;      // solo semanas acabadas, y 15 min de margen tras las 19:00 (el ranking del servidor va con retraso)
     const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|aleatorio`); if (p === undefined) continue;
     if (!sem.has(s)) sem.set(s, new Map()); const q = sem.get(s); if (!q.has(f.quien)) q.set(f.quien, { d: new Map(), w: 0, mejor: -1, intentos: 0 }); const x = q.get(f.quien);
     x.d.set(f.fecha, Math.max(x.d.get(f.fecha) ?? -1e9, p)); if (f.evento === "victoria") { x.w += f.n; x.mejor = 6; } else if (f.evento === "intento") x.intentos += f.n; if (f.tumbados > x.mejor) x.mejor = f.tumbados;

@@ -70,7 +70,8 @@ function medallas(logros) {
 // En Aleatorio, aunque aún no salgas en el ranking (va con 1-2 min de retraso), tus puntos se ven siempre (revisión 18/12)
 function puntosSolos() {
   if (!PUNTOS[P.modo] || conSuEquipo()) return null; const hoyP = misPuntos(P.modo), p = misTrofeos(P.modo); if (p == null) return null;      // 19/12: los de la semana
-  if (!tengoCuenta()) return { grande: miles(p), texto: `<i class="r-tro">trofeos</i>Para salir en el ranking, crea tu cuenta: los trofeos se quedan. <button type="button" class="enlace" data-abre-cuenta>Crear cuenta</button>` };      // 19/12: sin cuenta no cuentan
+  if (!tengoCuenta()) return { grande: miles(p), texto: laCuenta() ? `<i class="r-tro">trofeos</i>Tu sesión ha caducado: entra para que cuenten. <button type="button" class="enlace" data-abre-cuenta="entrar">Entrar</button>`      // tiene cuenta, pero sin sesión en este aparato
+    : `<i class="r-tro">trofeos</i>Para salir en el ranking, crea tu cuenta: los trofeos se quedan. <button type="button" class="enlace" data-abre-cuenta>Crear cuenta</button>` };      // 19/12: sin cuenta no cuentan
   const d = hoyP != null && P.puntosAntes && P.puntosAntes.m === P.modo ? hoyP - P.puntosAntes.p : null;
   return { grande: miles(p), texto: `<i class="r-tro">trofeos${d === null ? "" : ` <em class="${d < 0 ? "baja" : "sube"}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</em>`}</i>Tu puesto sale en un minuto.` };
 }
