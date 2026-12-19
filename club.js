@@ -31,7 +31,8 @@ const CATALOGO = {
     ["96", "Maya de viaje", { si: (c) => c.semanas >= 1, como: "Completa una racha de 7 días" }],
     ["31", "Dúo ranger", { si: (c) => c.logros.has("cuenta"), como: "Crea tu cuenta" }],
     ["63", "El rival", { si: (c) => c.logros.size >= 20, como: "Consigue 20 logros" }],
-    ["69", "Cintia", { si: (c) => c.ganados.tope >= 1, como: "Gánale en modo Renclot" }]],
+    ["69", "Cintia", { si: (c) => c.ganados.tope >= 1, como: "Gánale en modo Renclot" }],
+    ["102", "Pareja de gala", { si: (c) => c.campeon >= 1, como: "Gana una semana el ranking de Aleatorio" }]],      // 19/12 (Pau): premio al campeón semanal
   b: [["azul", "Azul", 0], ["verde", "Verde", 20], ["roja", "Roja", 20], ["amarilla", "Amarilla", 20], ["rosa", "Rosa", 20], ["morada", "Morada", 20], ["turquesa", "Turquesa", 20], ["marron", "Marrón", 20],
     ["pradera", "Pradera", 45], ["mar", "Mar abierto", 45], ["bosque", "Bosque", 45], ["montana", "Montaña", 45], ["nieve", "Nieve", 45], ["cueva", "Cueva", 45],
     ["am1", "Zigzag verde", 100], ["am2", "Zigzag azul", 100], ["am3", "Zigzag dorado", 100], ["am4", "Zigzag rojo", 100],
@@ -44,13 +45,14 @@ const CATALOGO = {
     ["8", "Culpa del equipo", 30], ["9", "Con seis Magikarp", 40], ["10", "Cintia me tiene miedo", 60],
     ...[["20", "Nadie me juzga", "sinjuicio"], ["21", "Cabeza de Shuckle", "cabezon"], ["22", "A esto he venido", "cien"], ["23", "Vivo aquí", "quinientas"], ["24", "Casi", "cinco"], ["25", "A la primera", "primera"],
       ["26", "De milagro", "milagro"], ["27", "Ni un rasguño", "intocable"], ["28", "Toda la semana", "semana"], ["29", "Pesadilla de Cintia", "tresreyes"], ["30", "A estas horas", "noche"]]
-      .map(([id, n, l]) => [id, n, { si: (c) => c.logros.has(l), como: () => `Logro «${(LOGRO.get(l) || {}).n}»` }])],
+      .map(([id, n, l]) => [id, n, { si: (c) => c.logros.has(l), como: () => `Logro «${(LOGRO.get(l) || {}).n}»` }]),
+    ["31", "Campeón de la semana", { si: (c) => c.campeon >= 1, como: "Gana una semana el ranking de Aleatorio" }], ["32", "En el podio", { si: (c) => c.podio >= 1, como: "Acaba una semana entre los 3 primeros de Aleatorio" }]],
   n: [["0", "Blanco", 0], ...[["oro", "Oro"], ["naranja", "Naranja"], ["rojo", "Rojo"], ["rosa", "Rosa"], ["morado", "Morado"], ["azul", "Azul"], ["turquesa", "Turquesa"], ["verde", "Verde"]].map(([id, n]) => [id, n, { si: (c) => c.logros.has("cuenta"), como: "Con tu cuenta" }])],
 };
 // Colores del nombre: solo con cuenta. Los mismos, más oscuros sobre papel, en estilo.css (.nc-…)
 const COLORES = { oro: "#ffe05a", naranja: "#ffb066", rojo: "#ff8f80", rosa: "#ff9fd0", morado: "#cda8ff", azul: "#8fc4ff", turquesa: "#5fe0d8", verde: "#7be093" };
 // Lo que cuesta cada título: 0 común, 1 raro, 2 épico, 3 legendario
-const EPICO = [["Común", "#d9d2de"], ["Raro", "#7cc4ff"], ["Épico", "#d19bff"], ["Legendario", "#ffb020"]], RAROS = { 1: "7 8 9 20 28 30", 2: "10 21 22 24 26 27", 3: "23 25 29" };
+const EPICO = [["Común", "#d9d2de"], ["Raro", "#7cc4ff"], ["Épico", "#d19bff"], ["Legendario", "#ffb020"]], RAROS = { 1: "7 8 9 20 28 30", 2: "10 21 22 24 26 27 32", 3: "23 25 29 31" };
 const rareza = (t) => Number(Object.keys(RAROS).find((k) => RAROS[k].split(" ").includes(String(t))) || 0);
 const COSA = new Map(Object.entries(CATALOGO).flatMap(([k, l]) => l.map(([id, n, p]) => [k + id, { k, id, n, p }])));
 
@@ -145,7 +147,21 @@ function casillas(filas, suelto = () => {}) {          // el registro, día a d�
   }
   return dias;
 }
-function clubDe(filas, mio) {
+// 19/12 (Pau): campeones de cada semana de Aleatorio que ya ha acabado: semana -> los 3 primeros (quién). Se calcula una vez por ranking leído.
+let CAMPEONES = null, CAMPEONES_DE = null;
+function campeonesSemanas() {
+  if (CAMPEONES && CAMPEONES_DE === RANKING) return CAMPEONES;
+  const sem = new Map();      // semana -> quién -> día -> trofeos
+  for (const f of RANKING) {
+    if (!f.rapido || f.modo !== "aleatorio" || !f.quien || f.fecha < PRIMERA_SEMANA || !partir(f.jugador)[0]) continue;
+    const s = semanaDe(f.fecha); if (finSemana(s) > hoy) continue;      // solo semanas acabadas
+    const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|aleatorio`); if (p === undefined) continue;
+    if (!sem.has(s)) sem.set(s, new Map()); const q = sem.get(s); if (!q.has(f.quien)) q.set(f.quien, new Map()); const d = q.get(f.quien); d.set(f.fecha, Math.max(d.get(f.fecha) ?? -1e9, p));
+  }
+  CAMPEONES = new Map([...sem].map(([s, q]) => [s, [...q].map(([quien, d]) => [quien, porSemanas(d).get(s) ?? 1000]).sort((a, b) => b[1] - a[1]).slice(0, 3)]));
+  CAMPEONES_DE = RANKING; return CAMPEONES;
+}
+function clubDe(filas, mio, quien) {
   const hechos = new Set(), compras = new Set(); let lleva = {};
   const puesto = (t) => Object.fromEntries(t.split(".").filter((x) => COSA.has(x)).map((x) => [x[0], x.slice(1)]));
   const suelto = (e) => { const x = /^(compra|lleva|logro)-(.+)$/.exec(e); if (!x) return; if (x[1] === "compra") compras.add(x[2]); else if (x[1] === "logro") hechos.add(x[2]); else lleva = puesto(x[2]); };
@@ -159,6 +175,8 @@ function clubDe(filas, mio) {
   }
   const c = { derrotas: 0, mejorTope: 0, ganados: { tope: 0, normal: 0, aleatorio: 0, lloron: 0 }, modos: new Set(), dias: 0, semanas: 0, compradas: 0, logros: new Set(), metas: new Set(), puntos: 0, gastado: 0 };
   const jugados = [];
+  c.campeon = 0; c.podio = 0;
+  if (quien && typeof RANKING !== "undefined") for (const top of campeonesSemanas().values()) { const k = top.findIndex(([q]) => q === quien); if (k === 0) c.campeon++; if (k >= 0) c.podio++; }
   for (const [f, d] of dias) {
     let hoyD = 0, acabado = false;
     for (const [m, x] of Object.entries(d)) {
@@ -200,8 +218,8 @@ let FILAS_DE = new Map(), OBJETIVO = ALMACEN.getItem("reto-cintia-objetivo") || 
 const loMio = () => { try { const m = JSON.parse(ALMACEN.getItem(MIO)); if (m && m.dias) return m; } catch (e) {} return { dias: {}, otros: [], lleva: "" }; };
 const guardaMio = (m) => { ALMACEN.setItem(MIO, JSON.stringify(m)); if (typeof cuentaSucia === "function") cuentaSucia(); };      // cuenta.js
 const ponObjetivo = (x) => { OBJETIVO = x; if (x) ALMACEN.setItem("reto-cintia-objetivo", x); else ALMACEN.removeItem("reto-cintia-objetivo"); guardaMio({ ...loMio(), ot: Date.now() }); };
-function miClub() { const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio()); if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
-function clubDeOtro(quien) { if (quien === idJugador()) return miClub(); const c = clubDe(FILAS_DE.get(quien) || []); if (!c.lleva.s) c.lleva.s = deSerie(quien); return c; }
+function miClub() { const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio(), idJugador()); if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
+function clubDeOtro(quien) { if (quien === idJugador()) return miClub(); const c = clubDe(FILAS_DE.get(quien) || [], null, quien); if (!c.lleva.s) c.lleva.s = deSerie(quien); return c; }
 // Cada cosa que se apunta en el registro desde rapido_ui.js pasa antes por aquí
 const enRegistro = (modo) => ((casillas(FILAS_DE.get(idJugador()) || []).get(hoy) || {})[modo] || {}).w || 0;      // lo que hayas ganado hoy en otro aparato
 function apuntaMio(evento, modo) {
