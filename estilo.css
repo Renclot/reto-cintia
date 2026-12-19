@@ -189,3 +189,14 @@ dialog.cuenta { margin: auto; width: min(100% - 24px, 420px); max-width: none; f
 .con-reto .portada h1, .con-reto .portada .sub { display: none; } @media (max-width: 799px) { .con-reto .vs-portada { --p: 1.5px; } .con-reto .tanteo :is(strong, span) { display: none; } }
 @media (max-width: 480px) { .banda.k1 { height: 116px; } .banda.k1 .ent { --z: 2 !important; margin: 8px -26px 0 -60px; } }
 #liga > p + .boton { margin-top: 14px; }
+/* 19/12 · Muro de la fama: top 3 del ranking del día con su ropa y el resto en chapas de tipo */
+.dia-gana .podio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 8px; max-width: 420px; }
+.dia-gana .podio > div { --m: #f2c94c; position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: 8px; background-size: cover; background-position: center; border: 3px solid var(--m); padding: 4px 4px 6px; text-align: center; overflow: hidden; }
+.dia-gana .podio > div:nth-child(2) { --m: #c9ccd6; } .dia-gana .podio > div:nth-child(3) { --m: #d9905a; }
+.dia-gana .podio .ent { display: block; margin: 0 auto -2px; }
+.dia-gana .podio b { display: block; max-width: 100%; font: 400 16px/1.1 var(--pix); color: #fff; text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 -1px 0 #000, 1px 0 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dia-gana .podio small { display: inline-block; margin-top: 3px; padding: 1px 5px; border-radius: 4px; background: #0009; color: #fff; font: 700 12px/1.3 var(--leer); }
+.dia-gana .podio em { position: absolute; top: 4px; left: 4px; font: 800 12px/1 var(--leer); font-style: normal; color: #211629; background: var(--m); border-radius: 4px; padding: 3px 5px; }
+.dia-gana .chapas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.dia-gana .chapas span { --c: #a8a878; font: 400 16px/1 var(--pix); color: #fff; padding: 5px 8px 4px; border-radius: 5px; background: linear-gradient(color-mix(in srgb, var(--c) 70%, #fff) 0 50%, var(--c) 50%); border: 2px solid color-mix(in srgb, var(--c) 55%, #000); text-shadow: 1px 1px 0 #0009, -1px 0 0 #0007, 0 -1px 0 #0007, 1px 0 0 #0009, 0 1px 0 #0009; }
+.dia-gana .chapas .mas { background: none; border: 2px dashed var(--raya); color: var(--suave); text-shadow: none; }
