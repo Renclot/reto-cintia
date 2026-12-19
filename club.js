@@ -153,7 +153,7 @@ function campeonesSemanas() {
   if (CAMPEONES && CAMPEONES_DE === RANKING) return CAMPEONES;
   const sem = new Map();      // semana -> quién -> día -> trofeos
   for (const f of RANKING) {
-    if (!f.rapido || f.modo !== "aleatorio" || !f.quien || f.fecha < PRIMERA_SEMANA || !partir(f.jugador)[0]) continue;
+    if (!f.rapido || f.modo !== "aleatorio" || !f.quien || f.fecha < PRIMERA_SEMANA || !partir(f.jugador)[0] || !salePorCuenta(f.jugador)) continue;      // solo cuentas
     const s = semanaDe(f.fecha); if (finSemana(s) > hoy) continue;      // solo semanas acabadas
     const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|aleatorio`); if (p === undefined) continue;
     if (!sem.has(s)) sem.set(s, new Map()); const q = sem.get(s); if (!q.has(f.quien)) q.set(f.quien, new Map()); const d = q.get(f.quien); d.set(f.fecha, Math.max(d.get(f.fecha) ?? -1e9, p));
