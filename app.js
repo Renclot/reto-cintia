@@ -623,7 +623,7 @@ function verDias() {
     const gan = r ? [...r.ganadores.entries()].sort((x, y) => (x[1].orden || 0) - (y[1].orden || 0)).filter(([, g]) => !enTop.has(g.nombre)) : [];
     const podio = top.length && typeof clubDeOtro === "function" ? `<div class="podio">${top.map((x, i) => { const v = clubDeOtro(x.quien).lleva;
       return `<div style="${banda(v.b)}"><em>${i + 1}.º</em>${ent(+v.s, 1)}<b class="${colorDe(v)}">${esc(x.nombre)}</b><small>${x.intentos === 1 ? "A la primera" : `${miles(x.intentos)} intentos`}</small></div>`; }).join("")}</div>` : "";
-    const MAX = 18, chips = podio + (gan.length ? `<div class="chapas">${gan.slice(0, MAX).map(([q, g]) => `<span style="--c:${colorChapa(q)}">${esc(g.nombre)}</span>`).join("")}${gan.length > MAX ? `<span class="mas">y ${miles(gan.length - MAX)} más</span>` : ""}</div>` : "");
+    const MAX = 8, chips = podio + (gan.length ? `<div class="chapas">${gan.slice(0, MAX).map(([q, g]) => `<span style="--c:${colorChapa(q)}">${esc(g.nombre)}</span>`).join("")}${gan.length > MAX ? `<span class="mas">y ${miles(gan.length - MAX)} más</span>` : ""}</div>` : "");
     const datos = r ? `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}` : "";
     const vacio = esHoy ? "Nadie todavía. A ver si cae hoy." : d === chiste ? "Nadie. Normal, con ese equipo." : "Nadie";
     return `<div class="dia-pasado${esHoy ? " hoy" : ""}"><b>Día ${d.dia}${esHoy ? "<small>hoy</small>" : ""}</b>
