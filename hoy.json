@@ -1,94 +1,92 @@
 {
- "fecha": "2026-12-18",
- "dia": 8,
+ "fecha": "2026-12-19",
+ "dia": 9,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Gliscor",
-   "especie": 472,
-   "pid": 1486636748,
+   "n": "Cloyster",
+   "especie": 91,
+   "pid": 83622722,
    "t": [
-    "Tierra",
-    "Volador"
+    "Agua",
+    "Hielo"
    ],
    "ataques": [
-    "Golpe Aéreo",
-    "Terremoto",
-    "Respiro",
-    "Danza Espada"
-   ]
-  },
-  {
-   "n": "Ampharos",
-   "especie": 181,
-   "pid": 2474338148,
-   "t": [
-    "Eléctrico"
-   ],
-   "ataques": [
-    "Rayo",
-    "Onda Certera",
-    "Rayo Señal",
-    "Onda Trueno"
-   ]
-  },
-  {
-   "n": "Mamoswine",
-   "especie": 473,
-   "pid": 2395825911,
-   "t": [
-    "Hielo",
-    "Tierra"
-   ],
-   "ataques": [
-    "Terremoto",
-    "Colmillo Hielo",
-    "Granizo",
+    "Surf",
+    "Rayo Hielo",
+    "Puya Nociva",
     "Tóxico"
    ]
   },
   {
-   "n": "Jolteon",
-   "especie": 135,
-   "pid": 76667593,
+   "n": "Electrode",
+   "especie": 101,
+   "pid": 2582394647,
    "t": [
     "Eléctrico"
    ],
    "ataques": [
     "Rayo",
-    "Bola Sombra",
-    "Cola Férrea",
+    "Meteoros",
+    "Trueno",
     "Onda Trueno"
    ]
   },
   {
-   "n": "Rotom",
-   "especie": 479,
-   "pid": 1455743785,
+   "n": "Bellossom",
+   "especie": 182,
+   "pid": 3828673616,
    "t": [
-    "Eléctrico",
-    "Fantasma"
+    "Planta"
    ],
    "ataques": [
-    "Rayo",
-    "Bola Sombra",
-    "Pulso Umbrío",
-    "Fuego Fatuo"
+    "Lluevehojas",
+    "Bomba Lodo",
+    "Día Soleado",
+    "Paralizador"
    ]
   },
   {
-   "n": "Aerodactyl",
-   "especie": 142,
-   "pid": 3898309361,
+   "n": "Wobbuffet",
+   "especie": 202,
+   "pid": 1295921509,
    "t": [
-    "Roca",
-    "Volador"
+    "Psíquico"
    ],
    "ataques": [
-    "Golpe Aéreo",
-    "Roca Afilada",
-    "Terremoto",
-    "Respiro"
+    "Contraataque",
+    "Mismo Destino",
+    "Velo Sagrado",
+    "Manto Espejo"
+   ]
+  },
+  {
+   "n": "Medicham",
+   "especie": 308,
+   "pid": 1379387360,
+   "t": [
+    "Lucha",
+    "Psíquico"
+   ],
+   "ataques": [
+    "Pat. Salto Alta",
+    "Psíquico",
+    "Recuperación",
+    "Corpulencia"
+   ]
+  },
+  {
+   "n": "Banette",
+   "especie": 354,
+   "pid": 2090549807,
+   "t": [
+    "Fantasma"
+   ],
+   "ataques": [
+    "Garra Umbría",
+    "Golpe Bajo",
+    "Imagen",
+    "Fuego Fatuo"
    ]
   }
  ]
