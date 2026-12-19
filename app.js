@@ -296,7 +296,7 @@ const semanaDe = (f) => f < PRIMER_REINICIO ? PRIMERA_SEMANA : masDias(f, -new D
 const finSemana = (s) => s === PRIMERA_SEMANA ? PRIMER_REINICIO : masDias(s, 7);      // el día del reto que empieza la siguiente (a las 19:00)
 const enPeriodo = (m, f) => SEMANAL(m) ? f >= PRIMERA_SEMANA && semanaDe(f) === semanaDe(hoy) : f === hoy;
 // De un mapa día -> trofeos de ese día: los de cada semana (1.000 + lo ganado o perdido cada día)
-function porSemanas(dias) { const s = new Map(); for (const [f, p] of dias) if (f >= PRIMERA_SEMANA) { const k = semanaDe(f); s.set(k, Math.max(0, (s.get(k) ?? 1000) + p - 1000)); } return s; }
+function porSemanas(dias) { const s = new Map(); for (const [f, p] of dias) if (f >= PRIMERA_SEMANA) { const k = semanaDe(f); s.set(k, (s.get(k) ?? 1000) + p - 1000); } for (const [k, v] of s) s.set(k, Math.max(0, v)); return s; }      // el mínimo de 0, al final (no depende del orden de los días)
 const PUNTOS_SRV = new Map();
 let CON_CUENTA = null;                                 // jugadores con cuenta, del ranking del servidor (null: no lo sabemos, salen todos)
 const salePorCuenta = (j) => !CON_CUENTA || CON_CUENTA.has(j);                          // jugador|fecha|modo -> puntos, del ranking del servidor

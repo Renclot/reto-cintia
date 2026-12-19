@@ -156,9 +156,12 @@ function campeonesSemanas() {
     if (!f.rapido || f.modo !== "aleatorio" || !f.quien || f.fecha < PRIMERA_SEMANA || !partir(f.jugador)[0] || !salePorCuenta(f.jugador)) continue;      // solo cuentas
     const s = semanaDe(f.fecha); if (finSemana(s) > hoy) continue;      // solo semanas acabadas
     const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|aleatorio`); if (p === undefined) continue;
-    if (!sem.has(s)) sem.set(s, new Map()); const q = sem.get(s); if (!q.has(f.quien)) q.set(f.quien, new Map()); const d = q.get(f.quien); d.set(f.fecha, Math.max(d.get(f.fecha) ?? -1e9, p));
+    if (!sem.has(s)) sem.set(s, new Map()); const q = sem.get(s); if (!q.has(f.quien)) q.set(f.quien, { d: new Map(), w: 0, mejor: -1, intentos: 0 }); const x = q.get(f.quien);
+    x.d.set(f.fecha, Math.max(x.d.get(f.fecha) ?? -1e9, p)); if (f.evento === "victoria") { x.w += f.n; x.mejor = 6; } else if (f.evento === "intento") x.intentos += f.n; if (f.tumbados > x.mejor) x.mejor = f.tumbados;
   }
-  CAMPEONES = new Map([...sem].map(([s, q]) => [s, [...q].map(([quien, d]) => [quien, porSemanas(d).get(s) ?? 1000]).sort((a, b) => b[1] - a[1]).slice(0, 3)]));
+  // con empate, el mismo orden que el ranking: más victorias, mejor intento y menos intentos
+  CAMPEONES = new Map([...sem].map(([s, q]) => [s, [...q].map(([quien, x]) => ({ quien, p: porSemanas(x.d).get(s) ?? 1000, w: x.w, mejor: x.mejor, intentos: Math.max(x.w, x.intentos) }))
+    .sort((a, b) => b.p - a.p || b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos).slice(0, 3).map((x) => [x.quien, x.p])]));
   CAMPEONES_DE = RANKING; return CAMPEONES;
 }
 function clubDe(filas, mio, quien) {
