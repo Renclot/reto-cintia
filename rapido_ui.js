@@ -594,7 +594,8 @@ async function empezarRapido(reto = null) {
       if (modo === "aleatorio") eq = soloAlgunos(eq, e);      // en Llorón, los seis
     } else {
       eq = await traerEquipo(modo);
-      if (!esDeHoy(eq)) { await diaAlDia(true); eq = await traerEquipo(modo); }      // han subido el equipo nuevo con la página abierta
+      if (!esDeHoy(eq)) { delete EQUIPOS[modo]; await diaAlDia(true); eq = await traerEquipo(modo); }      // han subido el equipo nuevo con la página abierta
+      if (!esDeHoy(eq)) { delete EQUIPOS[modo]; contar("rapido-equipo-mal"); throw new Error("equipo mal"); }      // 19/12 (Pau): nunca con otro equipo que el del día
       equipo = DIA.equipo;
       if (reto && reto.dia !== DIA.dia) { if (RETO) pintarReto(); cerrarRapido(); return; }      // el equipo del día ya es otro
     }
@@ -615,7 +616,7 @@ async function empezarRapido(reto = null) {
     console.error(e); contar("rapido-error");
     if (P.vez !== vez) return;
     cerrarRapido();
-    avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
+    avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
   } finally { cargando(false); }
 }
 // La página puede llevar horas abierta: antes de empezar se mira si ya hay equipo nuevo
