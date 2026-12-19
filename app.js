@@ -122,6 +122,8 @@ function jugador() {
 // El registro está en el servidor (17/12; antes, un formulario de Google). Lo que hay que apuntar hace cola en el navegador: si falla la conexión, sale la próxima vez.
 // El «intento» espera a su resultado para ir en el mismo envío; si sales antes, se manda al salir.
 const EN_CASA = /^(localhost|127\.)/.test(location.hostname), SERVIDOR = !EN_CASA ? CONFIG.cuentas || "" : location.port === "8776" ? "http://127.0.0.1:8788" : "";      // en mi ordenador no se manda nada al de verdad
+// 19/12 (Pau): los trofeos (Aleatorio) solo cuentan con cuenta y sesión abierta: el servidor no los mueve sin ella
+const tengoCuenta = () => typeof laCuenta === "function" && !!(laCuenta() || {}).ficha;
 const COLA = "reto-cintia-cola", leerCola = () => { try { const c = JSON.parse(ALMACEN.getItem(COLA)); return Array.isArray(c) ? c : []; } catch (e) { return []; } };
 let envioCola = 0, enviando = false;
 function registrar(evento, m, fecha = hoy) {
@@ -136,7 +138,8 @@ async function mandarCola() {
   enviando = true; ALMACEN.setItem(COLA, JSON.stringify(leerCola().slice(van.length)));
   let bien = false;
   try {                                                // texto plano: así el navegador no pregunta antes, que sería otra petición
-    const r = await fetch(SERVIDOR + "/apuntar", { method: "POST", body: JSON.stringify({ j: jugador(), e: van }), keepalive: true });
+    const s = tengoCuenta() ? laCuenta().ficha : "";      // 19/12: con la sesión, para que cuenten los trofeos
+    const r = await fetch(SERVIDOR + "/apuntar", { method: "POST", body: JSON.stringify({ j: jugador(), e: van, ...(s ? { s } : {}) }), keepalive: true });
     bien = r.ok || r.status === 400;                   // 400: no lo va a querer nunca, no se repite
   } catch (e) { /* sin conexión */ }
   enviando = false;
@@ -264,6 +267,7 @@ function miFila(m, deHoy) {                            // la tuya, con lo de est
   const yo = idJugador(), d = casillas((FILAS_DE.get(yo) || []).filter((f) => (f.evento || "").startsWith("rapido-"))), r = { quien: yo, m, gan: new Set(), w: 0, intentos: 0, mejor: -1 };
   for (const [f, x] of Object.entries(loMio().dias)) if (x[m]) { const c = enDia(d, f, m), y = x[m]; if (y.v && !c.v) c.iv = y.iv; c.i = Math.max(c.i, y.i); c.m = Math.max(c.m, y.m); c.v = c.v || y.v; c.w = Math.max(c.w, y.w || 0); }
   for (const [f, x] of d) { const c = x[m]; if (!c || (deHoy && !enPeriodo(m, f))) continue; if (c.v) r.gan.add(f); r.w += cuentanTodas(m) ? Math.max(c.w, c.v) : c.v; r.mejor = Math.max(r.mejor, c.v ? 6 : c.m); r.intentos += deHoy && c.v && c.iv && !cuentanTodas(m) ? c.iv : c.i; }
+  if (RIVAL[m] && !tengoCuenta()) return r;      // sin cuenta no sale en el ranking de trofeos
   if (RIVAL[m]) { const srv = (FILAS_DE.get(yo) || []).map((f) => PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`)).filter((x) => x !== undefined);
     if (SEMANAL(m)) { const dias = new Map(); for (const f of FILAS_DE.get(yo) || []) { const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`); if (p !== undefined) dias.set(f.fecha, Math.max(dias.get(f.fecha) ?? -1e9, p)); }
       const hoyP = misPuntos(m); if (hoyP != null) dias.set(hoy, hoyP); const sem = porSemanas(dias);
@@ -329,7 +333,7 @@ function tablaRanking(rapido, m, deHoy) {
   if (rapido && typeof casillas === "function" && nombreGuardado()) { nombres.set(yo, nombreGuardado()); tabla.set(yo, miFila(m, deHoy)); }
   for (const r of tabla.values()) if (r.dias) { const sem = porSemanas(r.dias); r.p = deHoy ? sem.get(semanaDe(hoy)) : sem.size ? Math.max(...sem.values()) : undefined; delete r.dias; }      // Aleatorio: la semana o su mejor semana
   for (const r of tabla.values()) if (r.w) r.intentos = Math.max(r.w, r.intentos);      // cada victoria cuesta al menos un intento, aunque el apunte no haya llegado
-  return { nombres, todos: [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.w || r.intentos)).sort((x, y) => porPuesto(x, y) || (y.quien === yo) - (x.quien === yo)) };      // empatado, tú delante (revisión 18/12)
+  return { nombres, todos: [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.w || r.intentos) && (!RIVAL[m] || r.p !== undefined)).sort((x, y) => porPuesto(x, y) || (y.quien === yo) - (x.quien === yo)) };      // empatado, tú delante (revisión 18/12)
 }
 // Cuándo se reinicia la semana de Aleatorio: el domingo que toca, a las 19:00 de España
 function reinicioSemana() {
@@ -355,10 +359,10 @@ function verRanking() {
       <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 && !PUNTOS[m] ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
     return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div>${nombre}<small>${que}</small></div>${r.mejor < 0 || PUNTOS[m] ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
   };
-  const falto = () => { const v = miClub().lleva; return `<li class="banda yo aparte" style="${banda(v.b)}"><span class="pos">?</span><div class="t"><b class="${colorDe(v)}">${esc(nombreGuardado() || "Tú")}</b>${tituloHtml(v.t)}<small>${deHoy ? (semana ? "Esta semana no has jugado aquí" : "Hoy no has jugado aquí") : "Aquí no has jugado nunca"}</small></div>${ent(+v.s, 2)}</li>`; };
+  const falto = () => { const v = miClub().lleva; return `<li class="banda yo aparte" style="${banda(v.b)}"><span class="pos">?</span><div class="t"><b class="${colorDe(v)}">${esc(nombreGuardado() || "Tú")}</b>${tituloHtml(v.t)}<small>${deHoy ? (semana ? (tengoCuenta() ? "Esta semana no has jugado aquí" : "Crea tu cuenta para salir aquí") : "Hoy no has jugado aquí") : "Aquí no has jugado nunca"}</small></div>${ent(+v.s, 2)}</li>`; };
   const salen = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < (rkTodos ? 200 : 10) || n === mio).map(({ r, n }) => fila(r, n)).join("");
   $("ranking-filas").innerHTML = (salen || `<li class="nadie">${deHoy ? (semana ? "Esta semana no ha jugado nadie en este modo. Te toca." : "Hoy no ha jugado nadie en este modo. Te toca.") : "Aquí no ha jugado nadie todavía. Te toca."}</li>`) + (salen && rapido && mio < 0 && DIA ? falto() : "");
-  $("ranking-nota").textContent = (PUNTOS[m] ? `Cada combate suma o resta trofeos según a cuántos le tumbes. Rendirte sin atacar es lo que más resta. ${semana ? (deHoy ? `Cada domingo a las 19:00, todos a 1.000. El primero se lleva un entrenador y un título que no se pueden comprar.${(() => { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA && typeof campeonesSemanas === "function" ? campeonesSemanas().get(semanaDe(masDias(s, -1))) : null; return top && top[0] && nombres.get(top[0][0]) ? ` La semana pasada ganó ${nombres.get(top[0][0])} con ${miles(top[0][1])}.` : ""; })()}` : "Aquí sale la mejor semana de cada uno.") : ""}` : rapido ? "Las Balls son a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.") + (varias && rapido && !PUNTOS[m] ? " Aquí puedes ganar las veces que quieras: cuentan todas." : "") + (deHoy && !semana ? ` Se pone a cero a las ${horaAqui().hora}.` : deHoy || (varias && rapido) ? "" : " Cuenta una victoria por día.");
+  $("ranking-nota").textContent = (PUNTOS[m] ? `Solo cuentan los combates con cuenta. Cada combate suma o resta trofeos según a cuántos le tumbes. Rendirte sin atacar es lo que más resta. ${semana ? (deHoy ? `Cada domingo a las 19:00, todos a 1.000. El primero se lleva un entrenador y un título que no se pueden comprar.${(() => { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA && typeof campeonesSemanas === "function" ? campeonesSemanas().get(semanaDe(masDias(s, -1))) : null; return top && top[0] && nombres.get(top[0][0]) ? ` La semana pasada ganó ${nombres.get(top[0][0])} con ${miles(top[0][1])}.` : ""; })()}` : "Aquí sale la mejor semana de cada uno.") : ""}` : rapido ? "Las Balls son a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.") + (varias && rapido && !PUNTOS[m] ? " Aquí puedes ganar las veces que quieras: cuentan todas." : "") + (deHoy && !semana ? ` Se pone a cero a las ${horaAqui().hora}.` : deHoy || (varias && rapido) ? "" : " Cuenta una victoria por día.");
   // 19/12 (Pau): el de delante, para picarse. Solo en el ranking (la tarjeta del final ya va llena). Con trofeos o victorias; en Renclot no.
   const delante = mio > 0 && rapido && (PUNTOS[m] || varias) ? todos[mio - 1] : null, falta = !delante ? 0 : PUNTOS[m] ? puntos(delante) - puntos(todos[mio]) + 1 : delante.w - todos[mio].w + 1;
   const pica = delante && falta > 0 ? `, a ${miles(falta)} ${PUNTOS[m] ? (falta === 1 ? "trofeo" : "trofeos") : falta === 1 ? "victoria" : "victorias"} de ${nombres.get(delante.quien)}` : "";

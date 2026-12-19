@@ -53,7 +53,8 @@ function ofertaModo(n) {
 }
 const ponModo = (m) => { document.querySelector(`input[name=rmodo][value=${m}]`).checked = true; pintarIntentos(); };
 function tocaOferta(e) {
-  const b = e.target.closest("[data-viste], [data-prueba]"); if (!b) return;
+  const b = e.target.closest("[data-viste], [data-prueba], [data-abre-cuenta]"); if (!b) return;
+  if (b.hasAttribute("data-abre-cuenta")) { contar("cuenta-desde-trofeos"); return abreCuenta("crear"); }
   if (b.dataset.prueba) { contar("modo-otro"); ponModo(b.dataset.prueba); P.prueba = true; return empezarRapido(); }      // al salir vuelve a estar elegido el modo Renclot
   if (vestirse(b.dataset.viste)) { contar("vestir-final"); document.querySelectorAll(".r-premio > p:first-child span").forEach((x) => (x.textContent = x.textContent.replace(/Tienes .*/, `Te quedan ${miClub().saldo}.`))); b.parentElement.querySelector("p").textContent = "Puesto. Así sales en el combate y en el ranking."; b.remove(); }
 }

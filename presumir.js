@@ -70,6 +70,7 @@ function medallas(logros) {
 // En Aleatorio, aunque aún no salgas en el ranking (va con 1-2 min de retraso), tus puntos se ven siempre (revisión 18/12)
 function puntosSolos() {
   if (!PUNTOS[P.modo] || conSuEquipo()) return null; const hoyP = misPuntos(P.modo), p = misTrofeos(P.modo); if (p == null) return null;      // 19/12: los de la semana
+  if (!tengoCuenta()) return { grande: miles(p), texto: `<i class="r-tro">trofeos sin contar</i>Con cuenta, cuentan para el ranking semanal. <button type="button" class="enlace" data-abre-cuenta>Crear cuenta</button>` };      // 19/12: sin cuenta no cuentan
   const d = hoyP != null && P.puntosAntes && P.puntosAntes.m === P.modo ? hoyP - P.puntosAntes.p : null;
   return { grande: miles(p), texto: `<i class="r-tro">trofeos${d === null ? "" : ` <em class="${d < 0 ? "baja" : "sube"}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</em>`}</i>Tu puesto sale en un minuto.` };
 }
