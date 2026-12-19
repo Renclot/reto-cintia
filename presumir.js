@@ -42,6 +42,10 @@ function miPuesto(gano) {
   const yo = todos[n], con = (x) => todos.filter((r) => r !== yo && porPuesto(r, { ...yo, intentos: yo.intentos + 1, ...x }) < 0).length + 1, varias = cuentanTodas(P.modo); let sube = "";
   if ((varias && yo.w) || PUNTOS[P.modo]) { const p = con({ w: yo.w + 1, mejor: 6, p: PUNTOS[P.modo] ? puntos(yo) + PUNTOS_TABLA[P.modo][6] : yo.p }); if (p <= n) sube = `${yo.w ? "Otra victoria" : "Gánale"} y pasas al ${miles(p)}.º`; }      // con puntos (Aleatorio y Llorón) solo cuenta ganar
   else if (!yo.w) for (let k = Math.max(yo.mejor, 0) + 1; k < 7 && !sube; k++) { const p = con(k === 6 ? { w: 1, mejor: 6 } : { mejor: k }); if (p <= n * .8) sube = `${k === 6 ? "Gánale" : `Túmbale a ${k}`} y pasas al ${miles(p)}.º`; }
+  // 19/12 (Pau: «los puntos no se acaban de ver bien»): con trofeos, el número grande son tus trofeos y el puesto va en una línea corta
+  if (PUNTOS[P.modo]) { const d = P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? misPuntos(P.modo) - P.puntosAntes.p : null;
+    return { pos: [n + 1, todos.length], grande: miles(puntos(yo)), texto: `<i class="r-tro">trofeos${d === null ? "" : ` <em class="${d < 0 ? "baja" : "sube"}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</em>`}</i>Vas ${miles(n + 1)}.º de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"}.${sube ? ` ${sube.replace(/^(Otra victoria|Gánale) y pasas al/, "Gana y subes al")}.` : n === 0 ? " Nadie por delante." : ""}`,
+      corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"}` : "" }; }
   return { pos: [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"} en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} trofeos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : n === 0 ? " Nadie por delante." : ""}`, corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"}` : "" };
 }
 // Tú contra Renclot (18/12, Pau): su resultado del vídeo se apunta cada día en su cuenta (resultado_dia.py); al acabar en modo Renclot se compara con el tuyo
@@ -67,7 +71,7 @@ function medallas(logros) {
 function puntosSolos() {
   if (!PUNTOS[P.modo] || conSuEquipo()) return null; const hoyP = misPuntos(P.modo), p = misTrofeos(P.modo); if (p == null) return null;      // 19/12: los de la semana
   const d = hoyP != null && P.puntosAntes && P.puntosAntes.m === P.modo ? hoyP - P.puntosAntes.p : null;
-  return { grande: `${miles(p)} trofeos`, texto: `${d === null ? "" : `${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)} en este combate. `}Tu puesto sale en el ranking en un minuto.` };
+  return { grande: miles(p), texto: `<i class="r-tro">trofeos${d === null ? "" : ` <em class="${d < 0 ? "baja" : "sube"}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</em>`}</i>Tu puesto sale en un minuto.` };
 }
 function cartelPresumir(gano, tumbados, boton = true) {
   const p = miPuesto(gano) || puntosSolos() || porDelante(comoVas(gano, tumbados));
@@ -108,7 +112,7 @@ function contarPalizas() {
   const d = $("meta-todos"), premio = premioDe(DIA.dia); d.hidden = !premio; if (!premio) return;
   const [skins, quien, titulo] = premio, hecha = metaHecha(hoy), tuyo = hecha && miClub().tiene("s" + skins[0]);
   d.innerHTML = `<span class="meta-quien">${skins.map((s) => ent(s, 2)).join("")}</span><div><h2>${hecha ? "¡Conseguido entre todos!" : titulo}</h2>
-    <p>Hoy, <b>${miles(PALIZAS)}</b>${hecha ? "" : ` de ${miles(META_DIA)}`} palizas. ${tuyo ? `Ya tienes a ${quien}.` : hecha ? `Acaba un combate hoy y te llevas a ${quien}.` : `Si llegamos, os lleváis a ${quien}.`}</p>
+    <p>Hoy, <b>${miles(PALIZAS)}</b>${hecha ? "" : ` de ${miles(META_DIA)}`} palizas. ${tuyo ? `Ya tienes ${aQuien(quien)}.` : hecha ? `Acaba un combate hoy y te llevas ${aQuien(quien)}.` : `Si llegamos, os lleváis ${aQuien(quien)}.`}</p>
     <span class="barra-meta"><i style="width:${Math.min(100, PALIZAS / META_DIA * 100)}%"></i></span>
     <p class="nota">${tuyo ? `<a href="#club">Ponérmelo</a>. ` : `Solo para quien acabe un combate hoy. ${hecha ? "" : "Perder también suma. "}`}Con el próximo equipo, otro premio.</p></div>`;
 }

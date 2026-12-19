@@ -201,7 +201,11 @@ const metaDe = (f) => { let m = 40000, d0 = "2026-12-17"; if (f >= "2026-12-18")
 let META_DIA = 40000;
 const PREMIOS_DIA = [[[105, 106], "Eco y Lira", "Johto quiere verlo"], [[107, 108], "Lucho y Liza", "Se entera hasta Teselia"], [[109, 110], "Nancho y Rizzo", "Media Teselia mirando"],
   [[84, 83], "la reportera y su cámara", "Esto va a salir en la tele"], [[23], "los Novios", "Hoy vienen en pareja"], [[8], "las Gemelas", "Hoy vienen de dos en dos"], [[70], "los Rancheros", "Se entera hasta el pueblo"]];
-const premioDe = (dia) => (dia >= 7 ? PREMIOS_DIA[(dia - 7) % PREMIOS_DIA.length] : null);
+// 19/12 (Pau): desde el Día 9 el premio de la meta es un solo entrenador, para no quedarnos sin. Los días 7 y 8 se quedan como fueron.
+const PREMIOS_UNO = [[[109], "Nancho", "Media Teselia mirando"], [[110], "Rizzo", "Teselia entera mirando"], [[84], "la Reportera", "Esto va a salir en la tele"],
+  [[83], "el Cámara", "Que no pare de grabar"], [[23], "los Novios", "Hoy vienen en pareja"], [[8], "las Gemelas", "Hoy vienen de dos en dos"], [[70], "los Rancheros", "Se entera hasta el pueblo"]];
+const aQuien = (q) => (q.startsWith("el ") ? "al " + q.slice(3) : "a " + q);      // «al Cámara», «a la Reportera»
+const premioDe = (dia) => (dia >= 9 ? PREMIOS_UNO[(dia - 9) % PREMIOS_UNO.length] : dia >= 7 ? PREMIOS_DIA[dia - 7] : null);
 // Al llegar se queda apuntado: el premio no se pierde aunque luego se lea una copia vieja
 const metaHecha = (que) => ALMACEN.getItem("reto-cintia-meta-" + que) === "1";
 async function verMarcador() {

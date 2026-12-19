@@ -214,3 +214,8 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 .r-juego.platino .placa .ps { background: #48405a; border: 2px solid #404048; border-radius: 3px; } .r-juego.platino .placa .ps::before { background: #f8f8f8; }
 .r-juego.platino .placa .ps-num { font: 400 24px/20px var(--pix); }
 @media (max-height: 740px) and (max-width: 799px) and (orientation: portrait) { .r-juego.platino .r-texto { font-size: 22px; line-height: 21px; } }
+/* 19/12: trofeos de Aleatorio bien a la vista en la tarjeta del final */
+.r-tro { display: block; font-style: normal; font-weight: 700; color: var(--oro); margin-bottom: 2px; }
+.r-tro em { font-style: normal; font: 400 15px/1 var(--pix); padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+.r-tro em.sube { background: #2f7d43; color: #fff; } .r-tro em.baja { background: #8a2b2b; color: #fff; }
+.r-m-puesto:has(.r-tro) b, .r-presume p:has(.r-tro) b { font-size: 46px; }
