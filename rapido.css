@@ -278,10 +278,10 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 #r-juego.platino .r-bolas { left: calc(4 * var(--p)); top: calc(var(--te) + 4 * var(--p)); } #r-juego.platino .r-bolas img { width: calc(8 * var(--p)); height: calc(8 * var(--p)); }
 /* caja de texto: el marco de la ROM (con su columna de Poké Balls) y la letra de los diálogos */
 #r-juego.platino .r-texto { --p: calc(var(--kc) * 1px); box-sizing: border-box; width: calc(256 * var(--p)); max-width: 100%; height: calc(47 * var(--p)); margin: 0 auto; border: 0; border-radius: 0; box-shadow: none;
-  background: #000 url(img/platino/texto_marco.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; padding: calc(3 * var(--p)) calc(26 * var(--p)) 0 calc(14 * var(--p));
+  background: #000 url(img/platino/texto_marco.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; display: block; overflow: hidden; padding: calc(8 * var(--p)) calc(26 * var(--p)) 0 calc(14 * var(--p));
   font: 400 calc(16 * var(--p)) / calc(16 * var(--p)) "PlatinoTexto", var(--pix); color: #515159; text-shadow: var(--p) 0 0 #a2a2aa, 0 var(--p) 0 #a2a2aa, var(--p) var(--p) 0 #a2a2aa; }
-#r-juego.platino .r-texto::before { content: none; }
-#r-juego.platino .r-texto.sigue::after { right: calc(28 * var(--p)); }
+#r-juego.platino .r-texto::before { content: none; } #r-juego.platino .r-texto.largo { padding-top: calc(4 * var(--p)); font-size: calc(12 * var(--p)); line-height: calc(12 * var(--p)); }      /* 3 líneas: un poco más pequeña para que quepa */
+#r-juego.platino .r-texto.sigue::after { right: calc(28 * var(--p)); bottom: calc(9 * var(--p)); border-width: calc(4 * var(--p)) calc(4 * var(--p)) 0; }
 /* «Escenario DS» (móvil en vertical, donde juega casi todo el mundo): la escena mide 256 × 192 píxeles de la DS y todo va donde lo pone el juego; el texto, dentro, abajo */
 @media (max-width: 799px) and (orientation: portrait) {
   #r-juego.platino .r-escena { background-position: center top; }
