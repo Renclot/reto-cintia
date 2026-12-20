@@ -683,14 +683,14 @@ function salirRapido() {
 }
 // Reinicio: un toque pregunta en el propio botón y el segundo lo hace. Si aún no has atacado, a la primera.
 let seguro = null;
-function quitarSeguro() { clearTimeout(seguro); seguro = null; $("r-otra").classList.remove("on"); $("r-otra").textContent = "Empezar de cero"; }
+function quitarSeguro() { clearTimeout(seguro); seguro = null; $("r-otra").classList.remove("on"); $("r-otra").lastChild.textContent = "Reiniciar"; }
 function cerrarMenu() { $("r-menu").hidden = true; $("r-ajustes").setAttribute("aria-expanded", "false"); quitarSeguro(); }
 function reiniciar() {
   if (!P.R || P.repe || P.cargando || !$("r-hoja").hidden || performance.now() - P.abierto < 1500) return;      // varios toques seguidos son uno
   if (P.R.b.ended) return irAlFinal();
   if (enOtraPestana(P.R)) return;
   if (!seguro && P.R.hechos.length) {
-    $("r-otra").classList.add("on"); $("r-otra").textContent = "¿Seguro? Toca otra vez";
+    $("r-otra").classList.add("on"); $("r-otra").lastChild.textContent = "¿Seguro?";
     $("r-texto").textContent = `Toca otra vez para empezar de cero${alAzar(P.modo) && !P.reto ? " con otro equipo" : ""}. Suma un intento.`;
     seguro = setTimeout(() => { quitarSeguro(); if (P.R && !P.ocupado) pedirJugada(); }, 3000);
     return;
@@ -884,12 +884,15 @@ function mandarRecords() {
   $("r-cambiar").onclick = () => (CUENTAS && laCuenta() ? (laCuenta().ficha ? abrePerfil("cuenta") : abreCuenta("entrar")) : pedirNombre(pintarIntentos, true));
   const vel = () => { $("r-vel").classList.toggle("on", P.rapida); $("r-vel").setAttribute("aria-pressed", P.rapida); };
   vel();
-  const pintarSon = () => { for (const [id, k, n, si, no] of [["r-musica", "musica", "Música", "puesta", "quitada"], ["r-sonidos", "efectos", "Sonidos", "puestos", "quitados"]]) { $(id).innerHTML = `${n} <b>${SON.on[k] ? si : no}</b>`; $(id).setAttribute("aria-pressed", SON.on[k]); } };
-  pintarSon();
-  $("r-musica").onclick = () => { SON.cambia("musica"); pintarSon(); };
-  $("r-sonidos").onclick = () => { SON.cambia("efectos"); pintarSon(); };
+  // 20/12 (Pau): barras de volumen en vez de poner/quitar. Al soltar la de sonidos suena un golpe de prueba.
+  for (const [id, k] of [["r-musica", "musica"], ["r-sonidos", "efectos"]]) {
+    const r = $(id), pinta = () => { $(id + "-n").textContent = r.value == 0 ? "No" : r.value; r.style.setProperty("--v", r.value + "%"); };
+    r.value = SON.nivel[k]; pinta();
+    r.oninput = () => { SON.volumen(k, +r.value); pinta(); };
+    r.onchange = () => { if (k === "efectos" && SON.on.efectos) SON.toca("golpe"); };
+  }
   $("r-juego").addEventListener("pointerdown", () => SON.abrir());      // al volver de otra app, o si se recargó la página, el primer toque lo despierta
-  $("r-juego").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled && b.id !== "r-sonidos") SON.toca("boton"); }, true);
+  $("r-juego").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) SON.toca("boton"); }, true);
   const jugando = history.state && history.state.rapido;      // la página se ha recargado con el combate abierto
   (function alLlegarElDia() {                          // el día lo trae app.js; hasta entonces no se sabe cuántos intentos llevas
     if (!hoy) return setTimeout(alLlegarElDia, 60);
@@ -906,7 +909,7 @@ function mandarRecords() {
   $("r-jugar").onclick = () => empezarRapido();
   $("ir-rapido").onclick = () => { contar("jugar-ya"); if (combateGuardado()) seguirCombate(); else empezarRapido(); };      // de la portada al combate, de un toque
   $("r-salir").onclick = salirRapido;
-  $("r-otra").onclick = reiniciar;
+  $("r-otra").onclick = reiniciar;      // 20/12: fuera de Ajustes, a la vista en la barra de arriba
   $("r-ajustes").onclick = () => { if (!$("r-menu").hidden) return cerrarMenu(); $("r-menu").hidden = false; $("r-ajustes").setAttribute("aria-expanded", "true"); };
   $("r-juego").addEventListener("pointerdown", (e) => { if (!$("r-menu").hidden && !e.target.closest(".r-menu, #r-ajustes")) cerrarMenu(); });
   $("r-vel").onclick = () => { P.rapida = !P.rapida; ALMACEN.setItem("reto-cintia-rapida", P.rapida ? "1" : "0"); vel(); };

@@ -1,8 +1,12 @@
-// Reto Cintia · música de la Campeona, golpes y gritos. Dos interruptores: la música y los sonidos se callan por separado.
+// Reto Cintia · música de la Campeona, golpes y gritos. Dos volúmenes (0-100): la música y los sonidos se ajustan por separado (20/12, Pau).
 "use strict";
 const SON = (() => {
-  const CLAVE = { musica: "reto-cintia-musica", efectos: "reto-cintia-sonidos" }, on = {}, pedidos = {};
-  for (const k in CLAVE) on[k] = ALMACEN.getItem(CLAVE[k]) !== "0";
+  const CLAVE = { musica: "reto-cintia-musica", efectos: "reto-cintia-sonidos" }, BASE = { musica: 0.4, efectos: 0.6 }, on = {}, nivel = {}, pedidos = {};
+  for (const k in CLAVE) {                            // antes se guardaba "1"/"0" (puesto o quitado); ahora el volumen de 0 a 100
+    const g = ALMACEN.getItem(CLAVE[k]), n = g === null || g === "1" ? 100 : g === "0" ? 0 : Math.max(0, Math.min(100, Math.round(+g) || 0));
+    nivel[k] = n; on[k] = n > 0;
+  }
+  const ganancia = (k) => BASE[k] * (nivel[k] / 100) ** 2;      // al cuadrado: el oído nota más los cambios a volumen bajo
   // Entrada y principio y final del trozo que se repite, en segundos (los da la propia secuencia del juego)
   const BUCLE = { cintia: [7.9583, 84.9635], victoria: [10.5938, 34.5938] };
   let ctx = null, vol = {}, suena = null, tema = null;
@@ -11,7 +15,7 @@ const SON = (() => {
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return false;
       ctx = new C();
-      for (const [k, v] of [["musica", 0.4], ["efectos", 0.6]]) { vol[k] = ctx.createGain(); vol[k].gain.value = v; vol[k].connect(ctx.destination); }
+      for (const k in BASE) { vol[k] = ctx.createGain(); vol[k].gain.value = ganancia(k); vol[k].connect(ctx.destination); }
     }
     if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
     return true;
@@ -41,10 +45,16 @@ const SON = (() => {
   }
   document.addEventListener("visibilitychange", () => { if (ctx) (document.hidden ? ctx.suspend() : tema ? ctx.resume() : Promise.resolve()).catch(() => {}); });
   return {
-    on, abrir, toca, musica,
+    on, nivel, abrir, toca, musica,
     grito: (n, ritmo) => { if (n > 0 && n < 494) toca("gritos/" + n, ritmo); },
     preparar: (numeros) => { if (ctx && on.efectos) ["golpe", "golpazo", "golpecito", "boton", "ball", ...numeros.map((n) => "gritos/" + n)].forEach(traer); },
     para: () => { tema = null; callar(); },
+    volumen(k, n) {                                   // la barra: se oye al momento, sin cortes; a 0 se calla del todo
+      n = Math.max(0, Math.min(100, Math.round(n))); const antes = on[k];
+      nivel[k] = n; on[k] = n > 0; ALMACEN.setItem(CLAVE[k], String(n)); abrir();
+      if (vol[k]) vol[k].gain.setTargetAtTime(ganancia(k), ctx.currentTime, 0.03);
+      if (k === "musica") { if (!on[k]) callar(0.15); else if (!antes && tema) musica(tema); }
+    },
     cambia(k) { on[k] = !on[k]; ALMACEN.setItem(CLAVE[k], on[k] ? "1" : "0"); abrir(); if (k === "musica") { if (!on[k]) callar(0.15); else if (tema) musica(tema); } else if (on[k]) toca("boton"); },
   };
 })();

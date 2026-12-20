@@ -28,6 +28,7 @@ const PULSA = [
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("a, button"); if (!b || b.disabled) return;
   try { for (const [cual, que] of PULSA) if (b.matches(cual)) { const n = que(b); if (n) contar(n); } } catch (x) {}
-  if (/^r-(musica|sonidos|vel)$/.test(b.id)) setTimeout(() => contar(`ajuste-${b.id === "r-vel" ? "x2" : b.id.slice(2)}-${b.getAttribute("aria-pressed") === "true" ? "si" : "no"}`));
+  if (b.id === "r-otra") contar(b.classList.contains("on") ? "reiniciar-confirma" : "reiniciar-pregunta");
+  if (b.id === "r-vel") setTimeout(() => contar(`ajuste-${b.id === "r-vel" ? "x2" : b.id.slice(2)}-${b.getAttribute("aria-pressed") === "true" ? "si" : "no"}`));
 }, true);
-document.addEventListener("change", (e) => { const n = e.target.name; if (n === "rk-cuando" || n === "rk-modo") contar("ranking-" + e.target.value); else if (n === "rmodo") contar("modo-elegido-" + e.target.value); });
+document.addEventListener("change", (e) => { const n = e.target.name, id = e.target.id; if (id === "r-musica" || id === "r-sonidos") return contar(`ajuste-${id.slice(2)}-${e.target.value == 0 ? "no" : +e.target.value >= 100 ? "max" : "si"}`); if (n === "rk-cuando" || n === "rk-modo") contar("ranking-" + e.target.value); else if (n === "rmodo") contar("modo-elegido-" + e.target.value); });
