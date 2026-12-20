@@ -1,92 +1,92 @@
 {
- "fecha": "2026-12-19",
- "dia": 9,
+ "fecha": "2026-12-20",
+ "dia": 10,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Cloyster",
-   "especie": 91,
-   "pid": 83622722,
+   "n": "Arbok",
+   "especie": 24,
+   "pid": 3324102300,
    "t": [
-    "Agua",
-    "Hielo"
+    "Veneno"
    ],
    "ataques": [
-    "Surf",
-    "Rayo Hielo",
-    "Puya Nociva",
+    "Lanzamugre",
+    "Terremoto",
+    "Triturar",
+    "Cola Férrea"
+   ]
+  },
+  {
+   "n": "Marowak",
+   "especie": 105,
+   "pid": 2524494076,
+   "t": [
+    "Tierra"
+   ],
+   "ataques": [
+    "Terremoto",
+    "Doble Filo",
+    "Danza Espada",
     "Tóxico"
    ]
   },
   {
-   "n": "Electrode",
-   "especie": 101,
-   "pid": 2582394647,
+   "n": "Moltres",
+   "especie": 146,
+   "pid": 51009030,
    "t": [
-    "Eléctrico"
+    "Fuego",
+    "Volador"
    ],
    "ataques": [
-    "Rayo",
-    "Meteoros",
-    "Trueno",
-    "Onda Trueno"
-   ]
-  },
-  {
-   "n": "Bellossom",
-   "especie": 182,
-   "pid": 3828673616,
-   "t": [
-    "Planta"
-   ],
-   "ataques": [
-    "Lluevehojas",
-    "Bomba Lodo",
-    "Día Soleado",
-    "Paralizador"
-   ]
-  },
-  {
-   "n": "Wobbuffet",
-   "especie": 202,
-   "pid": 1295921509,
-   "t": [
-    "Psíquico"
-   ],
-   "ataques": [
-    "Contraataque",
-    "Mismo Destino",
-    "Velo Sagrado",
-    "Manto Espejo"
-   ]
-  },
-  {
-   "n": "Medicham",
-   "especie": 308,
-   "pid": 1379387360,
-   "t": [
-    "Lucha",
-    "Psíquico"
-   ],
-   "ataques": [
-    "Pat. Salto Alta",
-    "Psíquico",
-    "Recuperación",
-    "Corpulencia"
-   ]
-  },
-  {
-   "n": "Banette",
-   "especie": 354,
-   "pid": 2090549807,
-   "t": [
-    "Fantasma"
-   ],
-   "ataques": [
-    "Garra Umbría",
-    "Golpe Bajo",
-    "Imagen",
+    "Sofoco",
+    "Tajo Aéreo",
+    "Respiro",
     "Fuego Fatuo"
+   ]
+  },
+  {
+   "n": "Blastoise",
+   "especie": 9,
+   "pid": 3935596123,
+   "t": [
+    "Agua"
+   ],
+   "ataques": [
+    "Hidrobomba",
+    "Terremoto",
+    "Danza Lluvia",
+    "Tóxico"
+   ]
+  },
+  {
+   "n": "Magmar",
+   "especie": 126,
+   "pid": 2099189892,
+   "t": [
+    "Fuego"
+   ],
+   "ataques": [
+    "Sofoco",
+    "Psíquico",
+    "Día Soleado",
+    "Fuego Fatuo"
+   ]
+  },
+  {
+   "n": "Lairon",
+   "especie": 305,
+   "pid": 517509925,
+   "t": [
+    "Acero",
+    "Roca"
+   ],
+   "ataques": [
+    "Cabeza de Hierro",
+    "Roca Afilada",
+    "Doble Filo",
+    "Tóxico"
    ]
   }
  ]
