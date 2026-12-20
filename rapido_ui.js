@@ -911,7 +911,11 @@ function mandarRecords() {
   $("r-salir").onclick = salirRapido;
   $("r-otra").onclick = reiniciar;
   // 20/12 (Pau): en el móvil en vertical la escena va con las proporciones de la DS: todo a ancho / 256 (con el campeón de otro juego, lo mismo)
-  const escalaDS = () => { const j = $("r-juego"); if (innerWidth < 800 && innerHeight > innerWidth) j.style.setProperty("--k", (innerWidth / 256).toFixed(4)); else j.style.removeProperty("--k"); };
+  const escalaDS = () => { const j = $("r-juego"), w = innerWidth, d = devicePixelRatio || 1;
+    if (!(w < 800 && innerHeight > w)) { j.style.removeProperty("--k"); return; }
+    // 20/12 (Pau): nítida como en el emulador. Cada píxel de la DS = un número entero de puntos de la pantalla; si así queda
+    // demasiado estrecha (menos del 85 % del ancho, p. ej. iPhone de 375 con 2 puntos por píxel), se queda al ancho entero.
+    const entera = Math.floor(w * d / 256) / d; j.style.setProperty("--k", String(entera * 256 >= w * 0.85 ? entera : w / 256)); };
   addEventListener("resize", escalaDS); escalaDS();      // 20/12: fuera de Ajustes, a la vista en la barra de arriba
   $("r-ajustes").onclick = () => { if (!$("r-menu").hidden) return cerrarMenu(); $("r-menu").hidden = false; $("r-ajustes").setAttribute("aria-expanded", "true"); };
   $("r-juego").addEventListener("pointerdown", (e) => { if (!$("r-menu").hidden && !e.target.closest(".r-menu, #r-ajustes")) cerrarMenu(); });
