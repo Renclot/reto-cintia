@@ -595,17 +595,19 @@ function mejorRacha(fechas) {
 let RESULTADOS = new Map(), diasTodos = false;
 $("dias-mas").onclick = () => { diasTodos = true; verDias(); };
 // Top 3 de un día en el ranking del modo Renclot (combate rápido): menos intentos hasta ganar y, empatados, quien ganó antes. Igual que el ranking de «Hoy».
-function topDia(fecha, n = 3) {
+function topDia(fecha, n = 3, NOM = nombresRanking()) {
   const t = new Map();
   for (const f of RANKING) {
     if (f.modo !== "tope" || f.fecha !== fecha || !f.rapido || !f.quien) continue;
-    if (!t.has(f.quien)) t.set(f.quien, { quien: f.quien, nombre: "", w: 0, intentos: 0 });
-    const r = t.get(f.quien), nom = partir(f.jugador)[0]; if (nom) r.nombre = nom;
+    if (!t.has(f.quien)) t.set(f.quien, { quien: f.quien, nombre: NOM.get(f.quien) || "", w: 0, intentos: 0 });
+    const r = t.get(f.quien);
     if (r.w) continue;
     if (f.evento === "victoria") r.w = 1; else if (f.evento === "intento") r.intentos += f.n;
   }
   return [...t.values()].filter((r) => r.w && r.nombre).map((r) => ({ ...r, intentos: Math.max(1, r.intentos) })).sort((a, b) => a.intentos - b.intentos).slice(0, n);
 }
+// El último nombre de cada jugador, como lo enseña el ranking (20/12: quien se cambia el mote sale igual en el muro y en el ranking)
+function nombresRanking() { const m = new Map(); for (const f of RANKING) { const n = partir(f.jugador)[0]; if (n && f.quien) m.set(f.quien, n); } return m; }
 // Color de la chapa de cada ganador: uno de los 17 tipos, siempre el mismo para la misma persona
 const TIPOS_CHAPA = ["#a8a878", "#f08030", "#6890f0", "#78c850", "#f8d030", "#98d8d8", "#c03028", "#a040a0", "#e0c068", "#a890f0", "#f85888", "#a8b820", "#b8a038", "#705898", "#7038f8", "#705848", "#b8b8d0"];
 const colorChapa = (q) => { let h = 7; for (const c of String(q).split("|")[0]) h = (h * 31 + c.codePointAt(0)) >>> 0; return TIPOS_CHAPA[h % TIPOS_CHAPA.length]; };
@@ -614,16 +616,17 @@ function verDias() {
   if (!dias.length) return;
   const chiste = dias.find((d) => d.dia !== DIA.dia && !(RESULTADOS.get(d.fecha) || { ganadores: new Map() }).ganadores.size);
   $("dias-mas").hidden = diasTodos || dias.length <= 4;
+  const NOM = nombresRanking();
   $("dias-lista").innerHTML = (diasTodos ? dias : dias.slice(0, 4)).map((d) => {
     const esHoy = d.dia === DIA.dia, r = RESULTADOS.get(d.fecha);
     const equipo = esHoy ? Array(6).fill('<img src="img/platino/ball.png" alt="" width="26" height="26" class="tapado">').join("")
       : d.especies.map((e) => `<img src="${sprite(e)}" alt="" width="80" height="80" loading="lazy">`).join("");
     // 19/12 (Pau): arriba el top 3 del ranking de ese día en modo Renclot, con su ropa; el resto, en chapas de tipo
-    const top = topDia(d.fecha), enTop = new Set(top.map((x) => x.nombre));
-    const gan = r ? [...r.ganadores.entries()].sort((x, y) => (x[1].orden || 0) - (y[1].orden || 0)).filter(([, g]) => !enTop.has(g.nombre)) : [];
+    const top = topDia(d.fecha, 3, NOM), enTop = new Set(top.map((x) => x.quien));
+    const gan = r ? [...r.ganadores.entries()].sort((x, y) => (x[1].orden || 0) - (y[1].orden || 0)).filter(([q]) => !enTop.has(q.split("|")[0])) : [];
     const podio = top.length && typeof clubDeOtro === "function" ? `<div class="podio">${top.map((x, i) => { const v = clubDeOtro(x.quien).lleva;
       return `<div style="${banda(v.b)}"><em>${i + 1}.º</em>${ent(+v.s, 1)}<b class="${colorDe(v)}">${esc(x.nombre)}</b><small>${x.intentos === 1 ? "A la primera" : `${miles(x.intentos)} intentos`}</small></div>`; }).join("")}</div>` : "";
-    const MAX = 8, chips = podio + (gan.length ? `<div class="chapas">${gan.slice(0, MAX).map(([q, g]) => `<span style="--c:${colorChapa(q)}">${esc(g.nombre)}</span>`).join("")}${gan.length > MAX ? `<span class="mas">y ${miles(gan.length - MAX)} más</span>` : ""}</div>` : "");
+    const MAX = 8, chips = podio + (gan.length ? `<div class="chapas">${gan.slice(0, MAX).map(([q, g]) => `<span style="--c:${colorChapa(q)}">${esc(NOM.get(q.split("|")[0]) || g.nombre)}</span>`).join("")}${gan.length > MAX ? `<span class="mas">y ${miles(gan.length - MAX)} más</span>` : ""}</div>` : "");
     const datos = r ? `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}` : "";
     const vacio = esHoy ? "Nadie todavía. A ver si cae hoy." : d === chiste ? "Nadie. Normal, con ese equipo." : "Nadie";
     return `<div class="dia-pasado${esHoy ? " hoy" : ""}"><b>Día ${d.dia}${esHoy ? "<small>hoy</small>" : ""}</b>
