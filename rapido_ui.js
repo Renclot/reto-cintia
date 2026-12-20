@@ -137,7 +137,7 @@ const caja = (id) => $(lado(id) === "p1" ? "r-yo" : "r-ella");
 function ponerPS(l, ps, max, estado) {
   const c = caja(l), por = max ? ps / max * 100 : 0, b = c.querySelector(".ps i");
   b.style.width = por + "%"; b.parentElement.style.setProperty("--v", por + "%"); b.className = por > 50 ? "" : por > 20 ? "medio" : "poco";
-  c.querySelector(".ps-num").textContent = l === "p1" ? `${ps}/${max}` : "";
+  c.querySelector(".ps-num").innerHTML = l === "p1" ? `<b>${ps}</b>/${max}` : "";      // 20/12: <b> para alinear los PS en «/», como el juego
   if (estado !== undefined) { const e = c.querySelector(".estado-poke"); e.textContent = ESTADO_ES[estado] || ""; e.className = "estado-poke " + (estado || ""); }
   P.ver[l] = { ...P.ver[l], ps, max };
   c.querySelector(".placa").setAttribute("aria-label", `${c.querySelector(".nombre").textContent}, ${l === "p1" ? `${ps} de ${max} PS` : `${Math.ceil(por)} % de PS`}. Ver ficha`);

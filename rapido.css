@@ -235,38 +235,63 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 .r-ko { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #ece4ef; color: var(--tinta); font-weight: 700; }
 
 @font-face { font-family: "PlatinoTexto"; src: url(img/platino/platino_texto.woff) format("woff"); font-display: swap; }
-/* 20/12 (Pau): la escena del combate igual que en Platino. Cajas de vida sacadas de su ROM (caja_ella/caja_yo), con el nombre, el sexo, «Nv» y la barra
-   donde los pone el juego; el texto, blanco con la columna de Poké Balls. --kc: a cuánto se amplían las cajas (1 = píxeles del juego). Ataques y equipo, sin tocar. */
-/* Proporciones de la DS: cajas, sala, suelos y Pokémon a la misma escala (--k). En el móvil en vertical --k = ancho / 256 (lo pone rapido_ui.js), así la escena es la pantalla de arriba entera; la sala se ancla abajo y lo de Cintia se mide desde donde empieza la sala (--te). */
-#r-juego.platino .r-escena > * { --te: max(4px, calc(100cqh - 144 * var(--p))); }
-/* --kc: escala de las cajas y del texto. En el móvil en vertical, la de la DS (= --k); en pantallas grandes, algo menos para que el texto no se coma la escena */
-#r-juego.platino { --kc: var(--k); }
+/* 20/12 (Pau): la escena del combate igual que en Platino, medida píxel a píxel en sus capturas del juego (melonDS). Cajas de vida, números, «♀Nv»,
+   etiquetas de estado y marco del texto sacados de su ROM; --u = 1 píxel de la DS. Ataques y equipo, sin tocar. */
+@font-face { font-family: "PlatinoNum"; src: url(img/platino/platino_num.woff) format("woff"); font-display: swap; }
+#r-juego.platino { --kc: var(--k); --sombra: #283028; }
 @media (min-width: 800px), (orientation: landscape) { #r-juego.platino { --kc: 1.5; } }
 @media (min-width: 800px) and (min-height: 560px) { #r-juego.platino { --kc: 2; } }
 @media (min-width: 1040px) and (min-height: 780px) { #r-juego.platino { --kc: 2.5; } }
-#r-juego.platino .placa { --u: calc(var(--kc) * 1px); display: block; width: calc(128 * var(--u)); height: calc(33 * var(--u)); padding: 0; gap: 0; border: 0; border-radius: 0; box-shadow: none; color: #f8f8f8;
+/* cajas de vida: la imagen de la ROM y encima cada cosa en su píxel */
+#r-juego.platino .placa { --u: calc(var(--kc) * 1px); display: block; width: calc(128 * var(--u)); height: calc(33 * var(--u)); padding: 0; gap: 0; border: 0; border-radius: 0; box-shadow: none; color: #fbfbfb;
   background: url(img/platino/caja_ella.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; font-size: calc(16 * var(--u)); }
 #r-juego.platino #r-yo .placa { height: calc(42 * var(--u)); background-image: url(img/platino/caja_yo.png); }
 #r-juego.platino #r-ella .placa { left: 0; top: calc(var(--te) + 16 * var(--u)); padding: 0; } #r-juego.platino #r-yo .placa { right: 0; bottom: calc(8 * var(--u)); }
 #r-juego.platino .placa > * { position: absolute; margin: 0; }
-#r-juego.platino .placa .nombre, #r-juego.platino .placa .nivel, #r-juego.platino .placa .sexo, #r-juego.platino .placa .ps-num { display: block; font: 400 calc(16 * var(--u)) / 1 var(--pix); color: #f8f8f8; text-shadow: var(--u) var(--u) 0 #383838; white-space: nowrap; text-transform: uppercase; }
-#r-juego.platino .placa .nombre { left: calc(4 * var(--u)); top: calc(3 * var(--u)); max-width: calc(64 * var(--u)); overflow: hidden; }
-#r-juego.platino .placa .sexo { left: calc(69 * var(--u)); top: calc(3 * var(--u)); } #r-juego.platino .placa .sexo.f { color: #f87878; } #r-juego.platino .placa .sexo.m { color: #78b8f8; }
-#r-juego.platino .placa .nivel { left: calc(80 * var(--u)); top: calc(3 * var(--u)); text-transform: none; }
-#r-juego.platino .placa .ps { left: calc(56 * var(--u)); top: calc(23 * var(--u)); width: calc(48 * var(--u)); height: calc(2 * var(--u)); border: 0; border-radius: 0; background: #383838; overflow: hidden; }
-#r-juego.platino .placa .ps::before { background: #a8a8a8; } #r-juego.platino .placa .ps i { background: #58d080; box-shadow: inset 0 var(--u) 0 #70f8a8; } #r-juego.platino .placa .ps i.medio { background: #e8b800; box-shadow: inset 0 var(--u) 0 #f8e038; } #r-juego.platino .placa .ps i.poco { background: #e84838; box-shadow: inset 0 var(--u) 0 #f8a090; }
-#r-juego.platino #r-yo .placa .nombre { left: calc(22 * var(--u)); top: calc(4 * var(--u)); } #r-juego.platino #r-yo .placa .sexo { left: calc(87 * var(--u)); top: calc(4 * var(--u)); } #r-juego.platino #r-yo .placa .nivel { left: calc(98 * var(--u)); top: calc(4 * var(--u)); }
-#r-juego.platino #r-yo .placa .ps { left: calc(74 * var(--u)); top: calc(24 * var(--u)); }
-#r-juego.platino .placa .ps-num { right: calc(7 * var(--u)); top: calc(28 * var(--u)); left: auto; justify-self: auto; font-variant-numeric: normal; }
-#r-juego.platino .placa .abajo { left: calc(4 * var(--u)); top: calc(100% + 3px); margin: 0; } #r-juego.platino #r-yo .placa .abajo { left: auto; right: calc(4 * var(--u)); top: auto; bottom: calc(100% + 3px); justify-content: flex-end; }
+#r-juego.platino .placa .nombre, #r-juego.platino .placa .nivel, #r-juego.platino .placa .ps-num { display: block; font: 400 calc(16 * var(--u)) / calc(16 * var(--u)) var(--pix); color: #fbfbfb; white-space: nowrap;
+  text-shadow: var(--u) 0 0 var(--sombra), 0 var(--u) 0 var(--sombra), var(--u) var(--u) 0 var(--sombra); }
+#r-juego.platino .placa .nombre { left: calc(7 * var(--u)); top: calc(4 * var(--u)); max-width: calc(64 * var(--u)); overflow: hidden; text-transform: uppercase; }
+#r-juego.platino #r-yo .placa .nombre { left: calc(24 * var(--u)); top: calc(5 * var(--u)); }
+/* «♀Nv» / «♂Nv» / «Nv» de la ROM y el nivel con los números de la ROM (la letra PlatinoNum no pinta «Nv») */
+#r-juego.platino .placa .sexo { display: block; left: calc(72 * var(--u)); top: calc(7 * var(--u)); width: calc(16 * var(--u)); height: calc(8 * var(--u)); font-size: 0; color: transparent;
+  background: url(img/platino/nv.png) calc(-32 * var(--u)) 0 / calc(48 * var(--u)) 100% no-repeat; image-rendering: pixelated; }
+#r-juego.platino .placa .sexo.f { background-position: 0 0; } #r-juego.platino .placa .sexo.m { background-position: calc(-16 * var(--u)) 0; }
+#r-juego.platino #r-yo .placa .sexo { left: calc(89 * var(--u)); top: calc(8 * var(--u)); }
+#r-juego.platino .placa .nivel { font-family: "PlatinoNum"; left: calc(88 * var(--u)); top: calc(8 * var(--u)); }
+#r-juego.platino #r-yo .placa .nivel { left: calc(105 * var(--u)); top: calc(9 * var(--u)); }
+/* barra de PS: marco blanco, fondo negro y un solo color, como en el juego */
+#r-juego.platino .placa .ps { box-sizing: content-box; left: calc(54 * var(--u)); top: calc(22 * var(--u)); width: calc(48 * var(--u)); height: calc(2 * var(--u)); border: var(--u) solid #fbfbfb; border-left-width: calc(2 * var(--u)); border-radius: 0; background: #000; overflow: hidden;
+  box-shadow: var(--u) 0 0 #000, 0 var(--u) 0 #000, var(--u) var(--u) 0 #000; }
+#r-juego.platino #r-yo .placa .ps { left: calc(70 * var(--u)); top: calc(23 * var(--u)); }
+#r-juego.platino .placa .ps::before { background: #000; } #r-juego.platino .placa .ps i { background: #18c320; box-shadow: none; } #r-juego.platino .placa .ps i.medio { background: #eeac00; box-shadow: none; } #r-juego.platino .placa .ps i.poco { background: #fb4110; box-shadow: none; }
+#r-juego.platino .placa .ps-num { font-family: "PlatinoNum"; left: calc(65 * var(--u)); top: calc(29 * var(--u)); right: auto; justify-self: auto; font-variant-numeric: normal; }
+#r-juego.platino .placa .ps-num b { display: inline-block; width: calc(24 * var(--u)); text-align: right; font-weight: 400; }
+/* etiqueta de estado (ENV, PAR, DOR, CON, QUE) a la izquierda de «PS» */
+#r-juego.platino .placa .estado-poke { display: none; } #r-juego.platino .placa .estado-poke:not(:empty) { display: block; left: calc(17 * var(--u)); top: calc(20 * var(--u)); width: calc(23 * var(--u)); height: calc(7 * var(--u)); padding: 0; border-radius: 0; font-size: 0; color: transparent;
+  background: url(img/platino/estados.png) 0 0 / calc(115 * var(--u)) 100% no-repeat; image-rendering: pixelated; }
+#r-juego.platino #r-yo .placa .estado-poke:not(:empty) { left: calc(33 * var(--u)); top: calc(21 * var(--u)); }
+#r-juego.platino .placa .estado-poke.par { background-position: calc(-23 * var(--u)) 0; } #r-juego.platino .placa .estado-poke.slp { background-position: calc(-46 * var(--u)) 0; }
+#r-juego.platino .placa .estado-poke.frz { background-position: calc(-69 * var(--u)) 0; } #r-juego.platino .placa .estado-poke.brn { background-position: calc(-92 * var(--u)) 0; }
+/* tipos y subidas de Cintia (no están en el juego, se quedan por Pau), debajo de su caja */
+#r-juego.platino .placa .abajo { left: calc(7 * var(--u)); top: calc(100% + 3px); margin: 0; gap: calc(2 * var(--u)); } #r-juego.platino #r-yo .placa .abajo { left: auto; right: calc(4 * var(--u)); top: auto; bottom: calc(100% + 3px); justify-content: flex-end; }
+#r-juego.platino .placa .abajo .tipo { width: calc(32 * var(--u)); height: calc(14 * var(--u)); } #r-juego.platino .placa .etiquetas span { font-size: calc(8.5 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); }
 #r-juego.platino .r-bolas { left: calc(4 * var(--p)); top: calc(var(--te) + 4 * var(--p)); } #r-juego.platino .r-bolas img { width: calc(8 * var(--p)); height: calc(8 * var(--p)); }
-#r-juego.platino .r-texto { --p: calc(var(--kc) * 1px); margin: 0 calc(2 * var(--p)); border: var(--p) solid #293129; border-radius: calc(3 * var(--p)); background: #fff; box-shadow: inset 0 0 0 calc(3 * var(--p)) #5a73cd; padding: calc(4 * var(--p)) calc(22 * var(--p)) calc(4 * var(--p)) calc(9 * var(--p)); font: 400 calc(16 * var(--p)) / calc(16 * var(--p)) "PlatinoTexto", var(--pix); color: #505058; text-shadow: calc(var(--p) * .75) calc(var(--p) * .75) 0 #d0d0d8; height: calc(44 * var(--p)); }
-#r-juego.platino .r-texto::before { content: ""; position: absolute; right: calc(2 * var(--p)); top: calc(3 * var(--p)); bottom: calc(3 * var(--p)); width: calc(11 * var(--p)); background: url(img/platino/bolitas.png) 0 0 / 100% calc(8 * var(--p)) repeat-y; image-rendering: pixelated; }
-#r-juego.platino .r-texto.sigue::after { right: calc(16 * var(--p)); }
-@container escena (max-height: 215px) { #r-juego.platino .placa { --u: 1.2px; } #r-juego.platino #r-ella .placa { left: 0; top: calc(6px + 12 * var(--u)); padding: 0; width: calc(128 * var(--u)); } #r-juego.platino #r-yo .placa { right: 0; bottom: 4px; padding: 0; width: calc(128 * var(--u)); } #r-juego.platino .r-bolas { top: 4px; } }
-#r-juego.platino .placa .estado-poke:not(:empty) { position: absolute; left: calc(4 * var(--u)); top: calc(19 * var(--u)); font: 400 calc(8 * var(--u)) / calc(9 * var(--u)) var(--pix); padding: 0 calc(2 * var(--u)); border-radius: calc(2 * var(--u)); }
-#r-juego.platino #r-yo .placa .estado-poke:not(:empty) { left: calc(22 * var(--u)); top: calc(20 * var(--u)); }
-/* En el móvil en vertical la escena mide como poco lo que la sala (144 píxeles del juego); lo que sobra arriba es el techo oscuro de la sala */
-@media (max-width: 799px) and (orientation: portrait) { #r-juego.platino { grid-template-rows: auto minmax(calc(144px * var(--k)), 1fr) auto auto auto; } }
-/* tipos y subidas de Cintia, a la escala del juego (las etiquetas de tipo miden 32 × 14 en la DS) */
-#r-juego.platino .placa .abajo { gap: calc(2 * var(--u)); } #r-juego.platino .placa .abajo .tipo { width: calc(32 * var(--u)); height: calc(14 * var(--u)); } #r-juego.platino .placa .etiquetas span { font-size: calc(8.5 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); }
+/* caja de texto: el marco de la ROM (con su columna de Poké Balls) y la letra de los diálogos */
+#r-juego.platino .r-texto { --p: calc(var(--kc) * 1px); box-sizing: border-box; width: calc(256 * var(--p)); max-width: 100%; height: calc(47 * var(--p)); margin: 0 auto; border: 0; border-radius: 0; box-shadow: none;
+  background: #000 url(img/platino/texto_marco.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; padding: calc(3 * var(--p)) calc(26 * var(--p)) 0 calc(14 * var(--p));
+  font: 400 calc(16 * var(--p)) / calc(16 * var(--p)) "PlatinoTexto", var(--pix); color: #515159; text-shadow: var(--p) 0 0 #a2a2aa, 0 var(--p) 0 #a2a2aa, var(--p) var(--p) 0 #a2a2aa; }
+#r-juego.platino .r-texto::before { content: none; }
+#r-juego.platino .r-texto.sigue::after { right: calc(28 * var(--p)); }
+/* «Escenario DS» (móvil en vertical, donde juega casi todo el mundo): la escena mide 256 × 192 píxeles de la DS y todo va donde lo pone el juego; el texto, dentro, abajo */
+@media (max-width: 799px) and (orientation: portrait) {
+  #r-juego.platino .r-escena { background-position: center top; }
+  #r-juego.platino .r-escena > * { --te: 0px; --xe: calc(50% + 23 * var(--p)); --xy: calc(50% - 105 * var(--p)); }
+  #r-juego.platino .r-suelo-ella { left: calc(50% + 0 * var(--p)); top: calc(75 * var(--p)); }
+  #r-juego.platino .r-suelo-yo { left: calc(50% - 175 * var(--p)); top: calc(128 * var(--p)); }
+  #r-juego.platino #r-ella .sprite, #r-juego.platino .r-cintia { top: calc((11 + var(--baja, 0)) * var(--p)); }
+  #r-juego.platino #r-yo .sprite, #r-juego.platino .r-lucas { top: calc((73 + var(--baja, 0)) * var(--p)); bottom: auto; }
+  #r-juego.platino #r-ella .placa { left: calc(50% - 135 * var(--u)); top: calc(20 * var(--u)); } #r-juego.platino #r-yo .placa { left: calc(50% - 1 * var(--u)); right: auto; top: calc(96 * var(--u)); bottom: auto; }
+  #r-juego.platino .r-bolas { left: auto; right: calc(50% - 124 * var(--p)); top: calc(4 * var(--p)); }
+  #r-juego.platino .r-escena { grid-row: 2; grid-column: 1; } #r-juego.platino .r-texto { grid-row: 2; grid-column: 1; align-self: end; position: relative; z-index: 3; }
+}
+@media (max-width: 799px) and (orientation: portrait) { #r-juego.platino { grid-template-rows: auto calc(192px * var(--k)) auto auto 1fr; } #r-juego.platino .r-arriba { grid-row: 1; } #r-juego.platino .r-ataques { grid-row: 3; } #r-juego.platino .r-equipo { grid-row: 4; } }
