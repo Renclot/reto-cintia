@@ -233,3 +233,29 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 /* 20/12 (Pau): los debilitados también enseñan su ficha (estadísticas, ataques, habilidad), pero no se pueden sacar */
 .r-otros .caido { background: none; box-shadow: inset 0 0 0 1px var(--panel); } .r-otros .caido img { filter: grayscale(1) brightness(.6); } .r-otros .caido.este { background: #cfc3d6; }
 .r-ko { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #ece4ef; color: var(--tinta); font-weight: 700; }
+
+/* 20/12 (Pau): la escena del combate igual que en Platino. Cajas de vida sacadas de su ROM (caja_ella/caja_yo), con el nombre, el sexo, «Nv» y la barra
+   donde los pone el juego; el texto, blanco con la columna de Poké Balls. --kc: a cuánto se amplían las cajas (1 = píxeles del juego). Ataques y equipo, sin tocar. */
+#r-juego.platino { --kc: 1.5; }
+@media (min-width: 800px) and (min-height: 560px) { #r-juego.platino { --kc: 2; } }
+@media (min-width: 1040px) and (min-height: 780px) { #r-juego.platino { --kc: 2.5; } }
+#r-juego.platino .placa { --u: calc(var(--kc) * 1px); display: block; width: calc(128 * var(--u)); height: calc(33 * var(--u)); padding: 0; gap: 0; border: 0; border-radius: 0; box-shadow: none; color: #f8f8f8;
+  background: url(img/platino/caja_ella.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; font-size: calc(16 * var(--u)); }
+#r-juego.platino #r-yo .placa { height: calc(42 * var(--u)); background-image: url(img/platino/caja_yo.png); }
+#r-juego.platino #r-ella .placa { left: 0; top: calc(10px + 14 * var(--u)); padding: 0; } #r-juego.platino #r-yo .placa { right: 0; bottom: calc(8 * var(--u)); }
+#r-juego.platino .placa > * { position: absolute; margin: 0; }
+#r-juego.platino .placa .nombre, #r-juego.platino .placa .nivel, #r-juego.platino .placa .sexo, #r-juego.platino .placa .ps-num { display: block; font: 400 calc(16 * var(--u)) / 1 var(--pix); color: #f8f8f8; text-shadow: var(--u) var(--u) 0 #383838; white-space: nowrap; text-transform: uppercase; }
+#r-juego.platino .placa .nombre { left: calc(4 * var(--u)); top: calc(3 * var(--u)); max-width: calc(64 * var(--u)); overflow: hidden; }
+#r-juego.platino .placa .sexo { left: calc(69 * var(--u)); top: calc(3 * var(--u)); } #r-juego.platino .placa .sexo.f { color: #f87878; } #r-juego.platino .placa .sexo.m { color: #78b8f8; }
+#r-juego.platino .placa .nivel { left: calc(80 * var(--u)); top: calc(3 * var(--u)); text-transform: none; }
+#r-juego.platino .placa .ps { left: calc(56 * var(--u)); top: calc(23 * var(--u)); width: calc(48 * var(--u)); height: calc(2 * var(--u)); border: 0; border-radius: 0; background: #383838; overflow: hidden; }
+#r-juego.platino .placa .ps::before { background: #a8a8a8; } #r-juego.platino .placa .ps i { background: #58d080; box-shadow: inset 0 var(--u) 0 #70f8a8; } #r-juego.platino .placa .ps i.medio { background: #e8b800; box-shadow: inset 0 var(--u) 0 #f8e038; } #r-juego.platino .placa .ps i.poco { background: #e84838; box-shadow: inset 0 var(--u) 0 #f8a090; }
+#r-juego.platino #r-yo .placa .nombre { left: calc(22 * var(--u)); top: calc(4 * var(--u)); } #r-juego.platino #r-yo .placa .sexo { left: calc(87 * var(--u)); top: calc(4 * var(--u)); } #r-juego.platino #r-yo .placa .nivel { left: calc(98 * var(--u)); top: calc(4 * var(--u)); }
+#r-juego.platino #r-yo .placa .ps { left: calc(74 * var(--u)); top: calc(24 * var(--u)); }
+#r-juego.platino .placa .ps-num { right: calc(7 * var(--u)); top: calc(28 * var(--u)); left: auto; justify-self: auto; font-variant-numeric: normal; }
+#r-juego.platino .placa .abajo { left: calc(4 * var(--u)); top: calc(100% + 3px); margin: 0; } #r-juego.platino #r-yo .placa .abajo { left: auto; right: calc(4 * var(--u)); top: auto; bottom: calc(100% + 3px); justify-content: flex-end; }
+#r-juego.platino .r-bolas { left: calc(6 * var(--u, 1.5px)); top: 8px; }
+#r-juego.platino .r-texto { border: 1px solid #293129; border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 3px #5a73cd, inset 0 0 0 5px #c5c5d5; padding: 4px 40px 4px 18px; }
+#r-juego.platino .r-texto::before { content: ""; position: absolute; right: 9px; top: 50%; width: 11px; height: 32px; transform: translateY(-50%) scale(1.5); transform-origin: 100% 50%; background: url(img/platino/bolitas.png) repeat-y; image-rendering: pixelated; }
+#r-juego.platino .r-texto.sigue::after { right: 34px; }
+@container escena (max-height: 215px) { #r-juego.platino .placa { --u: 1.2px; } #r-juego.platino #r-ella .placa { left: 0; top: calc(6px + 12 * var(--u)); padding: 0; width: calc(128 * var(--u)); } #r-juego.platino #r-yo .placa { right: 0; bottom: 4px; padding: 0; width: calc(128 * var(--u)); } #r-juego.platino .r-bolas { top: 4px; } }
