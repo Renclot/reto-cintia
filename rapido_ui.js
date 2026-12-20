@@ -318,7 +318,7 @@ function pintarBotones() {
   // la fila de abajo y la lista para sacar a otro, siempre en el mismo orden: el motor los cambia de sitio en cada cambio
   const orden = P.eq.map((p) => NOMBRES_ES.pokemon[p.especie]), equipo = s.pokemon.map((p, i) => ({ p, n: i + 1 })).sort((x, y) => orden.indexOf(x.p.name) - orden.indexOf(y.p.name));
   $("r-juego").classList.toggle("cambia", cambio);      // al elegir a quién sacar, el equipo entero ocupa el sitio de los ataques
-  $("r-ataques").innerHTML = cambio ? equipo.map(({ p, n }) => `<button class="r-saca${p.fainted ? " caido" : ""}" data-saca="${n}" ${p.fainted || p.isActive ? "disabled" : ""}><img src="${sprite(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b>
+  $("r-ataques").innerHTML = cambio ? equipo.map(({ p, n }) => `<button class="r-saca${p.fainted ? " caido" : ""}" data-saca="${n}" ${p.isActive ? "disabled" : ""}${p.fainted ? ' aria-label="' + esc(p.name) + ', debilitado: ver su ficha"' : ""}><img src="${sprite(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b>
       ${p.fainted ? "<small>Debilitado</small>" : `<span class="tipos">${p.getTypes().map(chipTipo).join("")}</span>${barra(p)}<small>${p.hp}/${p.maxhp}</small>`}</span></button>`).join("") : ops.map((m, i) => {
     const mv = conHP(b.dex.moves.get(m.id), act), sl = act.moveSlots.find((q) => q.id === m.id), descansa = m.id === "recharge", falla = mv.accuracy !== true && mv.accuracy < 100;
     return `<button data-mov="${i + 1}" class="t-${mv.type.toLowerCase()}" ${m.disabled ? "disabled" : ""}><b>${descansa ? "Descansar" : nombreAtaque(mv)}</b>
@@ -358,14 +358,14 @@ function verPoke(i) {
   const otro = !p.fainted && !p.isActive && s.requestState, puede = otro && !(at && at.trapped);
   const tope = Math.max(...s.pokemon.flatMap((q) => STATS_FICHA.map(([k]) => statAhora(b, q, k))));      // la barra más larga es la mejor estadística del equipo
   const orden = P.eq.map((q) => NOMBRES_ES.pokemon[q.especie]);      // los demás, arriba: se comparan sin cerrar la ficha
-  const otros = s.pokemon.map((q, k) => ({ q, n: k + 1 })).filter(({ q }) => !q.fainted || q === p).sort((x, y) => orden.indexOf(x.q.name) - orden.indexOf(y.q.name));
+  const otros = s.pokemon.map((q, k) => ({ q, n: k + 1 })).sort((x, y) => orden.indexOf(x.q.name) - orden.indexOf(y.q.name));
   P.hoja = i;
-  abrirHoja(`${otros.length > 1 ? `<div class="r-otros">${otros.map(({ q, n }) => `<button data-ver="${n}" class="${q === p ? "este" : ""}" aria-label="Ver a ${esc(q.name)}"><img src="${sprite(q.baseSpecies.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`, textoHab(p.getAbility()), misEtiquetas(p), textoObj(p))}
+  abrirHoja(`${otros.length > 1 ? `<div class="r-otros">${otros.map(({ q, n }) => `<button data-ver="${n}" class="${[q === p ? "este" : "", q.fainted ? "caido" : ""].join(" ").trim()}" aria-label="Ver a ${esc(q.name)}${q.fainted ? ", debilitado" : ""}"><img src="${sprite(q.baseSpecies.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`, textoHab(p.getAbility()), misEtiquetas(p), textoObj(p))}
     <dl class="r-stats" aria-label="Estadísticas">${STATS_FICHA.map(([k, n]) => {
       const v = statAhora(b, p, k), base = k === "hp" ? v : p.storedStats[k];
       return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;
     }).join("")}</dl>
-    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
+    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${p.fainted ? '<p class="r-ko">Está debilitado: no puede volver a salir en este combate.</p>' : otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
   [["Volver", "linea", cerrarHoja], ...(puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
 }
 function verRival() {                                  // de Cintia solo se enseña lo que ya se ha visto en el combate
