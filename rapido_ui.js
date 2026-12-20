@@ -909,7 +909,10 @@ function mandarRecords() {
   $("r-jugar").onclick = () => empezarRapido();
   $("ir-rapido").onclick = () => { contar("jugar-ya"); if (combateGuardado()) seguirCombate(); else empezarRapido(); };      // de la portada al combate, de un toque
   $("r-salir").onclick = salirRapido;
-  $("r-otra").onclick = reiniciar;      // 20/12: fuera de Ajustes, a la vista en la barra de arriba
+  $("r-otra").onclick = reiniciar;
+  // 20/12 (Pau): en el móvil en vertical la escena va con las proporciones de la DS: todo a ancho / 256 (con el campeón de otro juego, lo mismo)
+  const escalaDS = () => { const j = $("r-juego"); if (innerWidth < 800 && innerHeight > innerWidth) j.style.setProperty("--k", (innerWidth / 256).toFixed(4)); else j.style.removeProperty("--k"); };
+  addEventListener("resize", escalaDS); escalaDS();      // 20/12: fuera de Ajustes, a la vista en la barra de arriba
   $("r-ajustes").onclick = () => { if (!$("r-menu").hidden) return cerrarMenu(); $("r-menu").hidden = false; $("r-ajustes").setAttribute("aria-expanded", "true"); };
   $("r-juego").addEventListener("pointerdown", (e) => { if (!$("r-menu").hidden && !e.target.closest(".r-menu, #r-ajustes")) cerrarMenu(); });
   $("r-vel").onclick = () => { P.rapida = !P.rapida; ALMACEN.setItem("reto-cintia-rapida", P.rapida ? "1" : "0"); vel(); };
