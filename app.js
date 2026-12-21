@@ -556,9 +556,9 @@ async function mirarSiHayDia() {
   mirandoDia = false;
 }
 
-// 21/12 (Pau): miniaturas nítidas. Shorts: oar2.jpg (vertical, 1080x1920); largos: maxresdefault (1280x720).
+// 21/12 (Pau): miniaturas nítidas y las de verdad. maxresdefault (1280x720) lleva la miniatura que sube Renclot; en los shorts va vertical en el centro y el recorte 9:16 la deja entera (oar2 era un fotograma automático, no la suya).
 // Si YouTube no la tiene (error o su gris de 120x90), baja a hqdefault.
-const miniYT = (id, corto) => `https://i.ytimg.com/vi/${id}/${corto ? "oar2" : "maxresdefault"}.jpg`;
+const miniYT = (id) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
 function respaldoYT(img, id) {
   const bajar = () => { if (!img.src.includes("/hqdefault")) img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; };
   img.onerror = bajar;
