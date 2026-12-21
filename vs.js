@@ -8,7 +8,7 @@
 const VS_Q = new URLSearchParams(location.search);
 const VS_CLAVE = "reto-cintia-vs";
 const VS_URL = EN_CASA && VS_Q.has("vs-local") ? CONFIG.vs_local : CONFIG.vs;
-const VS_CODIGO = /^[A-Z0-9]{6}$/.test((VS_Q.get("vs") || "").trim().toUpperCase()) ? VS_Q.get("vs").trim().toUpperCase() : "";
+const VS_CODIGO = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test((VS_Q.get("vs") || "").trim().toUpperCase()) ? VS_Q.get("vs").trim().toUpperCase() : "";
 // En mi ordenador, el enlace del reto apunta a esta misma web de pruebas; fuera, a la de verdad
 const enlaceVs = (codigo) => (EN_CASA ? `${location.origin}${location.pathname}?vs-local&vs-pruebas&vs=${codigo}` : `${WEB}?vs=${codigo}`);
 const ESPERAS = [1000, 2000, 4000, 8000];              // reintentos al caerse la conexión; luego, cada 8 s
@@ -50,7 +50,7 @@ function conectarVs() {
     if (V.ws !== ws) return;
     V.intentos = 0;
     const m = V.pendiente || (V.sala ? { t: "volver", codigo: V.sala.codigo, llave: V.sala.llave } : null);
-    if (m) mandarVs(m);
+    if (m && mandarVs(m) && m === V.pendiente) V.mandado = true;
   };
   ws.onmessage = (e) => {
     if (V.ws !== ws) return;                           // una conexión vieja que aún habla
@@ -61,8 +61,22 @@ function conectarVs() {
     const t0 = performance.now();
     V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => console.error(x));
   };
-  ws.onclose = () => { if (V.ws !== ws) return; V.ws = null; if (hayQueSeguir()) reintentarVs(); };
+  ws.onclose = () => {
+    if (V.ws !== ws) return;
+    V.ws = null;
+    // «crear» o «aceptar» ya mandado y la conexión se cae sin contestar «sala»: no se repite (abriría otra sala o
+    // chocaría con el asiento que ya tenías); se avisa y quien quiera lo vuelve a intentar
+    if (V.mandado && V.pendiente && (V.pendiente.t === "crear" || V.pendiente.t === "aceptar")) return sinServidorVs();
+    if (hayQueSeguir()) reintentarVs();
+  };
   ws.onerror = () => {};
+}
+// Cancela un reto tuyo que aún espera, por una conexión aparte para no mezclar sus respuestas con las del enlace nuevo
+function cancelarAparteVs(s) {
+  let ws; try { ws = new WebSocket(VS_URL); } catch (e) { return; }
+  const cierra = () => { try { ws.close(); } catch (e) {} };
+  ws.onopen = () => { ws.send(JSON.stringify({ t: "volver", codigo: s.codigo, llave: s.llave })); ws.send(JSON.stringify({ t: "cancelar" })); setTimeout(cierra, 1500); };
+  ws.onerror = cierra; setTimeout(cierra, 8000);
 }
 function reintentarVs() {
   clearTimeout(V.reintento);
@@ -77,9 +91,9 @@ function cerrarConexionVs() {
 }
 // Lo que pide quien toca un botón (crear, aceptar, mirar): si en 8 s no contesta el servidor, se le dice
 function pedirVs(m) {
-  V.fuera = false; V.pendiente = m; V.intentos = 0;
+  V.fuera = false; V.pendiente = m; V.intentos = 0; V.mandado = false;
   clearTimeout(V.tope); V.tope = setTimeout(sinServidorVs, SIN_SERVIDOR);
-  if (abiertoVs()) mandarVs(m); else conectarVs();
+  if (abiertoVs()) { if (mandarVs(m)) V.mandado = true; } else conectarVs();
 }
 function sinServidorVs() {
   const antes = V.estado;
@@ -96,7 +110,7 @@ function cajaVs(titulo, botones = [], texto = "") {
   const pie = c.querySelector(".vs-botones");
   for (const [t, clase, f] of botones) { const b = document.createElement("button"); b.type = "button"; b.className = clase === "enlace" ? "enlace" : "boton " + clase; b.textContent = t; b.onclick = () => f(b); pie.append(b); }
   c.hidden = false;
-  c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if ($("r-juego").hidden) c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 const ocultarCajaVs = () => { $("vs-caja").hidden = true; };
 const botonRetarVs = ["Reta a un amigo", "oro", () => VS.retar()];
@@ -198,11 +212,13 @@ function errorDelServidorVs(e) {
   if (e === "cortado") { olvidarSalaVs(); return errorVs("El combate se ha cortado. No cuenta para nada"); }
   if (e === "caducado") {
     const s = V.sala; olvidarSalaVs();
-    if (est === "esperaVuelta") return errorVs(`${V.rival} no ha vuelto. Rétale tú`);
+    if (est === "esperaVuelta") return errorVs(`${V.rival} no ha vuelto. Rétala tú`);
     if (est === "mirando" || est === "aceptando") return errorVs(`Este reto ya no está. Pídele a ${V.de || "tu amigo"} otro enlace, o reta tú a alguien`);
     if (est === "jugando" || (s && s.empezado && !s.acabado)) return errorVs("El combate se ha cortado. No cuenta para nada");      // el servidor se ha reiniciado
     if (est === "esperando") return errorVs("Este reto ya no está.");
     cerrarConexionVs(); V.estado = "nada";                // al cargar, un reto viejo que ya no está: se olvida sin decir nada
+    // Si se recargó con la escena abierta por ese reto viejo, sigue el combate guardado contra Cintia, como siempre
+    if (history.state && history.state.rapido && $("r-juego").hidden) { if (combateGuardado()) seguirCombate(); else history.replaceState(null, ""); }
     return;
   }
   // «lleno» (demasiados retos desde tu conexión) o algo que no ha entendido antes de sentarse
@@ -349,7 +365,7 @@ async function finalVs(gano, motivo, sinPausa, empateServidor) {
   V.fin = { gano, motivo, empate };
   if (!sinPausa) {
     P.ocupado = true; ponerBolas(); bloquear();
-    $("r-texto").textContent = gano ? `¡Has derrotado a ${V.rival}!` : empate ? "Habéis caído los dos a la vez. Qué barbaridad." : motivo === "rendido" ? "Te has rendido." : `${V.rival} te ha ganado.`;
+    $("r-texto").textContent = gano ? `¡Has derrotado a ${V.rival}!` : empate ? (motivo === "tiempo" ? "Se os ha acabado el tiempo a los dos." : "Habéis caído los dos a la vez. Qué barbaridad.") : motivo === "rendido" ? "Te has rendido." : `${V.rival} te ha ganado.`;
     if (gano) { vibrar([80, 50, 80, 50, 220]); SON.musica("victoria"); } else SON.para();
     await espera(1700); if (P.R !== R) return;
   }
@@ -459,8 +475,8 @@ const VS = {
     }
     limpiarVs(); cerrarRapido();
   },
-  // Hay un reto o un combate contra un amigo guardado: al recargar con la escena abierta, lo recupera esto y no el combate contra Cintia
-  aMedias: () => !!(V.sala || leerSalaVs()),
+  // Hay un combate contra un amigo ya empezado: al recargar con la escena abierta, lo recupera esto y no el combate guardado
+  aMedias: () => { const s = V.sala || leerSalaVs(); return !!(s && s.empezado); },
   // Al cargar, al volver a la pestaña, al recuperar la red: si hay un reto o un combate abierto, se vuelve a él
   volverSiHay(forzar = false) {
     if (V.fuera && !forzar) return;
@@ -496,7 +512,7 @@ const VS = {
   // Con un enlace ?vs=: si es tu propio reto (o tienes un combate a medias), vuelves a él; si no, se mira quién te reta
   V.sala = guardada;
   if (VS_CODIGO && !(guardada && (guardada.codigo === VS_CODIGO || (guardada.empezado && !guardada.acabado)))) {
-    if (guardada) olvidarSalaVs();
+    if (guardada) { if (!guardada.empezado) cancelarAparteVs(guardada); olvidarSalaVs(); }      // tu reto sin aceptar se cancela, no se queda colgado
     V.estado = "mirando"; V.de = "";
     cajaVs("Mirando quién te reta…");
     pedirVs({ t: "mirar", codigo: VS_CODIGO });
