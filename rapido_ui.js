@@ -18,6 +18,7 @@ const el = (id) => (lado(id) === "p2" ? "el " : "") + nom(id);
 const El = (id) => (lado(id) === "p2" ? "El " : "") + nom(id);
 const de = (id) => (lado(id) === "p2" ? "del " : "de ") + nom(id);
 const a = (id) => (lado(id) === "p2" ? "al " : "a ") + nom(id);
+const rivalDe = (R = P.R) => (R && R.remoto ? R.rival : "Cintia");      // contra un amigo (vs_vista.js), su nombre
 function efecto(t) {                                  // «move: Leech Seed», «ability: Levitate», «item: Leftovers», «Thrash»
   const n = (t || "").replace(/^(move|ability|item): ?/, ""), d = P.R.b.dex, id = n.toLowerCase().replace(/[^a-z0-9]/g, "");
   if (NOMBRES_ES.objetos[id]) return NOMBRES_ES.objetos[id];
@@ -36,10 +37,10 @@ function frase(l) {
   if (l.includes("[silent]")) return "";
   const hab = desde.startsWith("ability") ? ` (${efecto(desde)}${of && of !== x ? " " + de(of) : ""})` : "", ef = (y || "").replace(/^(move|ability|item): ?/, "");
   switch (k) {
-    case "switch": case "drag": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡Cintia saca a ${nom(x).replace(" enemigo", "")}!`;
+    case "switch": case "drag": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡${rivalDe()} saca a ${nom(x).replace(" enemigo", "")}!`;
     case "move": return `¡${El(x)} usó ${efecto(y)}!`;
     case "faint": return `¡${El(x)} se ha debilitado!`;
-    case "restaurar": return "¡Cintia usó Restaurar Todo!";
+    case "restaurar": return `¡${rivalDe()} usó Restaurar Todo!`;
     case "-supereffective": return "¡Es supereficaz!";
     case "-resisted": return "No es muy eficaz…";
     case "-crit": return "¡Un golpe crítico!";
@@ -108,7 +109,7 @@ function frase(l) {
     case "-singleturn": return /Protect|Detect/.test(y) ? `${El(x)} se protege.` : `${El(x)}: ${efecto(y)}.`;
     case "-singlemove": return `${El(x)}: ${efecto(y)}.`;
     case "-prepare": return `¡${El(x)} se prepara para ${efecto(y)}!`;
-    case "-sidestart": return `${efecto(y)} protege ${lado(x) === "p1" ? "a tu equipo" : "al equipo de Cintia"}.`;
+    case "-sidestart": return `${efecto(y)} protege ${lado(x) === "p1" ? "a tu equipo" : `al equipo de ${rivalDe()}`}.`;
     case "-sideend": return `Se acaba ${efecto(y)}.`;
     case "-fieldstart": return `¡${efecto(x)}!`;
     case "-fieldend": return `Se acaba ${efecto(x)}.`;
@@ -168,13 +169,14 @@ const leerPS = (t) => {
 function ponerTanteoCombate() {
   const n = P.R.b.sides[1].pokemon.filter((p) => p.fainted).length;
   if (P.repe) { $("r-num").innerHTML = `<b>${n}/6</b><span>Repetición<small>${esc(P.repe.nombre)}</small></span>`; return; }
+  if (P.R.remoto) { $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados<small>contra ${esc(P.R.rival)}</small></span>`; return; }
   const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
   $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${mejor > n ? `<small>Tu récord: ${mejor}</small>` : `<small>Intento ${intentosHoy(claveLocal())}</small>`}</span>`;
 }
 function ponerBolas() {
   const pk = P.R.b.sides[1].pokemon, vivos = pk.filter((p) => !p.fainted).length;
   $("r-bolas-ella").innerHTML = pk.map((_, i) => `<img src="img/platino/ball.png" alt="" class="${i < vivos ? "" : "fuera"}">`).join("");
-  $("r-bolas-ella").setAttribute("aria-label", `A Cintia le quedan ${vivos}`);
+  $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}`);
   ponerTanteoCombate();
 }
 // Subidas, bajadas y estados que duran, siempre a la vista en la placa
@@ -565,6 +567,7 @@ function pedirJugada() {
   if (nuevo > 2) ALMACEN.setItem("reto-cintia-rapido-sabe", "1");
 }
 async function elegir(que) {
+  if (P.R && P.R.remoto) return VS.elegir(que);      // contra un amigo, el turno lo juega el servidor (vs.js)
   if (P.ocupado || !P.R || !$("r-hoja").hidden) return;
   cerrarMenu();
   const R = P.R;
@@ -586,7 +589,7 @@ async function elegir(que) {
   const gano = R.b.winner === "Tú";
   for (const id of ["r-yo", "r-ella"]) $(id).classList.add("vacia");
   $("r-juego").classList.add("entrada");
-  $("r-texto").textContent = gano ? "¡Has derrotado a Cintia, la Campeona!" : R.b.sides[1].pokemonLeft ? rota("caida", CAIDA) : "Habéis caído los dos a la vez. Qué barbaridad.";
+  $("r-texto").textContent = gano ? (R.remoto ? `¡Has derrotado a ${R.rival}!` : "¡Has derrotado a Cintia, la Campeona!") : R.b.sides[1].pokemonLeft ? rota("caida", CAIDA) : "Habéis caído los dos a la vez. Qué barbaridad.";
   if (gano) { vibrar([80, 50, 80, 50, 220]); SON.musica("victoria"); } else SON.para();
   await espera(1700);
   if (P.R === R) acabar(gano);
@@ -723,6 +726,7 @@ function porAdelantado() {
 }
 // Solo se espera a los dos que salen primero; los demás llegan mientras se juega
 const traerSprites = (R) => Promise.all(R.b.sides.flatMap((s, k) => s.pokemon.map((p) => {
+  if (p.oculto) return null;                           // remoto: del rival, los que aún no han salido no se conocen
   const d = [traerImg(sprite(p.species.num)), k ? null : traerImg(spriteEspalda(p.species.num))];
   return p.isActive ? Promise.all(d) : null;
 })));
@@ -822,12 +826,12 @@ function abrirPantalla(intento) {
   if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); aparte(true); $("r-salir").focus({ preventScroll: true }); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
   ponerTanteoCombate();
   P.fotos = P.fotos || ["gana", "pierde"].map((x) => Object.assign(new Image(), { src: `img/renclot_${x}.webp` }));      // la foto del cartel final, lista antes de que haga falta
-  SON.abrir(); SON.musica("cintia"); SON.preparar(P.R.b.sides.flatMap((s) => s.pokemon.map((p) => p.species.num)));
+  SON.abrir(); SON.musica("cintia"); SON.preparar(P.R.b.sides.flatMap((s) => s.pokemon.filter((p) => !p.oculto).map((p) => p.species.num)));      // remoto: sin los ocultos
 }
 async function abrirRapido() {
   const R = P.R, j = $("r-juego"), n = intentosHoy(claveLocal());
   abrirPantalla(n); await vestirCombate(); if (P.R !== R) return;
-  $("r-texto").textContent = "¡Cintia, la Campeona, quiere luchar!";
+  $("r-texto").textContent = R.remoto ? `¡${R.rival} quiere luchar!` : "¡Cintia, la Campeona, quiere luchar!";
   j.classList.add("entrada", "vs"); ponerBolas();
   await Promise.race([espera(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : n > 1 ? 500 : 1900), new Promise((ok) => j.addEventListener("pointerdown", ok, { once: true }))]);      // la revancha, casi sin ceremonia; un toque la salta (18/12)
   j.classList.remove("entrada", "vs");
@@ -849,6 +853,7 @@ function cerrarRapido() {
   if (history.state && history.state.rapido) history.back();
 }
 function salirRapido() {
+  if (P.R && P.R.remoto) return VS.salir();           // contra un amigo: rendirse o volver, en vs.js
   if (P.repe) return cerrarRapido();
   if (P.cargando && P.R && P.R.b.ended) return cerrarRapido();      // con mala red, entre un combate y otro
   if (P.R && P.R.b.ended && $("r-hoja").hidden) return irAlFinal();
