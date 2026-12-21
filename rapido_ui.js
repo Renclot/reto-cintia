@@ -185,72 +185,125 @@ const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
 const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => `<span class="${boosts[k] > 0 ? "sube" : "baja"}">${CORTO[k]} ${conSigno(boosts[k])}</span>`)
   .concat([...duran].filter((v) => DURAN[v]).map((v) => `<span>${DURAN[v]}</span>`)).join("");
 function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
-// 21/12 (Pau: «la lluvia es súper cutre»): el clima, en pixel art como en Platino, pintado a la resolución de la DS (256 de ancho)
-// y ampliado sin suavizar. Lluvia en diagonal con salpicaduras en el suelo, sol con rayos y destellos, arena que barre de lado
-// y granizo que rebota. Con «reducir movimiento» se pinta un fotograma quieto.
+// 21/12 (Pau: «nuestras partículas no me acaban de convencer»): el clima tiene dos capas. Detrás de los Pokémon, el fondo de
+// Pokémon Showdown (img/clima, #r-cielo); delante, estas partículas, pintadas a la resolución real de la pantalla y con
+// profundidad (las lejanas, pequeñas, lentas y tenues; las cercanas, grandes, rápidas y vivas). Lluvia en trazos con estela y
+// salpicaduras en el suelo; granizo de hielo que gira y rebota partiéndose; arena en granos con estela y nubes de polvo que
+// barren; sol con destellos de lente y motas de luz que suben. Con «reducir movimiento» se pinta un fotograma quieto.
 const TIEMPO = { tipo: "", raf: 0 };
 function tiempo(tipo) {
   let cv = $("r-tiempo");
   if (!cv) { cv = document.createElement("canvas"); cv.id = "r-tiempo"; cv.className = "r-tiempo"; cv.setAttribute("aria-hidden", "true"); $("r-escena").prepend(cv); }
+  let cielo = $("r-cielo");                           // el fondo de cada clima es el de Pokémon Showdown (img/clima)
+  if (!cielo) { cielo = document.createElement("div"); cielo.id = "r-cielo"; cielo.setAttribute("aria-hidden", "true"); $("r-escena").prepend(cielo); }
   if (TIEMPO.tipo === tipo && (tipo === "" || TIEMPO.raf)) return;
   TIEMPO.tipo = tipo; cancelAnimationFrame(TIEMPO.raf); TIEMPO.raf = 0;
-  let cielo = $("r-cielo");                           // 21/12: el fondo de cada clima es el de Pokémon Showdown (img/clima), y encima van las partículas
-  if (!cielo) { cielo = document.createElement("div"); cielo.id = "r-cielo"; cielo.setAttribute("aria-hidden", "true"); $("r-escena").prepend(cielo); }
   cielo.className = "r-cielo " + tipo;
   cv.classList.toggle("hay", !!tipo); if (!tipo) return;
   const x = cv.getContext("2d"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, A = (a, b) => a + Math.random() * (b - a);
-  let W = 256, H = 192, ps = [], gotas = [], t0 = 0, f = 0;
-  const medir = () => { const r = cv.getBoundingClientRect(); W = 256; H = Math.max(96, Math.round(256 * (r.height || 192) / (r.width || 256))); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } };
-  medir();
-  const nuevo = (arriba) => {
-    if (tipo === "RainDance") return { x: A(0, W + 60), y: arriba ? A(-40, -4) : A(-20, H), v: A(7, 10), l: Math.round(A(6, 14)), c: Math.random() < .35 ? "#ffffff" : "#b0d0ff" };
-    if (tipo === "Hail") return { x: A(0, W + 40), y: arriba ? A(-30, -4) : A(-20, H), v: A(2.6, 3.8), s: Math.random() < .35 ? 3 : 2, suelo: A(H * .55, H - 6) };
-    if (tipo === "Sandstorm") return { x: arriba ? A(W, W + 40) : A(0, W), y: A(0, H), v: A(4, 8), l: Math.round(A(1, 7)), o: A(0, 6.28), c: ["#f0d090", "#d8a860", "#b88040", "#fff0c0"][Math.floor(A(0, 4))] };
-    return { x: A(0, W), y: A(0, H * .8), vida: A(0, 1), v: A(.012, .03) };      // sol: destellos
+  let W = 0, H = 0, E = 1, ps = [], extra = [], antes = 0, f = 0;
+  const medir = () => {
+    const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+    if (w !== cv.width || h !== cv.height) { cv.width = w; cv.height = h; }
+    W = w; H = h; E = W / 512;                          // E: escala, 1 = escena de 512 px de ancho
   };
-  const cuantos = { RainDance: 130, Hail: 40, Sandstorm: 160, SunnyDay: 16 }[tipo];
+  medir();
+  const capa = () => { const z = Math.random(); return z < .45 ? .45 : z < .8 ? .75 : 1.1; };      // lejos, medio, cerca
+  const nuevo = (arriba) => {
+    const z = capa();
+    if (tipo === "RainDance") return { z, x: A(-.1, 1.25) * W, y: arriba ? A(-.3, -.05) * H : A(-.2, 1) * H, v: A(1500, 2100) * z * E, l: A(26, 46) * z * E, g: A(.8, 1.3) * z * E * 2, suelo: A(.6, 1.02) * H };
+    if (tipo === "Hail") return { z, x: A(-.1, 1.2) * W, y: arriba ? A(-.3, -.05) * H : A(-.2, 1) * H, v: A(520, 720) * z * E, r: A(3.2, 5.4) * z * E, a: A(0, 6.28), va: A(-6, 6), suelo: A(.62, 1.02) * H, vy: 0 };
+    if (tipo === "Sandstorm") return { z, x: arriba ? A(1, 1.15) * W : A(0, 1) * W, y: A(0, 1) * H, v: A(700, 1300) * z * E, r: A(.8, 2) * z * E, o: A(0, 6.28), c: ["255,232,180", "236,196,128", "214,164,96", "255,246,214"][Math.floor(A(0, 4))] };
+    return { z, x: A(0, 1) * W, y: arriba ? H * A(1, 1.1) : A(0, 1) * H, v: A(14, 34) * z * E, r: A(1.5, 4) * z * E, o: A(0, 6.28), vida: A(0, 1) };      // sol: motas de luz que suben
+  };
+  const cuantos = { RainDance: 170, Hail: 60, Sandstorm: 260, SunnyDay: 38 }[tipo];
   for (let i = 0; i < cuantos; i++) ps.push(nuevo(false));
-  const pinta = () => {
+  ps.sort((a, b) => a.z - b.z);                        // primero las lejanas
+  const nubes = tipo === "Sandstorm" ? Array.from({ length: 7 }, () => ({ x: A(0, 1.4) * W, y: A(.05, .95) * H, r: A(90, 190) * E, v: A(260, 460) * E, a: A(.12, .24) })) : [];
+  const pinta = (dt) => {
     x.clearRect(0, 0, W, H);
     if (tipo === "RainDance") {
-      
+      x.lineCap = "round";
+      const dx = -.26;                                  // la lluvia cae un poco inclinada, de derecha a izquierda
       for (const p of ps) {
-        x.fillStyle = p.c;
-        for (let k = 0; k < p.l; k++) x.fillRect(Math.round(p.x - k * .5), Math.round(p.y - k), 1, 1);      // gota en diagonal, píxel a píxel
-        if (!quieto) { p.x -= p.v * .5; p.y += p.v; if (p.y > H * .5 && Math.random() < .045) { gotas.push({ x: Math.round(p.x), y: Math.round(p.y), t: 0 }); Object.assign(p, nuevo(true)); } else if (p.y - p.l > H || p.x < -10) Object.assign(p, nuevo(true)); }
+        const g = x.createLinearGradient(p.x, p.y, p.x - dx * p.l, p.y - p.l);
+        g.addColorStop(0, `rgba(250,252,255,${.6 + .4 * Math.min(1, p.z)})`); g.addColorStop(1, "rgba(220,236,255,0)");
+        x.strokeStyle = g; x.lineWidth = p.g; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - dx * p.l, p.y - p.l); x.stroke();
+        if (!quieto) {
+          p.y += p.v * dt; p.x += dx * p.v * dt;
+          if (p.z > .6 && p.y >= p.suelo) { extra.push({ x: p.x, y: p.suelo, t: 0, z: p.z, gotas: [0, 1, 2].map(() => ({ vx: A(-90, 90) * E, vy: A(-170, -90) * E })) }); Object.assign(p, nuevo(true)); }
+          else if (p.y - p.l > H || p.x < -40 * E) Object.assign(p, nuevo(true));
+        }
       }
-      x.fillStyle = "#d8e8ff";
-      gotas = gotas.filter((g) => { const d = g.t < 3 ? 1 : 2; x.fillRect(g.x - d, g.y - (g.t < 3 ? 1 : 2), 1, 1); x.fillRect(g.x + d, g.y - (g.t < 3 ? 1 : 2), 1, 1); if (g.t < 2) x.fillRect(g.x, g.y, 1, 1); return ++g.t < 6; });      // salpicaduras
+      extra = extra.filter((s) => {                     // salpicadura: un anillo que se abre en el suelo y tres gotitas que saltan
+        const k = s.t / .38, a = (1 - k) * .75;
+        x.strokeStyle = `rgba(225,238,255,${a})`; x.lineWidth = 1.1 * E * s.z * 1.6;
+        x.beginPath(); x.ellipse(s.x, s.y, (3 + 13 * k) * E * s.z, (1 + 3.5 * k) * E * s.z, 0, 0, 6.28); x.stroke();
+        x.fillStyle = `rgba(235,244,255,${a})`;
+        for (const q of s.gotas) { const px = s.x + q.vx * s.t, py = s.y + q.vy * s.t + 520 * E * s.t * s.t; x.beginPath(); x.arc(px, py, 1.3 * E * s.z * 1.4, 0, 6.28); x.fill(); }
+        s.t += dt; return s.t < .38;
+      });
     } else if (tipo === "Hail") {
-      
       for (const p of ps) {
-        const X = Math.round(p.x), Y = Math.round(p.y);
-        x.fillStyle = "#6890c8"; x.fillRect(X - 1, Y, p.s + 2, p.s); x.fillRect(X, Y - 1, p.s, p.s + 2);       // borde azulado
-        x.fillStyle = "#ffffff"; x.fillRect(X, Y, p.s, p.s); x.fillStyle = "#c8e8ff"; x.fillRect(X + p.s - 1, Y + p.s - 1, 1, 1);
-        if (!quieto) { if (p.bota) { p.y += p.bota; p.bota += .35; p.x -= 1; if (p.y > p.suelo) Object.assign(p, nuevo(true)); } else { p.x -= p.v * .55; p.y += p.v; if (p.y > p.suelo) { p.bota = -2.2; } } if (p.x < -6) Object.assign(p, nuevo(true)); }
+        x.save(); x.translate(p.x, p.y); x.rotate(p.a);
+        const r = p.r, g = x.createLinearGradient(-r, -r, r, r);
+        g.addColorStop(0, "#ffffff"); g.addColorStop(.55, "#dff2ff"); g.addColorStop(1, "#9cc8ee");
+        x.globalAlpha = .55 + .45 * Math.min(1, p.z);
+        x.fillStyle = g; x.strokeStyle = "rgba(90,140,200,.85)"; x.lineWidth = Math.max(1, .8 * E * p.z * 1.5);
+        x.beginPath(); for (let i = 0; i < 6; i++) { const an = i * 1.047, rr = i % 2 ? r * .78 : r; x.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } x.closePath(); x.fill(); x.stroke();
+        x.fillStyle = "rgba(255,255,255,.95)"; x.beginPath(); x.arc(-r * .3, -r * .32, r * .28, 0, 6.28); x.fill();      // brillo
+        x.restore(); x.globalAlpha = 1;
+        if (!quieto) {
+          p.a += p.va * dt;
+          if (p.vy) { p.vy += 1400 * E * dt; p.y += p.vy * dt; p.x -= 60 * E * dt; if (p.y > p.suelo + 2) Object.assign(p, nuevo(true)); }
+          else { p.y += p.v * dt; p.x -= p.v * .32 * dt; if (p.z > .6 && p.y >= p.suelo) { p.vy = -A(160, 260) * E; for (let i = 0; i < 3; i++) extra.push({ x: p.x, y: p.y, vx: A(-120, 120) * E, vy: A(-220, -80) * E, t: 0, r: p.r * .35 }); } }
+          if (p.y > H + 20 || p.x < -20) Object.assign(p, nuevo(true));
+        }
       }
+      x.fillStyle = "rgba(230,245,255,.9)";
+      extra = extra.filter((s) => { const px = s.x + s.vx * s.t, py = s.y + s.vy * s.t + 900 * E * s.t * s.t; x.globalAlpha = 1 - s.t / .45; x.fillRect(px - s.r, py - s.r, s.r * 2, s.r * 2); x.globalAlpha = 1; s.t += dt; return s.t < .45; });
     } else if (tipo === "Sandstorm") {
-      
-      for (let b = 0; b < 4; b++) {                     // bandas de arena que ondulan
-        x.fillStyle = `rgba(232, 184, 108, ${.16 + b * .05})`;
-        for (let X = 0; X < W; X += 2) { const Y = Math.round(H * (.12 + b * .24) + Math.sin((X + f * (6 + b * 2)) / (18 + b * 6)) * 9); x.fillRect(X, Y, 2, 6 + b * 3); }
+      for (const n of nubes) {                          // nubes de polvo que barren de lado
+        const g = x.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+        g.addColorStop(0, `rgba(222,178,110,${n.a})`); g.addColorStop(1, "rgba(222,178,110,0)");
+        x.fillStyle = g; x.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
+        if (!quieto) { n.x -= n.v * dt; n.y += Math.sin((f + n.r) / 40) * 20 * E * dt; if (n.x + n.r < 0) Object.assign(n, { x: W + n.r, y: A(.05, .95) * H }); }
       }
-      for (const p of ps) { x.fillStyle = p.c; x.fillRect(Math.round(p.x), Math.round(p.y + Math.sin(p.o) * 2), p.l, p.l > 4 ? 2 : 1); if (!quieto) { p.x -= p.v; p.o += .2; if (p.x + p.l < 0) Object.assign(p, nuevo(true)); } }
+      for (const p of ps) {
+        const y = p.y + Math.sin(p.o) * 5 * E, l = p.v * .028;      // grano con su estela
+        const g = x.createLinearGradient(p.x, y, p.x + l, y);
+        g.addColorStop(0, `rgba(${p.c},${.55 + .4 * Math.min(1, p.z)})`); g.addColorStop(1, `rgba(${p.c},0)`);
+        x.strokeStyle = g; x.lineWidth = p.r; x.lineCap = "round"; x.beginPath(); x.moveTo(p.x, y); x.lineTo(p.x + l, y); x.stroke();
+        if (!quieto) { p.x -= p.v * dt; p.o += 5 * dt; if (p.x + l < 0) Object.assign(p, nuevo(true)); }
+      }
     } else {
-      const lat = quieto ? .5 : .5 + .5 * Math.sin(f / 22);
-      
-      x.save(); x.translate(W - 18, -10);                // rayos desde arriba a la derecha
-      for (let r = 0; r < 6; r++) { const a = Math.PI * (.52 + r * .085) + Math.sin(f / 60 + r) * .02; x.fillStyle = `rgba(255, 246, 190, ${.16 + (r % 2) * .08})`; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - .025) * 320, Math.sin(a - .025) * 320); x.lineTo(Math.cos(a + .025) * 320, Math.sin(a + .025) * 320); x.fill(); }
-      x.restore();
-      for (const p of ps) { const v = Math.sin(p.vida * Math.PI); if (v > .15) { const X = Math.round(p.x), Y = Math.round(p.y); x.fillStyle = `rgba(255, 255, 230, ${v})`; x.fillRect(X, Y, 1, 1); if (v > .6) { x.fillRect(X - 1, Y, 3, 1); x.fillRect(X, Y - 1, 1, 3); } if (v > .9) { x.fillRect(X - 2, Y, 1, 1); x.fillRect(X + 2, Y, 1, 1); x.fillRect(X, Y - 2, 1, 1); x.fillRect(X, Y + 2, 1, 1); } } if (!quieto) { p.vida += p.v; if (p.vida > 1) Object.assign(p, nuevo(true), { vida: 0 }); } }
+      const sx = W * .9, sy = -H * .08, lat = quieto ? .5 : .5 + .5 * Math.sin(f / 50);
+      x.globalCompositeOperation = "lighter";
+      const g = x.createRadialGradient(sx, sy, 0, sx, sy, W * .55);       // el sol, arriba a la derecha
+      g.addColorStop(0, `rgba(255,250,215,${.55 + .15 * lat})`); g.addColorStop(.35, "rgba(255,214,120,.18)"); g.addColorStop(1, "rgba(255,200,90,0)");
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (const [d, r, a, c] of [[.25, 26, .22, "255,240,180"], [.42, 12, .3, "255,255,230"], [.6, 40, .1, "180,220,255"], [.78, 18, .2, "255,210,150"], [.95, 60, .07, "255,240,200"]]) {      // destellos de lente
+        const px = sx + (W * .1 - sx) * d, py = sy + (H * .95 - sy) * d, rg = x.createRadialGradient(px, py, 0, px, py, r * E);
+        rg.addColorStop(0, `rgba(${c},${a * (.8 + .4 * lat)})`); rg.addColorStop(.7, `rgba(${c},${a * .4})`); rg.addColorStop(1, `rgba(${c},0)`);
+        x.fillStyle = rg; x.beginPath(); x.arc(px, py, r * E, 0, 6.28); x.fill();
+      }
+      for (const p of ps) {                             // motas de luz que suben y titilan
+        const v = Math.sin(p.vida * Math.PI), px = p.x + Math.sin(p.o) * 8 * E, rg = x.createRadialGradient(px, p.y, 0, px, p.y, p.r * 2.5);
+        rg.addColorStop(0, `rgba(255,252,220,${.85 * v})`); rg.addColorStop(1, "rgba(255,230,160,0)");
+        x.fillStyle = rg; x.beginPath(); x.arc(px, p.y, p.r * 2.5, 0, 6.28); x.fill();
+        if (!quieto) { p.y -= p.v * dt; p.o += 1.2 * dt; p.vida += dt / 3.5; if (p.vida > 1 || p.y < -10) Object.assign(p, nuevo(true), { vida: 0, y: A(.3, 1) * H }); }
+      }
+      x.globalCompositeOperation = "source-over";
     }
   };
   const vuelta = (t) => {
     if (TIEMPO.tipo !== tipo || !cv.isConnected) return;
-    if (!t0 || t - t0 >= 33) { t0 = t; f++; if (f % 30 === 0) medir(); pinta(); }      // a 30 fotogramas, como el juego
+    const dt = antes ? Math.min(.05, (t - antes) / 1000) : 1 / 60; antes = t; f++;
+    if (f % 30 === 0) medir();
+    pinta(dt);
     TIEMPO.raf = requestAnimationFrame(vuelta);
   };
-  if (quieto) { pinta(); TIEMPO.raf = 1; } else TIEMPO.raf = requestAnimationFrame(vuelta);
+  if (quieto) { pinta(0); TIEMPO.raf = 1; } else TIEMPO.raf = requestAnimationFrame(vuelta);
 }
 function ponerClima() {
   tiempo(CLIMA_ES[P.clima] ? P.clima : "");          // 21/12: la lluvia, el sol, la arena o el granizo se ven en la escena
