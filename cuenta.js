@@ -15,7 +15,7 @@ async function pide(ruta, cuerpo = {}, { ficha, keepalive, espera = 12000 } = {}
   } catch (e) { throw e.j ? e : new Error("red"); } finally { clearTimeout(reloj); }
 }
 const PEGAS = { red: "No llego al servidor. Mira tu conexión y prueba otra vez.", servidor: "El servidor está como Cintia, sin piedad. Prueba en un rato.", espera: "Demasiados intentos seguidos. Espera un rato y vuelve.", ocupado: "Ese nombre ya tiene dueño. Prueba con otro.",
-  nombre: "El nombre lleva de 3 a 16 letras o números.", mal: "El nombre o la contraseña no son.", sesion: "Tienes que volver a entrar.", datos: "Algo no cuadra. Recarga la página y prueba otra vez." };
+  nombre: "El nombre lleva de 3 a 16 letras o números.", mal: "El nombre o la contraseña no están bien.", sesion: "Tienes que volver a entrar.", datos: "Algo no cuadra. Recarga la página y prueba otra vez." };
 const pega = (e, cambia = {}) => cambia[e.message] || PEGAS[e.message] || PEGAS.servidor;
 async function calcula(que, nombre, secreto) {          // PBKDF2 con el nombre de sal: lenta a propósito
   const t = new TextEncoder(), k = await crypto.subtle.importKey("raw", t.encode(secreto.normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
@@ -119,7 +119,7 @@ function olvidar() {                                    // se va el de la cuenta
 }
 
 // ---------- pantallas ----------
-const cPuerta = (v) => `<div class="c-puerta">${[["crear", "Crear cuenta"], ["entrar", "Iniciar sesión"]].map(([k, t]) => `<button type="button" data-va="${k}" aria-pressed="${k === v}">${t}</button>`).join("")}</div>`;
+const cPuerta = (v) => `<div class="c-puerta">${[["crear", "Crear cuenta"], ["entrar", "Entrar"]].map(([k, t]) => `<button type="button" data-va="${k}" aria-pressed="${k === v}">${t}</button>`).join("")}</div>`;
 const cNombre = (v = "", mas = "") => `<label for="c-nombre">Nombre</label><input id="c-nombre" name="username" class="campo" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(v)}" ${mas}>`;
 const cContra = (id, que, auto, nota = "") => `<label for="${id}">${que}</label><span class="c-contra"><input id="${id}" class="campo" type="password" maxlength="72" autocomplete="${auto}"><button type="button" data-ver="${id}" aria-label="Ver la contraseña" aria-pressed="false">Ver</button></span>${nota ? `<small>${nota}</small>` : ""}`;
 const cMal = `<p class="estado mal" id="c-mal" role="alert"></p>`;
@@ -206,8 +206,8 @@ function verCuenta() {                                  // la pestaña «Cuenta�
   const c = laCuenta(); if (c && c.ficha) apuntaClub("logro-cuenta"); verBarra();      // también las de antes del 17/12
   $("club-vistas").querySelector("[data-v=cuenta]").hidden = !CUENTAS; if (!CUENTAS) return;
   $("club-cuenta").innerHTML = c && c.ficha ? `<h3>${esc(c.nombre)}</h3><p>Todo se guarda solo. Entra con este nombre en otro móvil o PC y sigues donde estabas.</p><p class="estado mal" id="club-mal" role="alert"></p><button type="button" class="boton" data-cuenta="clave">Cambiar la contraseña</button><button type="button" class="boton" data-cuenta="salir">Salir de la cuenta</button><button type="button" class="enlace" data-cuenta="borrar">Borrar la cuenta</button>`
-    : c ? `<h3>Tu sesión se ha cerrado</h3><p>Entra para seguir guardando.</p><button type="button" class="boton oro" data-cuenta="entrar">Iniciar sesión</button>`
-      : `<h3>Todavía no tienes cuenta</h3><p>Lo que ganes solo está en este navegador. Con una cuenta no lo pierdes y lo tienes en cualquier móvil o PC.</p><button type="button" class="boton oro" data-cuenta="crear">Crear cuenta</button><button type="button" class="boton" data-cuenta="entrar">Iniciar sesión</button>`;
+    : c ? `<h3>Tu sesión se ha cerrado</h3><p>Entra para seguir guardando.</p><button type="button" class="boton oro" data-cuenta="entrar">Entrar</button>`
+      : `<h3>Todavía no tienes cuenta</h3><p>Lo que ganes solo está en este navegador. Con una cuenta no lo pierdes y lo tienes en cualquier móvil o PC.</p><button type="button" class="boton oro" data-cuenta="crear">Crear cuenta</button><button type="button" class="boton" data-cuenta="entrar">Entrar</button>`;
 }
 // Arriba, al lado de YouTube (Pau, 16/12): sin cuenta, la puerta; con cuenta, tu cara y tu nombre, y abre el perfil
 function verBarra() {

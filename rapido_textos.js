@@ -21,17 +21,17 @@ const HAB_ES = {
   46: "El rival gasta el doble de PP.", 47: "Recibe la mitad de daño de fuego y hielo.", 48: "Se despierta en la mitad de tiempo.", 49: "Si le tocan, 30 % de quemar al rival.", 50: "En este combate no hace nada.",
   51: "No le pueden bajar la Precisión.", 52: "No le pueden bajar el Ataque.", 53: "En combate no hace nada.", 54: "Solo ataca un turno de cada dos.", 55: "Más Ataque, pero sus ataques físicos fallan más.",
   56: "Si le tocan, 30 % de enamorar al rival.", 57: "En un combate de uno contra uno no hace nada.", 58: "En un combate de uno contra uno no hace nada.", 59: "Cambia de tipo y de forma con el clima.", 60: "No le pueden quitar el objeto.",
-  61: "Cada turno, 30 % de curarse del problema de estado.", 62: "Con un problema de estado, la mitad más de Ataque.", 63: "Con un problema de estado, la mitad más de Defensa.", 64: "Si le absorben PS, el rival los pierde en vez de ganarlos.", 65: "Con pocos PS, potencia sus ataques de planta.",
+  61: "Cada turno, 30 % de curarse del problema de estado.", 62: "Con un problema de estado, un 50 % más de Ataque.", 63: "Con un problema de estado, un 50 % más de Defensa.", 64: "Si le absorben PS, el rival los pierde en vez de ganarlos.", 65: "Con pocos PS, potencia sus ataques de planta.",
   66: "Con pocos PS, potencia sus ataques de fuego.", 67: "Con pocos PS, potencia sus ataques de agua.", 68: "Con pocos PS, potencia sus ataques de bicho.", 69: "Sus ataques con retroceso no le hacen daño.", 70: "Al salir, hace sol.",
   71: "El rival no puede cambiarse si toca el suelo.", 72: "No se puede dormir.", 73: "El rival no le puede bajar las estadísticas.", 74: "Tiene el doble de Ataque.", 75: "No recibe golpes críticos.",
   76: "Anula los efectos del clima.", 77: "Si está confuso, es más difícil darle.", 78: "La electricidad no le hace nada y le sube la Velocidad.", 79: "Más fuerte contra su mismo sexo y más flojo contra el otro.", 80: "Si retrocede, le sube la Velocidad.",
   81: "Con granizo es más difícil darle.", 82: "Se come la baya antes.", 83: "Si recibe un crítico, su Ataque sube al máximo.", 84: "Si pierde o gasta su objeto, el doble de Velocidad.", 85: "Recibe la mitad de daño de fuego y de las quemaduras.",
   86: "Las subidas y bajadas de estadísticas le cuentan el doble.", 87: "El agua y la lluvia le curan; el fuego y el sol le hacen más daño.", 88: "Al salir, le sube el Ataque o el At. Especial según el rival.", 89: "Potencia sus ataques de puñetazo.", 90: "El veneno le cura en vez de quitarle PS.",
-  91: "Sus ataques de su propio tipo son más fuertes.", 92: "Sus ataques de varios golpes dan siempre cinco.", 93: "Con lluvia, se cura de los problemas de estado.", 94: "Con sol, más At. Especial, pero pierde PS cada turno.", 95: "Con un problema de estado, la mitad más de Velocidad.",
+  91: "Sus ataques de su propio tipo son más fuertes.", 92: "Sus ataques de varios golpes dan siempre cinco.", 93: "Con lluvia, se cura de los problemas de estado.", 94: "Con sol, más At. Especial, pero pierde PS cada turno.", 95: "Con un problema de estado, un 50 % más de Velocidad.",
   96: "Todos sus ataques son de tipo normal.", 97: "Sus golpes críticos hacen aún más daño.", 98: "Solo pierde PS por los ataques directos.", 99: "Ni él ni el rival fallan nunca.", 100: "Ataca el último.",
   101: "Potencia sus ataques flojos (potencia 60 o menos).", 102: "Con sol, no sufre problemas de estado.", 103: "No puede usar su objeto.", 104: "Ignora la habilidad del rival al atacar.", 105: "Da más golpes críticos.",
   106: "Si le debilitan tocándole, el rival pierde PS.", 107: "Al salir, avisa si el rival tiene un ataque peligroso.", 108: "Al salir, descubre el ataque más fuerte del rival.", 109: "Ignora las subidas y bajadas del rival.", 110: "Sus ataques poco eficaces hacen el doble de daño.",
-  111: "Recibe menos daño de los ataques supereficaces.", 112: "Los 5 primeros turnos, la mitad de Ataque y Velocidad.", 113: "Puede dar a los fantasma con ataques normales y de lucha.", 114: "En un combate de uno contra uno no hace nada.", 115: "Con granizo, recupera PS cada turno.",
+  111: "Recibe menos daño de los ataques supereficaces.", 112: "Los 5 primeros turnos, la mitad de Ataque y Velocidad.", 113: "Puede dar a los de tipo fantasma con ataques normales y de lucha.", 114: "En un combate de uno contra uno no hace nada.", 115: "Con granizo, recupera PS cada turno.",
   116: "Recibe menos daño de los ataques supereficaces.", 117: "Al salir, empieza a granizar.", 118: "En combate no hace nada.", 119: "Al salir, descubre el objeto del rival.", 120: "Potencia sus ataques con retroceso.",
   121: "Cambia de tipo según la tabla que lleve.", 122: "Con sol, más Ataque y Def. Especial.", 123: "Si el rival está dormido, le quita PS cada turno." };
 
@@ -39,7 +39,7 @@ const HAB_ES = {
 // Los que no están aquí los escribe efectoAtaque() con los datos del motor.
 const ATAQUE_ES = {
   // 18/12: los de los sets de Showdown (Aleatorio y Llorón) que no tenían texto
-  substitute: "Gastas un cuarto de tus PS en un muñeco que se lleva los golpes por ti.", rest: "Duermes 2 turnos y recuperas todos los PS y los estados.",
+  substitute: "Gastas un cuarto de tus PS en un muñeco que se lleva los golpes por ti.", rest: "Duermes 2 turnos y recuperas todos los PS y te curas de todo.",
   sleeptalk: "Solo dormido: usa al azar otro de tus ataques.", haze: "Quita todas las subidas y bajadas de los dos.",
   toxicspikes: "Pone púas: el rival que entre queda envenenado.", switcheroo: "Cambias tu objeto por el del rival.", trick: "Cambias tu objeto por el del rival.",
   roar: "Echa al rival y sale otro suyo al azar.", whirlwind: "Echa al rival y sale otro suyo al azar.",

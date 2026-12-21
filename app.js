@@ -91,7 +91,7 @@ async function parchear(fichero) {
     if (res.error === "ya") { est.className = "estado ok"; est.textContent = "Esta ROM ya tiene el parche: úsala tal cual."; return; }
     if (res.error) {
       est.className = "estado mal";
-      est.textContent = "Esta ROM no es Pokémon Platino en español sin tocar (o está modificada). El parche solo funciona con esa versión. Más arriba tienes «¿Qué ROM necesito?».";
+      est.textContent = "Esta ROM no es Pokémon Platino en español sin tocar. El parche solo funciona con esa versión. Más arriba tienes «¿Qué ROM necesito?».";
       return;
     }
     descargar(res.rom, "Cintia.nds");

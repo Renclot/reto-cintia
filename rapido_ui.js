@@ -45,7 +45,7 @@ function frase(l) {
     case "-crit": return "¡Un golpe crítico!";
     case "-miss": return /^p\d/.test(y || "") ? `¡${El(y)} lo ha esquivado!` : `¡El ataque ${de(x)} ha fallado!`;
     case "-immune": return `No afecta ${a(x)}…${hab}`;
-    case "-fail": return /^unboost/.test(y || "") ? `Las características ${de(x)} no bajan.` : "Pero ha fallado…";
+    case "-fail": return /^unboost/.test(y || "") ? `Las estadísticas ${de(x)} no bajan.` : "Pero ha fallado…";
     case "-notarget": return "Pero ha fallado…";
     case "-hitcount": return `Golpes: ${y}.`;
     case "-ohko": return "¡Es un K.O. en un golpe!";
@@ -688,6 +688,7 @@ function cerrarMenu() { $("r-menu").hidden = true; $("r-ajustes").setAttribute("
 function reiniciar() {
   if (!P.R || P.repe || P.cargando || !$("r-hoja").hidden || performance.now() - P.abierto < 1500) return;      // varios toques seguidos son uno
   if (P.R.b.ended) return irAlFinal();
+  if (P.roto) { cerrarMenu(); P.ocupado = true; bloquear(); $("r-texto").textContent = "Otra vez desde el principio…"; return revancha(); }      // 21/12: tras «El combate se ha roto» ya no hay guardado: no es de otra pestaña
   if (enOtraPestana(P.R)) return;
   if (!seguro && P.R.hechos.length) {
     $("r-otra").classList.add("on"); $("r-otra").lastChild.textContent = "¿Seguro?";
@@ -835,7 +836,7 @@ function pintarReto() {
   $("reto-quien").textContent = `${r.de} te reta`;
   $("reto-texto").textContent = tarde && r.dia > DIA.dia ? `Es con el equipo del día ${r.dia}, que sale a las ${horaAqui().hora}. Vuelve entonces y le contestas.`
     : tarde ? `Era con el equipo del día ${r.dia}, y ya ha salido el nuevo. Juega el de hoy y le contestas.`
-    : `${azar ? "Con este equipo" : "Con el equipo de hoy"}, en modo ${NOMBRE_CORTO[r.modo]}, ${hizo}. ${r.gano ? "A ver si tú también." : r.n ? "A ver si le superas." : "Tampoco está tan difícil superarlo."}`;
+    : `${azar ? "Con este equipo" : "Con el equipo de hoy"}, en modo ${NOMBRE_CORTO[r.modo]}, ${hizo}. ${r.gano ? "A ver si tú también." : r.n ? "A ver si le superas." : "Tampoco es tan difícil superarlo."}`;
   $("reto-equipo").innerHTML = tarde ? "" : (azar ? r.sorteo.ids.map((i, k) => `<img src="${sprite(numDe(r.sorteo, k))}" alt="${esc(NOMBRES_ES.pokemon[numDe(r.sorteo, k)])}">`) : Array(6).fill('<img src="img/platino/ball.png" alt="" class="bola">')).join("");
   $("reto-ir").textContent = tarde ? "Jugar el de hoy" : "Aceptar el reto";
   let avisado = false;
@@ -915,8 +916,17 @@ function mandarRecords() {
     if (!(w < 800 && innerHeight > w)) { j.style.removeProperty("--k"); return; }
     // 20/12 (Pau): nítida como en el emulador. Cada píxel de la DS = un número entero de puntos de la pantalla; si así queda
     // demasiado estrecha (menos del 85 % del ancho, p. ej. iPhone de 375 con 2 puntos por píxel), se queda al ancho entero.
-    const entera = Math.floor(w * d / 256) / d; j.style.setProperty("--k", String(entera * 256 >= w * 0.85 ? entera : w / 256)); };
+    const entera = Math.floor(w * d / 256) / d; let k = entera * 256 >= w * 0.85 ? entera : w / 256;
+    // 21/12 (revisión): en móviles bajitos (iPhone SE, Android con barra) la escena también se ajusta al alto, para que debajo
+    // quepan enteros los ataques y la fila del equipo. Al elegir a quién sacar (sin fila del equipo) solo puede crecer, para que no salte.
+    if (j.offsetHeight) { const alto = (x) => (x ? x.getBoundingClientRect().height : 0), cambia = j.classList.contains("cambia");
+      const r = alto(j.querySelector(".r-arriba")) + $("r-ataques").scrollHeight + (cambia ? 0 : alto(j.querySelector(".r-equipo"))) + 4;
+      restoDS = cambia ? Math.max(restoDS, r) : r; }
+    if (restoDS) k = Math.max(1, Math.min(k, (innerHeight - restoDS) / 192));
+    j.style.setProperty("--k", String(k)); };
+  let restoDS = 0;
   addEventListener("resize", escalaDS); escalaDS();
+  if (window.ResizeObserver) new ResizeObserver(() => escalaDS()).observe($("r-ataques"));
   { const tx = $("r-texto"), ajusta = () => { tx.classList.remove("largo"); if (tx.scrollHeight > tx.clientHeight + 1) tx.classList.add("largo"); };      // 20/12: si no cabe en 2 líneas, letra algo menor
     new MutationObserver(ajusta).observe(tx, { childList: true, characterData: true, subtree: true }); addEventListener("resize", ajusta); }      // 20/12: fuera de Ajustes, a la vista en la barra de arriba
   $("r-ajustes").onclick = () => { if (!$("r-menu").hidden) return cerrarMenu(); $("r-menu").hidden = false; $("r-ajustes").setAttribute("aria-expanded", "true"); };
