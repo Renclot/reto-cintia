@@ -194,6 +194,9 @@ function tiempo(tipo) {
   if (!cv) { cv = document.createElement("canvas"); cv.id = "r-tiempo"; cv.className = "r-tiempo"; cv.setAttribute("aria-hidden", "true"); $("r-escena").prepend(cv); }
   if (TIEMPO.tipo === tipo && (tipo === "" || TIEMPO.raf)) return;
   TIEMPO.tipo = tipo; cancelAnimationFrame(TIEMPO.raf); TIEMPO.raf = 0;
+  let cielo = $("r-cielo");                           // 21/12: el fondo de cada clima es el de Pokémon Showdown (img/clima), y encima van las partículas
+  if (!cielo) { cielo = document.createElement("div"); cielo.id = "r-cielo"; cielo.setAttribute("aria-hidden", "true"); $("r-escena").prepend(cielo); }
+  cielo.className = "r-cielo " + tipo;
   cv.classList.toggle("hay", !!tipo); if (!tipo) return;
   const x = cv.getContext("2d"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, A = (a, b) => a + Math.random() * (b - a);
   let W = 256, H = 192, ps = [], gotas = [], t0 = 0, f = 0;
@@ -210,7 +213,7 @@ function tiempo(tipo) {
   const pinta = () => {
     x.clearRect(0, 0, W, H);
     if (tipo === "RainDance") {
-      x.fillStyle = "rgba(24, 40, 96, .22)"; x.fillRect(0, 0, W, H);
+      
       for (const p of ps) {
         x.fillStyle = p.c;
         for (let k = 0; k < p.l; k++) x.fillRect(Math.round(p.x - k * .5), Math.round(p.y - k), 1, 1);      // gota en diagonal, píxel a píxel
@@ -219,7 +222,7 @@ function tiempo(tipo) {
       x.fillStyle = "#d8e8ff";
       gotas = gotas.filter((g) => { const d = g.t < 3 ? 1 : 2; x.fillRect(g.x - d, g.y - (g.t < 3 ? 1 : 2), 1, 1); x.fillRect(g.x + d, g.y - (g.t < 3 ? 1 : 2), 1, 1); if (g.t < 2) x.fillRect(g.x, g.y, 1, 1); return ++g.t < 6; });      // salpicaduras
     } else if (tipo === "Hail") {
-      x.fillStyle = "rgba(150, 200, 255, .16)"; x.fillRect(0, 0, W, H);
+      
       for (const p of ps) {
         const X = Math.round(p.x), Y = Math.round(p.y);
         x.fillStyle = "#6890c8"; x.fillRect(X - 1, Y, p.s + 2, p.s); x.fillRect(X, Y - 1, p.s, p.s + 2);       // borde azulado
@@ -227,7 +230,7 @@ function tiempo(tipo) {
         if (!quieto) { if (p.bota) { p.y += p.bota; p.bota += .35; p.x -= 1; if (p.y > p.suelo) Object.assign(p, nuevo(true)); } else { p.x -= p.v * .55; p.y += p.v; if (p.y > p.suelo) { p.bota = -2.2; } } if (p.x < -6) Object.assign(p, nuevo(true)); }
       }
     } else if (tipo === "Sandstorm") {
-      x.fillStyle = "rgba(184, 128, 56, .36)"; x.fillRect(0, 0, W, H);
+      
       for (let b = 0; b < 4; b++) {                     // bandas de arena que ondulan
         x.fillStyle = `rgba(232, 184, 108, ${.16 + b * .05})`;
         for (let X = 0; X < W; X += 2) { const Y = Math.round(H * (.12 + b * .24) + Math.sin((X + f * (6 + b * 2)) / (18 + b * 6)) * 9); x.fillRect(X, Y, 2, 6 + b * 3); }
@@ -235,7 +238,7 @@ function tiempo(tipo) {
       for (const p of ps) { x.fillStyle = p.c; x.fillRect(Math.round(p.x), Math.round(p.y + Math.sin(p.o) * 2), p.l, p.l > 4 ? 2 : 1); if (!quieto) { p.x -= p.v; p.o += .2; if (p.x + p.l < 0) Object.assign(p, nuevo(true)); } }
     } else {
       const lat = quieto ? .5 : .5 + .5 * Math.sin(f / 22);
-      x.fillStyle = `rgba(255, 208, 96, ${.2 + lat * .12})`; x.fillRect(0, 0, W, H);
+      
       x.save(); x.translate(W - 18, -10);                // rayos desde arriba a la derecha
       for (let r = 0; r < 6; r++) { const a = Math.PI * (.52 + r * .085) + Math.sin(f / 60 + r) * .02; x.fillStyle = `rgba(255, 246, 190, ${.16 + (r % 2) * .08})`; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - .025) * 320, Math.sin(a - .025) * 320); x.lineTo(Math.cos(a + .025) * 320, Math.sin(a + .025) * 320); x.fill(); }
       x.restore();

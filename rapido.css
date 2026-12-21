@@ -284,6 +284,13 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 #r-juego.platino .r-texto::before { content: none; } #r-juego.platino .r-texto.largo { padding-top: calc(4 * var(--p)); font-size: calc(12 * var(--p)); line-height: calc(12 * var(--p)); }      /* 3 líneas: un poco más pequeña para que quepa */
 /* 21/12 (Pau: «la lluvia ni se ve»): el clima cae de verdad sobre la escena, como en el juego */
 .r-tiempo { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: none; } #r-juego.platino .placa, #r-juego.platino .r-bolas, #r-juego.platino .r-clima { z-index: 2; }      /* la lluvia cae detrás de las cajas, como en el juego */
+.r-cielo { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; background: center / cover no-repeat; transition: opacity .6s; }
+.r-cielo.RainDance { background-image: url(img/clima/lluvia.webp); opacity: .6; animation: r-cielo-mece 6s ease-in-out infinite alternate; }
+.r-cielo.Hail { background-image: url(img/clima/granizo.webp); opacity: .5; animation: r-cielo-mece 7s ease-in-out infinite alternate; }
+.r-cielo.Sandstorm { background-image: url(img/clima/arena.webp); background-size: 160% auto; opacity: .55; animation: r-cielo-arena 3s linear infinite; }
+.r-cielo.SunnyDay { background-image: url(img/clima/sol.webp); opacity: .45; animation: r-cielo-sol 2.4s ease-in-out infinite alternate; }
+@keyframes r-cielo-mece { from { background-position: 45% 50%; } to { background-position: 55% 50%; } } @keyframes r-cielo-arena { from { background-position: 100% 50%; } to { background-position: 0% 50%; } } @keyframes r-cielo-sol { from { opacity: .36; } to { opacity: .56; } }
+@media (prefers-reduced-motion: reduce) { .r-cielo { animation: none !important; } }
 .r-tiempo.hay { display: block; width: 100%; height: 100%; image-rendering: pixelated; }      /* lo pinta tiempo() en rapido_ui.js, a resolución de la DS */
 #r-juego.platino .r-hab { padding: calc(3 * var(--p)) calc(6 * var(--p)) calc(4 * var(--p)); background: rgba(24, 24, 32, .85); color: #fff; font: 400 calc(12 * var(--p))/1.15 var(--pix); text-shadow: 1px 0 0 currentColor; } #r-juego.platino .r-hab small { color: #ffd84a; }      /* 21/12: el cartel de habilidad con la letra del juego (solo sale cuando la caja de texto no la nombra) */
 #r-juego .vacia .placa { pointer-events: none; visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s .3s; }      /* la caja retirada no se puede tocar */
