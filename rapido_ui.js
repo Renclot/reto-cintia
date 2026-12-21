@@ -185,9 +185,72 @@ const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
 const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => `<span class="${boosts[k] > 0 ? "sube" : "baja"}">${CORTO[k]} ${conSigno(boosts[k])}</span>`)
   .concat([...duran].filter((v) => DURAN[v]).map((v) => `<span>${DURAN[v]}</span>`)).join("");
 function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
+// 21/12 (Pau: «la lluvia es súper cutre»): el clima, en pixel art como en Platino, pintado a la resolución de la DS (256 de ancho)
+// y ampliado sin suavizar. Lluvia en diagonal con salpicaduras en el suelo, sol con rayos y destellos, arena que barre de lado
+// y granizo que rebota. Con «reducir movimiento» se pinta un fotograma quieto.
+const TIEMPO = { tipo: "", raf: 0 };
+function tiempo(tipo) {
+  let cv = $("r-tiempo");
+  if (!cv) { cv = document.createElement("canvas"); cv.id = "r-tiempo"; cv.className = "r-tiempo"; cv.setAttribute("aria-hidden", "true"); $("r-escena").prepend(cv); }
+  if (TIEMPO.tipo === tipo && (tipo === "" || TIEMPO.raf)) return;
+  TIEMPO.tipo = tipo; cancelAnimationFrame(TIEMPO.raf); TIEMPO.raf = 0;
+  cv.classList.toggle("hay", !!tipo); if (!tipo) return;
+  const x = cv.getContext("2d"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, A = (a, b) => a + Math.random() * (b - a);
+  let W = 256, H = 192, ps = [], gotas = [], t0 = 0, f = 0;
+  const medir = () => { const r = cv.getBoundingClientRect(); W = 256; H = Math.max(96, Math.round(256 * (r.height || 192) / (r.width || 256))); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } };
+  medir();
+  const nuevo = (arriba) => {
+    if (tipo === "RainDance") return { x: A(0, W + 60), y: arriba ? A(-40, -4) : A(-20, H), v: A(7, 10), l: Math.round(A(6, 14)), c: Math.random() < .35 ? "#ffffff" : "#b0d0ff" };
+    if (tipo === "Hail") return { x: A(0, W + 40), y: arriba ? A(-30, -4) : A(-20, H), v: A(2.6, 3.8), s: Math.random() < .35 ? 3 : 2, suelo: A(H * .55, H - 6) };
+    if (tipo === "Sandstorm") return { x: arriba ? A(W, W + 40) : A(0, W), y: A(0, H), v: A(4, 8), l: Math.round(A(1, 7)), o: A(0, 6.28), c: ["#f0d090", "#d8a860", "#b88040", "#fff0c0"][Math.floor(A(0, 4))] };
+    return { x: A(0, W), y: A(0, H * .8), vida: A(0, 1), v: A(.012, .03) };      // sol: destellos
+  };
+  const cuantos = { RainDance: 130, Hail: 40, Sandstorm: 160, SunnyDay: 16 }[tipo];
+  for (let i = 0; i < cuantos; i++) ps.push(nuevo(false));
+  const pinta = () => {
+    x.clearRect(0, 0, W, H);
+    if (tipo === "RainDance") {
+      x.fillStyle = "rgba(24, 40, 96, .22)"; x.fillRect(0, 0, W, H);
+      for (const p of ps) {
+        x.fillStyle = p.c;
+        for (let k = 0; k < p.l; k++) x.fillRect(Math.round(p.x - k * .5), Math.round(p.y - k), 1, 1);      // gota en diagonal, píxel a píxel
+        if (!quieto) { p.x -= p.v * .5; p.y += p.v; if (p.y > H * .5 && Math.random() < .045) { gotas.push({ x: Math.round(p.x), y: Math.round(p.y), t: 0 }); Object.assign(p, nuevo(true)); } else if (p.y - p.l > H || p.x < -10) Object.assign(p, nuevo(true)); }
+      }
+      x.fillStyle = "#d8e8ff";
+      gotas = gotas.filter((g) => { const d = g.t < 3 ? 1 : 2; x.fillRect(g.x - d, g.y - (g.t < 3 ? 1 : 2), 1, 1); x.fillRect(g.x + d, g.y - (g.t < 3 ? 1 : 2), 1, 1); if (g.t < 2) x.fillRect(g.x, g.y, 1, 1); return ++g.t < 6; });      // salpicaduras
+    } else if (tipo === "Hail") {
+      x.fillStyle = "rgba(150, 200, 255, .16)"; x.fillRect(0, 0, W, H);
+      for (const p of ps) {
+        const X = Math.round(p.x), Y = Math.round(p.y);
+        x.fillStyle = "#6890c8"; x.fillRect(X - 1, Y, p.s + 2, p.s); x.fillRect(X, Y - 1, p.s, p.s + 2);       // borde azulado
+        x.fillStyle = "#ffffff"; x.fillRect(X, Y, p.s, p.s); x.fillStyle = "#c8e8ff"; x.fillRect(X + p.s - 1, Y + p.s - 1, 1, 1);
+        if (!quieto) { if (p.bota) { p.y += p.bota; p.bota += .35; p.x -= 1; if (p.y > p.suelo) Object.assign(p, nuevo(true)); } else { p.x -= p.v * .55; p.y += p.v; if (p.y > p.suelo) { p.bota = -2.2; } } if (p.x < -6) Object.assign(p, nuevo(true)); }
+      }
+    } else if (tipo === "Sandstorm") {
+      x.fillStyle = "rgba(184, 128, 56, .36)"; x.fillRect(0, 0, W, H);
+      for (let b = 0; b < 4; b++) {                     // bandas de arena que ondulan
+        x.fillStyle = `rgba(232, 184, 108, ${.16 + b * .05})`;
+        for (let X = 0; X < W; X += 2) { const Y = Math.round(H * (.12 + b * .24) + Math.sin((X + f * (6 + b * 2)) / (18 + b * 6)) * 9); x.fillRect(X, Y, 2, 6 + b * 3); }
+      }
+      for (const p of ps) { x.fillStyle = p.c; x.fillRect(Math.round(p.x), Math.round(p.y + Math.sin(p.o) * 2), p.l, p.l > 4 ? 2 : 1); if (!quieto) { p.x -= p.v; p.o += .2; if (p.x + p.l < 0) Object.assign(p, nuevo(true)); } }
+    } else {
+      const lat = quieto ? .5 : .5 + .5 * Math.sin(f / 22);
+      x.fillStyle = `rgba(255, 208, 96, ${.2 + lat * .12})`; x.fillRect(0, 0, W, H);
+      x.save(); x.translate(W - 18, -10);                // rayos desde arriba a la derecha
+      for (let r = 0; r < 6; r++) { const a = Math.PI * (.52 + r * .085) + Math.sin(f / 60 + r) * .02; x.fillStyle = `rgba(255, 246, 190, ${.16 + (r % 2) * .08})`; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a - .025) * 320, Math.sin(a - .025) * 320); x.lineTo(Math.cos(a + .025) * 320, Math.sin(a + .025) * 320); x.fill(); }
+      x.restore();
+      for (const p of ps) { const v = Math.sin(p.vida * Math.PI); if (v > .15) { const X = Math.round(p.x), Y = Math.round(p.y); x.fillStyle = `rgba(255, 255, 230, ${v})`; x.fillRect(X, Y, 1, 1); if (v > .6) { x.fillRect(X - 1, Y, 3, 1); x.fillRect(X, Y - 1, 1, 3); } if (v > .9) { x.fillRect(X - 2, Y, 1, 1); x.fillRect(X + 2, Y, 1, 1); x.fillRect(X, Y - 2, 1, 1); x.fillRect(X, Y + 2, 1, 1); } } if (!quieto) { p.vida += p.v; if (p.vida > 1) Object.assign(p, nuevo(true), { vida: 0 }); } }
+    }
+  };
+  const vuelta = (t) => {
+    if (TIEMPO.tipo !== tipo || !cv.isConnected) return;
+    if (!t0 || t - t0 >= 33) { t0 = t; f++; if (f % 30 === 0) medir(); pinta(); }      // a 30 fotogramas, como el juego
+    TIEMPO.raf = requestAnimationFrame(vuelta);
+  };
+  if (quieto) { pinta(); TIEMPO.raf = 1; } else TIEMPO.raf = requestAnimationFrame(vuelta);
+}
 function ponerClima() {
-  let t = $("r-tiempo"); if (!t) { t = document.createElement("div"); t.id = "r-tiempo"; $("r-escena").prepend(t); }
-  t.className = "r-tiempo " + (CLIMA_ES[P.clima] ? P.clima : "");      // 21/12: la lluvia, el sol, la arena o el granizo se ven caer
+  tiempo(CLIMA_ES[P.clima] ? P.clima : "");          // 21/12: la lluvia, el sol, la arena o el granizo se ven en la escena
   const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c; if (c) { $("r-clima").textContent = c[0]; $("r-clima").className = "r-clima t-" + c[1]; } }
 const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
