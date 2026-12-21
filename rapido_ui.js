@@ -141,15 +141,17 @@ function pintarPS(l, ps, max) {
   const c = caja(l), b = c.querySelector(".ps i"), n = c.querySelector(".ps-num");
   const v = max ? Math.max(ps > 0 ? 1 : 0, Math.round(ps * 48 / max)) / 48 * 100 : 0;      // por píxeles de la barra (48), como el juego
   b.style.width = v + "%"; b.parentElement.style.setProperty("--v", v + "%"); b.className = v > 50 ? "" : v > 20 ? "medio" : "poco";
+  PINTA_PS[l + "v"] = ps;                              // lo que se ve ahora, por si llega otro cambio a media animación
   n.innerHTML = l === "p1" ? `<b>${ps}</b>/${max}` : "";      // 20/12: <b> para alinear los PS en «/», como el juego
 }
 function animarPS(l, ps, max) {
-  const antes = P.ver[l] && P.ver[l].max === max && typeof P.ver[l].ps === "number" ? P.ver[l].ps : ps;
-  cancelAnimationFrame(PINTA_PS[l]);
+  let antes = P.ver[l] && P.ver[l].max === max && typeof P.ver[l].ps === "number" ? P.ver[l].ps : ps;
+  if (PINTA_PS[l + "a"] && typeof PINTA_PS[l + "v"] === "number" && typeof P.ver[l].ps === "number") antes = PINTA_PS[l + "v"];      // a media animación, sigue desde donde está
+  cancelAnimationFrame(PINTA_PS[l]); PINTA_PS[l + "a"] = false;
   if (antes === ps || !max || matchMedia("(prefers-reduced-motion: reduce)").matches) return pintarPS(l, ps, max);
   const dura = Math.min(350, 150 + 200 * Math.abs(ps - antes) / max), t0 = performance.now();
-  const paso = (t) => { const f = Math.min(1, (t - t0) / dura); pintarPS(l, Math.round(antes + (ps - antes) * f), max); if (f < 1) PINTA_PS[l] = requestAnimationFrame(paso); };
-  PINTA_PS[l] = requestAnimationFrame(paso);
+  const paso = (t) => { const f = Math.min(1, (t - t0) / dura); pintarPS(l, Math.round(antes + (ps - antes) * f), max); PINTA_PS[l + "a"] = f < 1; if (f < 1) PINTA_PS[l] = requestAnimationFrame(paso); };
+  PINTA_PS[l + "a"] = true; PINTA_PS[l] = requestAnimationFrame(paso);
 }
 function ponerPS(l, ps, max, estado) {
   const c = caja(l), por = max ? ps / max * 100 : 0;
@@ -211,7 +213,7 @@ function cartelHabilidad(id, hab, extra = "") {
 function mirarHabilidad(l) {
   const [k, x, y, z] = l, desde = (l.find((q) => q.startsWith("[from] ability")) || "").slice(7), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
   if (k === "habilidad") return cartelHabilidad(x, y, z);
-  if (k === "-ability") return cartelHabilidad(x, "ability: " + y);
+  if (k === "-ability") { const c0 = P.callado; P.callado = true; cartelHabilidad(x, "ability: " + y); P.callado = c0; return; }      // 21/12: la caja de texto ya la nombra; solo se apunta en la ficha
   if (/^(-activate|-start|-end|cant)$/.test(k) && /^ability/.test(y || "")) return cartelHabilidad(x, y);
   if (desde) return cartelHabilidad(/^-(damage|status|start|weather|item|heal|immune|unboost|boost)$/.test(k) && of ? of : /^p\d/.test(x) ? x : of, desde);
   if (k === "move") {                                  // dos que el motor mete directamente en la cuenta
@@ -347,7 +349,8 @@ async function mostrar(lineas) {
 }
 
 // ---------- botones ----------
-const barra = (p) => { const v = p.hp / p.maxhp * 100; return `<span class="ps"><i class="${v > 50 ? "" : v > 20 ? "medio" : "poco"}" style="width:${v}%"></i></span>`; };
+const barra = (p) => { const v = p.maxhp ? Math.max(p.hp > 0 ? 1 : 0, Math.round(p.hp * 48 / p.maxhp)) / 48 * 100 : 0; return `<span class="ps"><i class="${v > 50 ? "" : v > 20 ? "medio" : "poco"}" style="width:${v}%"></i></span>`; };
+// 21/12: barra() redondea como la escena (48 píxeles), para que cambie de color en el mismo punto
 const nombreAtaque = (mv) => NOMBRES_ES.ataques[mv.num] || mv.name;
 function pintarBotones() {
   const { b } = P.R, s = b.sides[0], act = s.active[0], pet = s.activeRequest, cambio = s.requestState === "switch";
