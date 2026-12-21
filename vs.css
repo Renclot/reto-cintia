@@ -1,0 +1,46 @@
+/* Reto Cintia · combate en directo contra un amigo (vs.js). Lo mismo que la escena: letra de Platino, paneles noche y oro (rapido.css). */
+
+/* Portada: el botón y la caja de esperar, aceptar y los avisos (la misma que la de los retos de colegas) */
+.jugar-ya .vs-ir { margin-top: 8px; }
+.vs-caja .reto-quien b { color: var(--oro); }
+.vs-caja.vs-error .reto-quien { font-size: 20px; line-height: 1.25; }
+.vs-caja .vs-botones { display: grid; gap: 8px; margin-top: 12px; } .vs-caja .vs-botones .boton { margin-top: 0; } .vs-caja .vs-botones .enlace { justify-self: center; }
+.vs-codigo { display: block; padding: 8px 10px; background: var(--noche); font: 400 22px/1.1 var(--pix); color: var(--oro); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+
+/* Escena: sin «Reiniciar» (contra un amigo no se empieza de cero) y con el botón de las reacciones a la derecha */
+#r-juego.remoto #r-otra { display: none; }
+#r-juego.remoto .r-arriba { grid-template-columns: auto minmax(0, 1fr) auto; } #r-juego.remoto #r-num { justify-self: center; min-width: 0; } #r-juego.remoto #r-num small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
+#vs-cara { justify-self: end; grid-column: 3; margin-right: 92px; display: grid; place-items: center; } #vs-cara[aria-expanded="true"] { background: var(--panel); }
+
+/* Las reacciones: un panel como el del volumen, con las 16 frases en dos columnas. Sale abajo, encima de los ataques,
+   para que la escena (y el bocadillo) se siga viendo */
+.r-arriba .vs-reac { position: fixed; top: auto; left: 50%; right: auto; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(420px, calc(100vw - 16px)); padding: 6px; gap: 6px; box-shadow: 0 0 0 2px var(--noche); }
+.vs-reac-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.r-arriba .vs-reac button { min-height: 42px; padding: 4px 8px; text-align: left; font: 400 17px/1.05 var(--pix); color: #fff; background: var(--noche); grid-row: auto; }
+.r-arriba .vs-reac button:hover { background: #4b3a5a; }
+.r-arriba .vs-reac .vs-silencio { font: 700 15px/1.2 var(--leer); text-align: center; background: none; border-top: 1px solid #584768; }
+.r-arriba .vs-reac .vs-silencio[aria-pressed="true"] { color: var(--oro); }
+
+/* El bocadillo, encima del Pokémon de quien la manda: la caja de diálogo del juego en pequeño */
+.r-lado > .vs-bocadillo { z-index: 5; max-width: 60%; padding: 6px 10px 7px; transform: translate(-50%, -100%); background: #f8f8f8; color: #515159; border: 3px solid #515159; box-shadow: 0 0 0 2px #f8f8f8;
+  font: 400 20px/1.05 var(--pix); text-shadow: 1px 1px 0 #c8c8d0; text-align: center; white-space: normal; animation: vs-sale 1.8s linear both; pointer-events: none; }
+.r-lado > .vs-bocadillo::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: #515159; border-bottom: 0; }
+.r-lado > .vs-bocadillo.mio { border-color: #3a64b4; } .r-lado > .vs-bocadillo.mio::after { border-top-color: #3a64b4; }
+.r-lado > .vs-bocadillo.suyo { border-color: #b4423a; } .r-lado > .vs-bocadillo.suyo::after { border-top-color: #b4423a; }
+@keyframes vs-sale { 0% { opacity: 0; transform: translate(-50%, -90%); } 8% { opacity: 1; transform: translate(-50%, -100%); } 88% { opacity: 1; } 100% { opacity: 0; } }
+
+/* El temporizador: una barra fina abajo de la caja de texto, que baja desde 45 s; los últimos 10, en rojo */
+#r-juego.vs-reloj .r-texto::before, #r-juego.platino.vs-reloj .r-texto::before { content: ""; position: absolute; left: 14px; right: 26px; bottom: 6px; height: 4px; background: var(--ps);
+  transform: scaleX(var(--vs-queda, 1)); transform-origin: left center; }
+#r-juego.platino.vs-reloj .r-texto::before { left: calc(14 * var(--p)); right: calc(26 * var(--p)); bottom: calc(5 * var(--p)); height: calc(2 * var(--p)); }
+#r-juego.vs-reloj.vs-poco .r-texto::before { background: #e5322d; }
+
+/* El cartel final: el marcador arriba, en la franja de noche; lo demás como los avisos de la escena */
+.r-hoja > .vs-final { gap: 0; padding: 0; }
+.vs-marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px 16px; background: var(--noche); color: #fff; }
+.vs-marcador span { font: 700 17px/1.15 var(--leer); overflow-wrap: anywhere; } .vs-marcador span:last-child { text-align: right; }
+.vs-marcador b { font: 400 72px/64px var(--pix); color: var(--oro); text-shadow: 3px 0 0 currentColor; white-space: nowrap; }
+.vs-fin-texto { padding: 16px 16px 4px; display: grid; gap: 12px; }
+.vs-rev { padding: 10px 12px; background: var(--oro); color: var(--tinta); font-weight: 800; overflow-wrap: anywhere; }
+.vs-final .r-pie { margin: 0; } .vs-final .r-pie .boton { flex: 1 1 40%; } .vs-final .r-pie .boton.oro { flex: 2 1 100%; } .vs-final .r-pie .enlace { flex: 1 1 100%; }
+@media (prefers-reduced-motion: reduce) { .r-lado > .vs-bocadillo { animation: none; } }

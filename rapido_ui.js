@@ -1088,7 +1088,7 @@ function mandarRecords() {
     pintarIntentos(); mandarRecords();
     RETO = leerReto(new URLSearchParams(location.search));
     if (RETO) { pintarReto(); contar("reto-abierto"); }
-    if (jugando) { if (combateGuardado()) seguirCombate(); else history.replaceState(null, ""); }
+    if (jugando && !(typeof VS !== "undefined" && VS.aMedias())) { if (combateGuardado()) seguirCombate(); else history.replaceState(null, ""); }      // remoto: al recargar a mitad de un combate contra un amigo, lo recupera vs.js
   })();
   const cerca = new IntersectionObserver((v) => { if (v.some((q) => q.isIntersecting)) { cerca.disconnect(); porAdelantado(); } }, { rootMargin: "900px" });
   cerca.observe($("rapido")); cerca.observe($("ir-rapido"));      // revisión 18/12: el motor empieza a bajar en cuanto se ve «Jugar ya»
