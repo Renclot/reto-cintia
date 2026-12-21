@@ -202,9 +202,15 @@ function tiempo(tipo) {
   cv.classList.toggle("hay", !!tipo); if (!tipo) return;
   const x = cv.getContext("2d"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, A = (a, b) => a + Math.random() * (b - a);
   let W = 0, H = 0, E = 1, ps = [], extra = [], antes = 0, f = 0;
-  const medir = () => {
-    const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+  const medir = () => {      // revisión 21/12: con la escena oculta no se mide (daba 1x1); si cambia de tamaño (girar el móvil), las partículas se reescalan
+    const r = cv.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+    const d = Math.min((navigator.hardwareConcurrency || 8) <= 4 ? 1 : 2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (w === W && h === H) return;
     if (w !== cv.width || h !== cv.height) { cv.width = w; cv.height = h; }
+    if (W) {
+      const kx = w / W, ky = h / H, ke = (w / 512) / E;
+      for (const o of [...ps, ...extra, ...nubes]) for (const c in o) { const v = o[c]; if (typeof v !== "number") continue; if (c === "x") o[c] = v * kx; else if (c === "y" || c === "suelo") o[c] = v * ky; else if (/^(v|l|g|r|vx|vy)$/.test(c)) o[c] = v * ke; }
+    }
     W = w; H = h; E = W / 512;                          // E: escala, 1 = escena de 512 px de ancho
   };
   medir();
@@ -217,18 +223,28 @@ function tiempo(tipo) {
     return { z, x: A(0, 1) * W, y: arriba ? H * A(1, 1.1) : A(0, 1) * H, v: A(14, 34) * z * E, r: A(1.5, 4) * z * E, o: A(0, 6.28), vida: A(0, 1) };      // sol: motas de luz que suben
   };
   const cuantos = { RainDance: 170, Hail: 60, Sandstorm: 260, SunnyDay: 38 }[tipo];
+  let nubes = [];
+  const poblar = () => {      // cuando ya se sabe el tamaño de la escena
   for (let i = 0; i < cuantos; i++) ps.push(nuevo(false));
   ps.sort((a, b) => a.z - b.z);                        // primero las lejanas
-  const nubes = tipo === "Sandstorm" ? Array.from({ length: 7 }, () => ({ x: A(0, 1.4) * W, y: A(.05, .95) * H, r: A(90, 190) * E, v: A(260, 460) * E, a: A(.12, .24) })) : [];
+  nubes = tipo === "Sandstorm" ? Array.from({ length: 7 }, () => ({ x: A(0, 1.4) * W, y: A(.05, .95) * H, r: A(90, 190) * E, v: A(260, 460) * E, a: A(.12, .24) })) : [];
+  };
+  if (W) poblar();
   const pinta = (dt) => {
     x.clearRect(0, 0, W, H);
     if (tipo === "RainDance") {
       x.lineCap = "round";
       const dx = -.26;                                  // la lluvia cae un poco inclinada, de derecha a izquierda
+      for (const z of [.45, .75, 1.1]) {               // revisión 21/12: sin un degradado por gota (móviles flojos): cada capa de una vez, cabeza blanca y estela tenue
+        x.lineWidth = 2.1 * z * E;
+        x.strokeStyle = `rgba(225,238,255,${.25 + .2 * Math.min(1, z)})`; x.beginPath();
+        for (const p of ps) if (p.z === z) { x.moveTo(p.x, p.y); x.lineTo(p.x - dx * p.l, p.y - p.l); }
+        x.stroke();
+        x.strokeStyle = `rgba(250,252,255,${.55 + .4 * Math.min(1, z)})`; x.beginPath();
+        for (const p of ps) if (p.z === z) { x.moveTo(p.x, p.y); x.lineTo(p.x - dx * p.l * .45, p.y - p.l * .45); }
+        x.stroke();
+      }
       for (const p of ps) {
-        const g = x.createLinearGradient(p.x, p.y, p.x - dx * p.l, p.y - p.l);
-        g.addColorStop(0, `rgba(250,252,255,${.6 + .4 * Math.min(1, p.z)})`); g.addColorStop(1, "rgba(220,236,255,0)");
-        x.strokeStyle = g; x.lineWidth = p.g; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - dx * p.l, p.y - p.l); x.stroke();
         if (!quieto) {
           p.y += p.v * dt; p.x += dx * p.v * dt;
           if (p.z > .6 && p.y >= p.suelo) { extra.push({ x: p.x, y: p.suelo, t: 0, z: p.z, gotas: [0, 1, 2].map(() => ({ vx: A(-90, 90) * E, vy: A(-170, -90) * E })) }); Object.assign(p, nuevo(true)); }
@@ -269,11 +285,11 @@ function tiempo(tipo) {
         x.fillStyle = g; x.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
         if (!quieto) { n.x -= n.v * dt; n.y += Math.sin((f + n.r) / 40) * 20 * E * dt; if (n.x + n.r < 0) Object.assign(n, { x: W + n.r, y: A(.05, .95) * H }); }
       }
+      x.lineCap = "round";
       for (const p of ps) {
-        const y = p.y + Math.sin(p.o) * 5 * E, l = p.v * .028;      // grano con su estela
-        const g = x.createLinearGradient(p.x, y, p.x + l, y);
-        g.addColorStop(0, `rgba(${p.c},${.55 + .4 * Math.min(1, p.z)})`); g.addColorStop(1, `rgba(${p.c},0)`);
-        x.strokeStyle = g; x.lineWidth = p.r; x.lineCap = "round"; x.beginPath(); x.moveTo(p.x, y); x.lineTo(p.x + l, y); x.stroke();
+        const y = p.y + Math.sin(p.o) * 5 * E, l = p.v * .028;      // grano con su estela (color lleno, sin degradado por grano)
+        x.strokeStyle = `rgba(${p.c},${.25 + .2 * Math.min(1, p.z)})`; x.lineWidth = p.r; x.beginPath(); x.moveTo(p.x, y); x.lineTo(p.x + l, y); x.stroke();
+        x.fillStyle = `rgba(${p.c},${.6 + .4 * Math.min(1, p.z)})`; x.fillRect(p.x - p.r * .6, y - p.r * .6, p.r * 1.2, p.r * 1.2);
         if (!quieto) { p.x -= p.v * dt; p.o += 5 * dt; if (p.x + l < 0) Object.assign(p, nuevo(true)); }
       }
     } else {
@@ -298,12 +314,14 @@ function tiempo(tipo) {
   };
   const vuelta = (t) => {
     if (TIEMPO.tipo !== tipo || !cv.isConnected) return;
+    if ($("r-juego").hidden) { TIEMPO.raf = 0; TIEMPO.tipo = ""; return; }      // revisión 21/12: fuera del combate no se sigue pintando
+    if (!W) { medir(); if (!W) { TIEMPO.raf = requestAnimationFrame(vuelta); return; } poblar(); }
     const dt = antes ? Math.min(.05, (t - antes) / 1000) : 1 / 60; antes = t; f++;
     if (f % 30 === 0) medir();
     pinta(dt);
     TIEMPO.raf = requestAnimationFrame(vuelta);
   };
-  if (quieto) { pinta(0); TIEMPO.raf = 1; } else TIEMPO.raf = requestAnimationFrame(vuelta);
+  if (quieto) { const una = () => { if (TIEMPO.tipo !== tipo) return; medir(); if (!W) return requestAnimationFrame(una); if (!ps.length) poblar(); pinta(0); }; una(); TIEMPO.raf = -1; } else TIEMPO.raf = requestAnimationFrame(vuelta);
 }
 function ponerClima() {
   tiempo(CLIMA_ES[P.clima] ? P.clima : "");          // 21/12: la lluvia, el sol, la arena o el granizo se ven en la escena
@@ -616,9 +634,9 @@ async function seguirCombate() {
     document.querySelector(`input[name=rmodo][value=${g.modo}]`).checked = true;
     P.callado = true;                                  // se repasa todo sin enseñarlo: ataques y habilidades vistas, y el clima
     for (const l of novedades(R)) { frase(l); mirarHabilidad(l); if (l[0] === "move") apuntarVisto(l[1], l[2]); }
-    P.callado = false; ponerClima();
+    P.callado = false;
     traerSprites(R);
-    abrirPantalla(intentosHoy(claveLocal())); avisar("");
+    abrirPantalla(intentosHoy(claveLocal())); avisar(""); ponerClima();      // revisión 21/12: el clima, con la escena ya a la vista (si no, medía 0)
     $("r-texto").textContent = "Vuelves justo donde lo dejaste."; ponerBolas(); pintarBotones(); bloquear();
     for (const [k, s] of R.b.sides.entries()) {
       const p = s.active[0], L = "p" + (k + 1);
@@ -821,6 +839,7 @@ async function abrirRapido() {
   if (P.R === R) { P.prisa = false; pedirJugada(); }
 }
 function cerrarRapido() {
+  tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
   if (P.prueba) { P.prueba = false; ponModo("tope"); }
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
   if (P.saltar) P.saltar();
