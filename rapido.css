@@ -310,3 +310,5 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 /* 21/12 (revisión): móvil bajito, la lista para sacar a otro algo más compacta para que quepan las tres filas */
 @media (max-height: 660px) and (max-width: 799px) and (orientation: portrait) { #r-juego.platino .r-ataques .r-saca { min-height: 74px; padding-block: 2px; } #r-juego.platino .r-saca > img { width: 64px; height: 64px; margin: 0 -4px; } #r-juego.platino .r-saca > span { gap: 2px; } #r-juego.platino .r-saca .tipo { width: 40px; height: 17px; } }
 @media (max-width: 799px) and (orientation: portrait) { #r-juego.platino { grid-template-rows: auto calc(192px * var(--k)) auto auto 1fr; } #r-juego.platino .r-arriba { grid-row: 1; } #r-juego.platino .r-ataques { grid-row: 3; } #r-juego.platino .r-equipo { grid-row: 4; } }
+
+#r-juego.platino .r-lado { z-index: 3; } #r-juego.platino .r-hab, #r-juego.platino .r-cae { z-index: 4; }      /* 21/12 (Pau): al temblar con un golpe, cada lado hacía capa propia y su caja de vida quedaba debajo del clima y de la peana rival; ahora cada lado es siempre su capa, encima de suelos, fondo y partículas */
