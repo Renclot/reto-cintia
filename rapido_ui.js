@@ -185,7 +185,10 @@ const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
 const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => `<span class="${boosts[k] > 0 ? "sube" : "baja"}">${CORTO[k]} ${conSigno(boosts[k])}</span>`)
   .concat([...duran].filter((v) => DURAN[v]).map((v) => `<span>${DURAN[v]}</span>`)).join("");
 function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
-function ponerClima() { const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c; if (c) { $("r-clima").textContent = c[0]; $("r-clima").className = "r-clima t-" + c[1]; } }
+function ponerClima() {
+  let t = $("r-tiempo"); if (!t) { t = document.createElement("div"); t.id = "r-tiempo"; $("r-escena").prepend(t); }
+  t.className = "r-tiempo " + (CLIMA_ES[P.clima] ? P.clima : "");      // 21/12: la lluvia, el sol, la arena o el granizo se ven caer
+  const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c; if (c) { $("r-clima").textContent = c[0]; $("r-clima").className = "r-clima t-" + c[1]; } }
 const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
   const L = lado(x), v = P.ver[L];
