@@ -1,91 +1,89 @@
 {
- "fecha": "2026-12-20",
- "dia": 10,
+ "fecha": "2026-12-21",
+ "dia": 11,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Arbok",
-   "especie": 24,
-   "pid": 3324102300,
-   "t": [
-    "Veneno"
-   ],
-   "ataques": [
-    "Lanzamugre",
-    "Terremoto",
-    "Triturar",
-    "Cola Férrea"
-   ]
-  },
-  {
-   "n": "Marowak",
-   "especie": 105,
-   "pid": 2524494076,
-   "t": [
-    "Tierra"
-   ],
-   "ataques": [
-    "Terremoto",
-    "Doble Filo",
-    "Danza Espada",
-    "Tóxico"
-   ]
-  },
-  {
-   "n": "Moltres",
-   "especie": 146,
-   "pid": 51009030,
-   "t": [
-    "Fuego",
-    "Volador"
-   ],
-   "ataques": [
-    "Sofoco",
-    "Tajo Aéreo",
-    "Respiro",
-    "Fuego Fatuo"
-   ]
-  },
-  {
-   "n": "Blastoise",
-   "especie": 9,
-   "pid": 3935596123,
-   "t": [
-    "Agua"
-   ],
-   "ataques": [
-    "Hidrobomba",
-    "Terremoto",
-    "Danza Lluvia",
-    "Tóxico"
-   ]
-  },
-  {
-   "n": "Magmar",
-   "especie": 126,
-   "pid": 2099189892,
+   "n": "Torkoal",
+   "especie": 324,
+   "pid": 1462400732,
    "t": [
     "Fuego"
    ],
    "ataques": [
     "Sofoco",
-    "Psíquico",
+    "Terremoto",
     "Día Soleado",
     "Fuego Fatuo"
    ]
   },
   {
-   "n": "Lairon",
-   "especie": 305,
-   "pid": 517509925,
+   "n": "Kecleon",
+   "especie": 352,
+   "pid": 3147625140,
    "t": [
-    "Acero",
-    "Roca"
+    "Normal"
    ],
    "ataques": [
-    "Cabeza de Hierro",
+    "Imagen",
+    "Golpe Bajo",
+    "Demolición",
+    "Onda Trueno"
+   ]
+  },
+  {
+   "n": "Dusknoir",
+   "especie": 477,
+   "pid": 504104223,
+   "t": [
+    "Fantasma"
+   ],
+   "ataques": [
+    "Puño Sombra",
+    "Terremoto",
+    "Demolición",
+    "Fuego Fatuo"
+   ]
+  },
+  {
+   "n": "Kingler",
+   "especie": 99,
+   "pid": 1159796157,
+   "t": [
+    "Agua"
+   ],
+   "ataques": [
+    "Martillazo",
+    "Tijera X",
+    "Demolición",
+    "Danza Espada"
+   ]
+  },
+  {
+   "n": "Porygon2",
+   "especie": 233,
+   "pid": 751632449,
+   "t": [
+    "Normal"
+   ],
+   "ataques": [
+    "Triataque",
+    "Rayo",
+    "Recuperación",
+    "Onda Trueno"
+   ]
+  },
+  {
+   "n": "Donphan",
+   "especie": 232,
+   "pid": 101958964,
+   "t": [
+    "Tierra"
+   ],
+   "ataques": [
+    "Terremoto",
     "Roca Afilada",
-    "Doble Filo",
+    "Puya Nociva",
     "Tóxico"
    ]
   }
