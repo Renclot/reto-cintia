@@ -556,15 +556,24 @@ async function mirarSiHayDia() {
   mirandoDia = false;
 }
 
+// 21/12 (Pau): miniaturas nítidas. Shorts: oar2.jpg (vertical, 1080x1920); largos: maxresdefault (1280x720).
+// Si YouTube no la tiene (error o su gris de 120x90), baja a hqdefault.
+const miniYT = (id, corto) => `https://i.ytimg.com/vi/${id}/${corto ? "oar2" : "maxresdefault"}.jpg`;
+function respaldoYT(img, id) {
+  const bajar = () => { if (!img.src.includes("/hqdefault")) img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`; };
+  img.onerror = bajar;
+  img.onload = () => { if (img.naturalWidth <= 120) bajar(); };
+}
 // Últimos vídeos del canal de YouTube (videos.json lo escribe web_sync.py cada día)
 async function verVideos() {
   try {
     const v = await (await fetch("videos.json?" + Date.now())).json();
     const limpio = (t) => esc(t.replace(/#\S+/g, "").trim());
     const tarjeta = (x, corto) => `<a class="video" href="https://www.youtube.com/${corto ? "shorts/" : "watch?v="}${x.id}" target="_blank" rel="noopener">
-      <img src="https://i.ytimg.com/vi/${x.id}/hqdefault.jpg" alt="" loading="lazy"><span>${limpio(x.titulo)}</span></a>`;
+      <img src="${miniYT(x.id, corto)}" data-yt="${esc(x.id)}" alt="" loading="lazy"><span>${limpio(x.titulo)}</span></a>`;
     $("videos-largos").innerHTML = (v.videos || []).slice(0, 2).map((x) => tarjeta(x, false)).join("");
     $("videos-shorts").innerHTML = (v.shorts || []).slice(0, 4).map((x) => tarjeta(x, true)).join("");
+    document.querySelectorAll("#videos-largos img[data-yt], #videos-shorts img[data-yt]").forEach((im) => respaldoYT(im, im.dataset.yt));
     if ((v.shorts || []).length) $("videos").hidden = false;
     // mi short de hoy («… Día N») en la portada, al lado del reto
     const diaRe = new RegExp(`D[ií]a\\s*${DIA.dia}(?!\\d)`, "i");
@@ -572,10 +581,10 @@ async function verVideos() {
     if (corto) {
       const esShort = (v.shorts || []).includes(corto);
       $("mi-short").href = `https://www.youtube.com/${esShort ? "shorts/" : "watch?v="}${corto.id}`;
-      $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/mqdefault.jpg`;
+      respaldoYT($("mi-short-img"), corto.id);
+      $("mi-short-img").src = miniYT(corto.id, esShort);
       $("mi-short-titulo").textContent = `El Día ${DIA.dia}, en YouTube`;
       $("yt-comenta").href = $("mi-short").href;
-      $("mi-short-img").onerror = () => { $("mi-short-img").onerror = null; $("mi-short-img").src = `https://i.ytimg.com/vi/${corto.id}/hqdefault.jpg`; };
       $("mi-short").hidden = false;
     }
   } catch (e) { /* sin videos.json no se enseña nada */ }
