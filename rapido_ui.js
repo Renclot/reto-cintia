@@ -134,10 +134,26 @@ function traerImg(src) {
   return Promise.race([IMGS.get(src), new Promise((ok) => setTimeout(ok, 4000, null))]);
 }
 const caja = (id) => $(lado(id) === "p1" ? "r-yo" : "r-ella");
+// 21/12 (Pau): la barra baja seguida, no de golpe, pero RÁPIDA (nada de la lentitud de Platino): como mucho 0,35 s aunque el golpe
+// sea enorme. El número de PS cuenta a la vez y el color cambia justo cuando la barra pasa del 50 % o del 20 %, como en el juego.
+const PINTA_PS = {};
+function pintarPS(l, ps, max) {
+  const c = caja(l), b = c.querySelector(".ps i"), n = c.querySelector(".ps-num");
+  const v = max ? Math.max(ps > 0 ? 1 : 0, Math.round(ps * 48 / max)) / 48 * 100 : 0;      // por píxeles de la barra (48), como el juego
+  b.style.width = v + "%"; b.parentElement.style.setProperty("--v", v + "%"); b.className = v > 50 ? "" : v > 20 ? "medio" : "poco";
+  n.innerHTML = l === "p1" ? `<b>${ps}</b>/${max}` : "";      // 20/12: <b> para alinear los PS en «/», como el juego
+}
+function animarPS(l, ps, max) {
+  const antes = P.ver[l] && P.ver[l].max === max && typeof P.ver[l].ps === "number" ? P.ver[l].ps : ps;
+  cancelAnimationFrame(PINTA_PS[l]);
+  if (antes === ps || !max || matchMedia("(prefers-reduced-motion: reduce)").matches) return pintarPS(l, ps, max);
+  const dura = Math.min(350, 150 + 200 * Math.abs(ps - antes) / max), t0 = performance.now();
+  const paso = (t) => { const f = Math.min(1, (t - t0) / dura); pintarPS(l, Math.round(antes + (ps - antes) * f), max); if (f < 1) PINTA_PS[l] = requestAnimationFrame(paso); };
+  PINTA_PS[l] = requestAnimationFrame(paso);
+}
 function ponerPS(l, ps, max, estado) {
-  const c = caja(l), por = max ? ps / max * 100 : 0, b = c.querySelector(".ps i");
-  b.style.width = por + "%"; b.parentElement.style.setProperty("--v", por + "%"); b.className = por > 50 ? "" : por > 20 ? "medio" : "poco";
-  c.querySelector(".ps-num").innerHTML = l === "p1" ? `<b>${ps}</b>/${max}` : "";      // 20/12: <b> para alinear los PS en «/», como el juego
+  const c = caja(l), por = max ? ps / max * 100 : 0;
+  animarPS(l, ps, max);
   if (estado !== undefined) { const e = c.querySelector(".estado-poke"); e.textContent = ESTADO_ES[estado] || ""; e.className = "estado-poke " + (estado || ""); }
   P.ver[l] = { ...P.ver[l], ps, max };
   c.querySelector(".placa").setAttribute("aria-label", `${c.querySelector(".nombre").textContent}, ${l === "p1" ? `${ps} de ${max} PS` : `${Math.ceil(por)} % de PS`}. Ver ficha`);
@@ -257,13 +273,33 @@ async function ponerPoke(L, e, { nombre, nivel, sexo, ps, max, estado, tipos }) 
   vestir(L, e); im.alt = nombre; SON.toca("ball"); setTimeout(() => { if (P.R === R) SON.grito(e); }, 260);
   c.querySelector(".nombre").textContent = nombre; c.querySelector(".nivel").textContent = "Nv" + nivel;
   const s = c.querySelector(".sexo"); s.textContent = { F: "♀", M: "♂" }[sexo] || ""; s.className = "sexo " + (sexo || "").toLowerCase();
-  ponerPS(L, ps, max, estado); if (L === "p2") ponerTipos(tipos);
+  P.ver[L] = { ...P.ver[L], ps: undefined }; ponerPS(L, ps, max, estado); if (L === "p2") ponerTipos(tipos);      // 21/12: el que entra no anima desde los PS del anterior
   Object.assign(P.ver[L], { boosts: {}, duran: new Set() }); ponerEtiquetas(L);
   c.classList.remove("vacia"); im.classList.remove("fuera", "ko");
   return true;
 }
 const apuntarVisto = (x, y) => { const n = lado(x) + nom(x).replace(" enemigo", ""); (P.visto[n] = P.visto[n] || { movs: new Set() }).movs.add(y); };
 function mover(L, como) { const im = caja(L).querySelector(".sprite"); im.classList.add(como); setTimeout(() => im.classList.remove(como), 340); }
+// 21/12: como en la 4.ª generación, los nombres de los Pokémon van en MAYÚSCULAS en la caja de texto («¿Qué debería hacer CLOYSTER?»)
+function nombresMayus(t, R = P.R) {
+  try {
+    const ns = [...new Set(R.b.sides.flatMap((s) => s.pokemon.map((p) => p.name)))].sort((a, b) => b.length - a.length);
+    if (!ns.length) return t;
+    const re = new RegExp(`(^|[^\\p{L}])(${ns.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\p{L}])`, "gu");
+    return t.replace(re, (m, a, n) => a + n.toUpperCase());
+  } catch (e) { return t; }
+}
+// 21/12: si una frase no cabe en las 2 líneas de la caja, va por páginas de 2 líneas (como el juego), en vez de encoger la letra
+async function decir(t, R = P.R) {
+  const tx = $("r-texto"); t = nombresMayus(t, R);
+  tx.classList.remove("largo"); tx.textContent = t;
+  if (tx.scrollHeight <= tx.clientHeight + 1) return true;
+  const pags = []; let va = "";
+  for (const w of t.split(" ")) { const prueba = va ? va + " " + w : w; tx.textContent = prueba; if (va && tx.scrollHeight > tx.clientHeight + 1) { pags.push(va); va = w; } else va = prueba; }
+  pags.push(va);
+  for (let i = 0; i < pags.length; i++) { tx.textContent = pags[i]; if (i < pags.length - 1) { await espera(1100); if (P.R !== R) return false; } }
+  return true;
+}
 async function mostrar(lineas) {
   const R = P.R;
   for (const l of ordenarGolpes(lineas)) {
@@ -273,11 +309,11 @@ async function mostrar(lineas) {
     if (k === "habilidad") continue;
     if (k === "switch" || k === "drag") {
       const [esp, ...mas] = y.split(", "), p = leerPS(z), e = R.b.dex.species.get(esp);
-      $("r-texto").textContent = t;
+      if (!await decir(t, R)) return;
       if (!await ponerPoke(L, e.num, { nombre: nom(x).replace(" enemigo", ""), nivel: (mas.find((q) => /^L\d/.test(q)) || "L100").slice(1), sexo: mas.find((q) => /^[MF]$/.test(q)), ...p, tipos: e.types })) return;
       await espera(900); continue;
     }
-    if (t) $("r-texto").textContent = t;
+    if (t && !await decir(t, R)) return;
     apuntarCambio(l);
     if (k === "-weather") ponerClima();
     if (k === "-start" && y === "typechange" && L === "p2" && z) ponerTipos(z.split("/"));
@@ -294,6 +330,7 @@ async function mostrar(lineas) {
     } else if (k === "faint") {
       caja(x).querySelector(".sprite").classList.add("ko"); vibrar(130); SON.grito((R.b.sides[mia ? 0 : 1].pokemon.find((p) => p.name === nom(x).replace(" enemigo", "")) || { species: {} }).species.num, 0.82);
       await espera(mia ? 1100 : 750); if (P.R !== R) return;
+      caja(x).classList.add("vacia");                  // 21/12: como en Platino, su caja de vida se va con él (ponerPoke la vuelve a sacar)
       if (!mia && R.b.sides[1].pokemonLeft) {
         const c = $("r-cae"), p = R.b.sides[1].pokemon.find((q) => q.name === nom(x).replace(" enemigo", ""));
         c.querySelector("img").src = sprite(p.species.num); c.querySelector("b").textContent = `${6 - R.b.sides[1].pokemonLeft} de 6`;
@@ -381,7 +418,7 @@ function pedirJugada() {
     const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: new Set(Object.keys(p.volatiles)) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes()); });   // por si alguna línea rara no movió la barra
   const nuevo = !ALMACEN.getItem("reto-cintia-rapido-sabe") && P.R.b.turn;      // en el primer combate de cada uno, dos pistas
   $("r-texto").textContent = s.requestState === "switch" ? "¿A quién sacas? Tócalo y te enseño lo que tiene." : nuevo === 1 ? "Elige un ataque, o toca a uno de tu equipo para verlo y sacarlo." :
-    nuevo === 2 ? "Si tocas aquí mientras pelean, va más rápido. ¿Qué ataque ahora?" : `¿Qué debería hacer ${s.active[0].name}?`;
+    nuevo === 2 ? "Si tocas aquí mientras pelean, va más rápido. ¿Qué ataque ahora?" : `¿Qué debería hacer ${s.active[0].name.toUpperCase()}?`;
   if (nuevo > 2) ALMACEN.setItem("reto-cintia-rapido-sabe", "1");
 }
 async function elegir(que) {
@@ -461,7 +498,7 @@ async function seguirCombate() {
     for (const [k, s] of R.b.sides.entries()) {
       const p = s.active[0], L = "p" + (k + 1);
       if (!await ponerPoke(L, p.species.num, { nombre: p.name, nivel: p.level, sexo: p.gender, ps: p.hp, max: p.maxhp, estado: p.fainted ? "" : p.status, tipos: p.getTypes() })) return;
-      if (p.fainted) caja(L).querySelector(".sprite").classList.add("ko");
+      if (p.fainted) { caja(L).querySelector(".sprite").classList.add("ko"); caja(L).classList.add("vacia"); }
     }
     await espera(1100);
     if (P.R === R) pedirJugada();
@@ -653,7 +690,9 @@ async function abrirRapido() {
   j.classList.remove("entrada", "vs");
   if (P.R !== R) return;
   P.prisa = n > 1; pintarBotones(); bloquear();        // para ir leyendo tus ataques mientras salen
-  await mostrar(novedades(R));
+  const ls = novedades(R), yo = ls.findIndex((l) => l[0] === "switch" && lado(l[1]) === "p1"), ella = ls.findIndex((l) => l[0] === "switch" && lado(l[1]) === "p2");
+  if (yo >= 0 && ella > yo) ls.splice(yo, 0, ...ls.splice(ella, 1));      // 21/12: como en Platino, Cintia saca primero y luego tú
+  await mostrar(ls);
   if (P.R === R) { P.prisa = false; pedirJugada(); }
 }
 function cerrarRapido() {
@@ -951,7 +990,7 @@ function mandarRecords() {
     if ($("r-juego").hidden) return;
     const hoja = !$("r-hoja").hidden;
     if (!hoja && /^(Enter| )$/.test(e.key) && e.target.classList && e.target.classList.contains("placa")) { e.preventDefault(); e.target.click(); }
-    if (e.key === "Escape") { if (hoja && (P.hoja || P.alCerrar)) cerrarHoja(); else if (!hoja) salirRapido(); }
+    if (e.key === "Escape") { if (!$("r-menu").hidden) cerrarMenu(); else if (hoja && (P.hoja || P.alCerrar)) cerrarHoja(); else if (!hoja) salirRapido(); }      // 21/12: con el menú del volumen abierto, Escape solo lo cierra
     else if (!hoja && /^[1-4]$/.test(e.key)) { const b = $("r-ataques").querySelector(`[data-mov="${e.key}"]`); if (b && !b.disabled) b.click(); }
   });
   addEventListener("popstate", () => {                 // botón «atrás» del móvil: pregunta antes de tirar el combate

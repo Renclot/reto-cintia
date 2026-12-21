@@ -61,7 +61,7 @@
 .placa .ps { grid-column: 1 / -1; height: 12px; } .placa .ps-num { grid-column: 1 / -1; justify-self: end; font-weight: 700; font-variant-numeric: tabular-nums; } .placa .ps-num:empty { display: none; }
 .r-juego .ps { display: block; position: relative; background: #584768; overflow: hidden; }
 .placa .ps::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v, 0); background: #fff; transition: width .4s .5s; }
-.ps i { display: block; position: relative; height: 100%; background: var(--ps); transition: width .35s; } .ps i.medio { background: #f0b400; } .ps i.poco { background: #f0483c; }
+.ps i { display: block; position: relative; height: 100%; background: var(--ps); }      /* 21/12: la mueve animarPS (rápida) */ .ps i.medio { background: #f0b400; } .ps i.poco { background: #f0483c; }
 .placa .abajo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; } .placa .abajo:not(:has(img, span:not(:empty))) { display: none; }
 .tipos { display: flex; flex-wrap: wrap; gap: 4px; } .tipos:empty { display: none; } .abajo .etiquetas { display: contents; }
 .estado-poke, .etiquetas span { font: 700 13px/1.2 var(--leer); padding: 2px 6px 3px; color: #fff; background: #6a5a80; white-space: nowrap; } .estado-poke:empty { display: none; }
@@ -281,6 +281,7 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
   background: #000 url(img/platino/texto_marco.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; display: block; overflow: hidden; padding: calc(8 * var(--p)) calc(26 * var(--p)) 0 calc(14 * var(--p));
   font: 400 calc(16 * var(--p)) / calc(16 * var(--p)) "PlatinoTexto", var(--pix); color: #515159; text-shadow: var(--p) 0 0 #a2a2aa, 0 var(--p) 0 #a2a2aa, var(--p) var(--p) 0 #a2a2aa; }
 #r-juego.platino .r-texto::before { content: none; } #r-juego.platino .r-texto.largo { padding-top: calc(4 * var(--p)); font-size: calc(12 * var(--p)); line-height: calc(12 * var(--p)); }      /* 3 líneas: un poco más pequeña para que quepa */
+#r-juego.platino .r-hab { display: none; }      /* 21/12: en Platino la habilidad solo sale en la caja de texto (el cartel la repetía) */
 #r-juego.platino .r-texto.sigue::after { right: calc(28 * var(--p)); bottom: calc(9 * var(--p)); border-width: calc(4 * var(--p)) calc(4 * var(--p)) 0; }
 /* «Escenario DS» (móvil en vertical, donde juega casi todo el mundo): la escena mide 256 × 192 píxeles de la DS y todo va donde lo pone el juego; el texto, dentro, abajo */
 @media (max-width: 799px) and (orientation: portrait) {
