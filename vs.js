@@ -217,7 +217,7 @@ async function tratarVs(m, t0) {
     case "vuelve":
       pararCuentaVs();
       if (!enEscena() || V.estado !== "jugando") return;
-      if (V.rq !== null) { pedirJugada(); relojVs(45000, t0); } else esperandoRivalVs();      // el servidor vuelve a dar 45 s a los dos
+      if (V.rq !== null) { pedirJugada(); relojVs(m.plazo, t0); } else esperandoRivalVs();      // el reloj sigue por donde iba
       return;
     case "fin":
       if (V.sala) { V.sala.acabado = true; guardarSalaVs(); }
@@ -249,7 +249,7 @@ function errorDelServidorVs(e) {
   if (e === "lleno") return errorVs("Hay demasiados retos abiertos desde tu conexión. Cierra alguno o prueba en un rato.", [botonCintiaVs]);
   if (e === "caducado") {
     const s = V.sala; olvidarSalaVs();
-    if (est === "esperaVuelta") return errorVs(`${V.rival} no ha vuelto. Rétala tú`);
+    if (est === "esperaVuelta") return errorVs(`${V.rival} no ha vuelto. Rétale tú`);
     if (est === "mirando" || est === "aceptando") return errorVs(`Este reto ya no está. Pídele a ${V.de || "tu amigo"} otro enlace, o reta tú a alguien`);
     if (est === "jugando" || (s && s.empezado && !s.acabado)) return errorVs("El combate se ha cortado. No cuenta para nada");      // el servidor se ha reiniciado
     if (est === "esperando") return errorVs("Este reto ya no está.");
