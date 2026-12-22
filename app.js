@@ -291,7 +291,7 @@ async function pintarMarcador(todas) {
       if (e === "victoria" && f.modo === "tope") gan.add(quienDe(f));      // las victorias siguen siendo solo las de Renclot
     }
     ponerTanteo("ella", derrotas, derrotas === 1 ? "paliza hoy" : "palizas hoy"); ponerTanteo("tu", gan.size, gan.size === 1 ? "victoria hoy" : "victorias hoy");
-    RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), n: f.n }));
+    RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), n: f.n, orden: f.orden }));
     FILAS_DE = new Map();                              // para los puntos y lo que lleva puesto cada uno (club.js)
     for (const f of todas) { const q = quienDe(f); if (!q) continue; if (!FILAS_DE.has(q)) FILAS_DE.set(q, []); FILAS_DE.get(q).push(f); }
     if (VIVO) try { const yo = idJugador(), mias = (JSON.parse(ALMACEN.getItem(MIAS)) || []).filter((f) => !PARTES.has(f.fecha)); if (mias.length) FILAS_DE.set(yo, mias.concat(FILAS_DE.get(yo) || [])); } catch (e) {}
@@ -405,10 +405,11 @@ function tablaRanking(rapido, m, deHoy) {
 const porSemanaTope = (a, b) => b.w - a.w || a.intentos - b.intentos || b.caidos - a.caidos;
 function semanaTope(s, conmigo) {
   const fin = finSemana(s), q = new Map(), nombres = new Map(), yo = idJugador();
+  const tarde = new Set(RANKING.filter((f) => f.modo === "tope" && f.rapido && f.orden > Date.parse(masDias(f.fecha, 2) + "T18:00:00Z")).map((f) => f.jugador + f.fecha));      // llegó más de un día después de acabar el suyo: no da premio
   const de = (quien, f) => { if (!q.has(quien)) q.set(quien, new Map()); const d = q.get(quien); if (!d.has(f)) d.set(f, { i: 0, v: 0, m: 0 }); return d.get(f); };
   for (const f of RANKING) {
     const n = partir(f.jugador)[0]; if (!f.quien) continue; if (n) nombres.set(f.quien, n);
-    if (!f.rapido || f.modo !== "tope" || f.fecha < s || f.fecha >= fin || !salePorCuenta(f.jugador)) continue;
+    if (!f.rapido || f.modo !== "tope" || f.fecha < s || f.fecha >= fin || !salePorCuenta(f.jugador) || tarde.has(f.jugador + f.fecha)) continue;
     const x = de(f.quien, f.fecha); x.m = Math.max(x.m, f.tumbados); if (f.evento === "victoria") { x.v = 1; x.m = 6; } else if (f.evento === "intento" && !x.v) x.i += f.n;
   }
   if (conmigo && nombreGuardado() && tengoCuenta()) {      // lo de este navegador, que va por delante

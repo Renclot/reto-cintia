@@ -25,6 +25,7 @@ function ofertaRopa() {
 // La meta de un día que jugaste ha caído: una vez, en el cartel final
 // 19/12 (Pau): al acabar una semana de Aleatorio, el campeón y el podio se enteran en su próximo combate (una vez)
 function ofertaCampeon() {
+  if (!VIVO) return "";      // solo con la foto fija del servidor: con la copia de reserva se podría felicitar a otro
   const c = miClub(), n = c.campeon * 1000 + c.podio, visto = +(ALMACEN.getItem("reto-cintia-campeon-visto") || 0); if (!n || n <= visto) return "";
   ALMACEN.setItem("reto-cintia-campeon-visto", String(n));
   return c.campeon && n - visto >= 1000 ? `<div class="r-oferta">${ent(111, 1)}<p><b>¡Campeón de la semana!</b> Te llevas a Iris y el título «Campeón de la semana».</p><button type="button" class="enlace" data-viste="s111">Ponérmelo</button></div>`
