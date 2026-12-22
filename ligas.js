@@ -60,7 +60,7 @@ function verLigas() {
   const s = $("liga"); s.hidden = !CUENTAS || !hoy; if (s.hidden) return;
   const f = $("liga-form"); if (f && ligaPide && f.contains(document.activeElement)) return;      // está rellenándolo
   const todas = misLigas(), l = laLiga();
-  miLigaPortada(l);
+  miLigaPortada(l); if (l && ligaCerca && VIVO && !PARTES.has("ropa")) traeDias("ropa");      // la ropa de quien hoy no ha jugado
   if (!l && !ligaPide) { s.innerHTML = `<h2>Monta una liga con tus colegas</h2><p>Un ranking solo vuestro, con el mismo equipo cada día. Gana quien más le tumbe a Cintia. Quien pierda, que invite a algo.</p><button type="button" class="boton oro" data-liga="otra">Montar una liga</button>`; return; }
   if (!l || ligaPide) {
     s.innerHTML = `<h2>${l ? "Otra liga" : "Monta una liga con tus colegas"}</h2><p>Un ranking solo vuestro, con el mismo equipo cada día. Gana quien más le tumbe a Cintia. Quien pierda, que invite a algo.</p>
@@ -79,6 +79,7 @@ function verLigas() {
     <div class="liga-pie"><button type="button" class="boton oro" data-liga="invita">Invitar a mis colegas</button>
     ${mia ? `<button type="button" class="enlace" data-liga="publica">${l.publica ? "Hacerla privada" : "Hacerla pública"}</button>` : ""}<button type="button" class="enlace" data-liga="otra">Crear otra</button>${mia && l.gente.length > 1 ? `<button type="button" class="enlace" data-liga="quitar">${ligaSaca ? "Ya está" : "Sacar a alguien"}</button>` : ""}${mia && l.echados ? `<button type="button" class="enlace" data-liga="echados" aria-expanded="${!!ligaEchados}">${ligaEchados ? "Cerrar expulsados" : "Readmitir a alguien"}</button>` : ""}<button type="button" class="enlace" data-liga="salir">Salir de la liga</button></div>`;
 }
+let ligaCerca = false; if (window.IntersectionObserver) { const o = new IntersectionObserver((v) => { if (v.some((x) => x.isIntersecting)) { o.disconnect(); ligaCerca = true; verLigas(); } }, { rootMargin: "300px" }); o.observe($("liga")); }
 // En la portada, cómo vas en tu liga
 function miLigaPortada(l) {
   const p = $("mi-liga"); p.hidden = true; if (!l || l.gente.length < 2 || !RANKING.length) return;

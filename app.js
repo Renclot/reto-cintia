@@ -129,7 +129,7 @@ const ENVIO = "reto-cintia-envio", COLA = "reto-cintia-cola", leerCola = () => {
 let envioCola = 0, enviando = false;
 function registrar(evento, m, fecha = hoy) {
   if (!SERVIDOR) return;
-  ALMACEN.setItem(COLA, JSON.stringify(leerCola().concat([[fecha, m, evento]]).slice(-200)));
+  ALMACEN.setItem(COLA, JSON.stringify(leerCola().concat([[fecha, m, evento]]).slice(-600)));
   if (evento === "rapido-intento") return;
   clearTimeout(envioCola); envioCola = setTimeout(mandarCola, 400);
 }
@@ -147,13 +147,16 @@ async function mandarCola() {
     const s = tengoCuenta() ? laCuenta().ficha : "";      // 19/12: con la sesión, para que cuenten los trofeos
     const r = await fetch(SERVIDOR + "/apuntar", { method: "POST", body: JSON.stringify({ j: jugador(), e: env.e, id: env.id, ...(s ? { s } : {}) }), keepalive: true, signal: corta.signal });
     bien = r.ok || r.status === 400;                   // 400: no lo va a querer nunca, no se repite
-    if (r.status === 401) { if (s) caducada(s); else if (!laCuenta()) bien = true; }      // es de una cuenta: espera a que vuelva a entrar
+    if (r.status === 401) { // es de una cuenta y aquí no está abierta: se guarda y se le pide que entre
+      if (s) caducada(s); else if (!laCuenta()) { ponCuenta({ ficha: "", nombre: nombreGuardado() }); verCuenta(); } }
   } catch (e) { /* sin conexión */ }
   clearTimeout(reloj); enviando = false;
   if (!bien) return;
   try { if ((JSON.parse(ALMACEN.getItem(ENVIO)) || {}).id === env.id) ALMACEN.removeItem(ENVIO); } catch (e) {}
   if (leerCola().some((x) => x[2] !== "rapido-intento")) mandarCola();
 }
+const porMandar = () => leerCola().length > 0 || ALMACEN.getItem(ENVIO) !== null;
+async function vaciaCola() { const fin = Date.now() + 6000; while (porMandar() && Date.now() < fin) { await Promise.race([mandarCola(), new Promise((r) => setTimeout(r, 6000))]); if (porMandar()) await new Promise((r) => setTimeout(r, 250)); } return !porMandar(); }      // antes de salir o cambiar de cuenta
 addEventListener("pagehide", mandarCola); addEventListener("online", mandarCola);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") mandarCola(); });
 setTimeout(mandarCola, 3000);                          // lo que quedara de la última vez
@@ -192,7 +195,7 @@ function abrirResumen(r) {
     if (v) pon({ ...f, orden: v }, x + "victoria", w || 1); pon(f, x + "intento", c); pon(f, x + "derrota", e);
   }
   for (const [j, evento] of r.club || []) filas.push({ fecha: "", modo: "club", evento: "rapido-" + evento, jugador: r.jugadores[j], n: 1 });
-  if (Array.isArray(r.cuentas)) { CON_CUENTA ??= new Set(); r.cuentas.forEach((i) => CON_CUENTA.add(r.jugadores[i])); (r.nuevas || []).forEach((c) => CON_CUENTA.add(c)); }      // 19/12: quién tiene cuenta (solo ellos salen en el ranking de trofeos)
+  if (Array.isArray(r.cuentas)) { CON_CUENTA ??= new Set(); r.cuentas.forEach((i) => CON_CUENTA.add(partir(r.jugadores[i])[1])); (r.nuevas || []).forEach((c) => CON_CUENTA.add(c)); }      // 19/12: quién tiene cuenta (solo ellos salen en el ranking de trofeos)
   return filas;
 }
 let LIGAS_PUB = null;
@@ -263,12 +266,12 @@ async function verMarcador() {
     const todas = await filasMarcador();
     if (todas) await pintarMarcador(todas);
     if (VIVO && !hayDias(hoy)) traeDias(hoy);            // el día sigue abierto aquí y en el servidor ya está cerrado
-    if (VIVO && ALMACEN.getItem(MIAS) === null && Object.keys(loMio().dias).length) setTimeout(guardaMias, 4000);
+    if (VIVO && ALMACEN.getItem(MIAS) === null) guardaMias();
   } catch (e) { /* sin marcador */ }
 }
 // Una sola vez por navegador: tus filas de los primeros días, para que no falten PB ni logros sin bajar esos días en cada visita
 async function guardaMias() {
-  if (document.documentElement.classList.contains("jugando") || ALMACEN.getItem(MIAS) !== null) return;
+  
   await traeDias("viejos"); if (!VIVO || !hayDias("viejos")) return;
   ALMACEN.setItem(MIAS, JSON.stringify((FILAS_DE.get(idJugador()) || []).filter((f) => f.fecha && f.fecha <= "2026-12-18"))); verClub();
 }
@@ -356,7 +359,7 @@ const enPeriodo = (m, f) => SEMANAL(m) ? f >= PRIMERA_SEMANA && semanaDe(f) === 
 function porSemanas(dias) { const s = new Map(); for (const [f, p] of dias) if (f >= PRIMERA_SEMANA) { const k = semanaDe(f); s.set(k, (s.get(k) ?? 1000) + p - 1000); } for (const [k, v] of s) s.set(k, Math.max(0, v)); return s; }      // el mínimo de 0, al final (no depende del orden de los días)
 const PUNTOS_SRV = new Map();
 let CON_CUENTA = null;                                 // jugadores con cuenta, del ranking del servidor (null: no lo sabemos, salen todos)
-const salePorCuenta = (j) => !CON_CUENTA || CON_CUENTA.has(j) || CON_CUENTA.has(partir(j)[1]);                          // jugador|fecha|modo -> puntos, del ranking del servidor
+const salePorCuenta = (j) => !CON_CUENTA || CON_CUENTA.has(partir(j)[1]);                          // jugador|fecha|modo -> puntos, del ranking del servidor
 const clavePuntos = (m) => `reto-cintia-puntos-${hoy}-${m}`;
 // Tus puntos de hoy: los del navegador si son de hace menos de 2,5 min (el ranking del servidor va con 1-2 min de retraso); si no, los del servidor
 // (otro aparato, la web de antes, datos borrados). Revisión 18/12.

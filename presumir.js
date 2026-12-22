@@ -75,8 +75,10 @@ function puntosSolos() {
   const d = hoyP != null && P.puntosAntes && P.puntosAntes.m === P.modo ? hoyP - P.puntosAntes.p : null;
   return { grande: miles(p), texto: `<i class="r-tro">trofeos${d === null ? "" : ` <em class="${d < 0 ? "baja" : "sube"}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${Math.abs(d)}</em>`}</i>Tu puesto sale en un minuto.` };
 }
+// 22/12: con la sesión caducada no se apunta nada hasta que entre; se guarda, y se le dice
+const sinSesion = () => (!conSuEquipo() && laCuenta() && !tengoCuenta() ? { grande: "!", texto: `Tu sesión ha caducado. Entra y se apunta este combate. <button type="button" class="enlace" data-abre-cuenta="entrar">Entrar</button>` } : null);
 function cartelPresumir(gano, tumbados, boton = true) {
-  const p = miPuesto(gano) || puntosSolos() || porDelante(comoVas(gano, tumbados));
+  const p = sinSesion() || miPuesto(gano) || puntosSolos() || porDelante(comoVas(gano, tumbados));
   return p ? `<div class="r-presume"><p><b>${p.grande}</b><span>${p.texto}</span></p>${boton ? '<button type="button" class="enlace" id="r-copiar">Compartir mi resultado</button>' : ""}</div>` : "";
 }
 function compartirResultado(gano, tumbados) {
@@ -142,7 +144,7 @@ function lineaInsta() {
 // tu puesto, los PB y la racha. Sin la lista de logros, sin ofertas de ropa y sin «Compartir mi resultado» (lo usaban 14 de 5.800).
 // Al ganar, todo sigue como estaba.
 function resumenDerrota(tumbados) {
-  const p = miPuesto(false) || puntosSolos() || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
+  const p = sinSesion() || miPuesto(false) || puntosSolos() || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
   const filas = [p ? `<div class="r-m-puesto"><b>${p.grande}</b><span>${p.texto.replace(/ en modo [A-Za-zÁ-ú]+/, "")}</span></div>` : "",
     q && q.total ? `<div class="r-m-pb"><b>+${q.total} PB</b><span>Tienes ${miles(q.saldo)}.</span></div>` : "",
     esCasi(false, tumbados) ? `<div class="r-m-casi"><b>A ${6 - tumbados}</b><span>de ganarle. <button type="button" class="enlace" id="r-casi">Compartir mi carta</button></span></div>` : "",
