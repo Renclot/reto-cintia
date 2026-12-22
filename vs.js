@@ -448,41 +448,70 @@ function fraseVs(a, b) {
   if (gano) return a >= 4 ? "Muy fácil, eh" : a === 1 ? "No me lo puedo creer" : "Soy un genio";
   return b >= 4 ? "Lo mío es surrealista" : b === 1 ? "¡Qué locura!" : "La vida es durísima";
 }
-// La tarjeta del resultado, vertical (historias y estados), con las bandas del «VS» del juego: tu equipo arriba (azul), el del rival abajo
-// (rojo), el marcador en medio y la frase en la caja de texto. Los debilitados quedan en sombra, la banda de quien pierde se oscurece y lo que
-// el rival no ha enseñado es una Ball. Arriba y abajo queda aire: ahí ponen lo suyo Instagram y WhatsApp. Lleva a la web, no al reto.
+// Quién estaba en el campo al acabar: el activo o, si ya había caído, el último que salió por ese lado
+function ultimoVs(l) {
+  const mons = P.R.b.sides[l].pokemon, activo = mons.find((p) => p.isActive);
+  if (activo) return activo;
+  const linea = P.R.b.log.findLast((x) => /^\|(switch|drag)\|/.test(x) && x.startsWith(`p${l + 1}a`, x.indexOf("|", 1) + 1));
+  const nombre = linea ? linea.split("|")[2].replace(/^p\da: /, "") : "";
+  return mons.find((p) => !p.oculto && p.name === nombre) || mons.find((p) => !p.oculto) || mons[0];
+}
+// La tarjeta del resultado, vertical (historias y estados), como un cartel de combate con los gráficos del juego: partida en diagonal, los dos
+// Pokémon del final en grande (tú arriba, el rival abajo) y el resto del equipo en pequeño. El lado de quien gana brilla; el otro se apaga y los
+// debilitados salen en gris. Lo que el rival no ha enseñado es una Ball. Arriba y abajo queda aire para Instagram y WhatsApp. Lleva a la web, no al reto.
 async function tarjetaVs() {
   const R = P.R, W = 1080, H = 1920, c = document.createElement("canvas"), g = c.getContext("2d"), NOCHE = "#211629", ORO = "#ffe05a", { gano, empate } = V.fin;
   c.width = W; c.height = H;
   await document.fonts.load('64px "Platino"', "RETO").catch(() => {});
-  const lados = R.b.sides.map((s) => s.pokemon), [a, b] = R.b.sides.map((s) => s.pokemonLeft);
-  const [banda, ball, texto, ...fotos] = await Promise.all([traerImg("img/vs/banda_tu.png"), traerImg("img/platino/ball.png"), traerImg("img/platino/texto_marco.png"), ...lados.map((l) => Promise.all(l.map((p) => (p.oculto ? null : traerImg(sprite(p.baseSpecies.num))))))]);
+  const lados = R.b.sides.map((s) => s.pokemon), [a, b] = R.b.sides.map((s) => s.pokemonLeft), heroe = [ultimoVs(0), ultimoVs(1)];
+  const [banda, ball, texto, suelo, ...fotos] = await Promise.all([...["vs/banda_tu", "platino/ball", "platino/texto_marco", "platino/suelo_ella"].map((x) => traerImg(`img/${x}.png`)), ...lados.map((l) => Promise.all(l.map((p) => (p.oculto ? null : traerImg(sprite(p.baseSpecies.num))))))]);
   g.imageSmoothingEnabled = false;
-  g.fillStyle = NOCHE; g.fillRect(0, 0, W, H);
-  const pix = (t, x, y, tam, color, alinea = "left", ancho = 0, sombra = "#110713") => { g.textAlign = alinea; do g.font = `400 ${tam}px "Platino", monospace`; while (ancho && g.measureText(t).width > ancho && (tam -= 4) > 24); if (sombra) { g.fillStyle = sombra; g.fillText(t, x + tam / 16, y + tam / 16); } g.fillStyle = color; g.fillText(t, x, y); };
-  const sombra = (im) => { const d = document.createElement("canvas"), q = d.getContext("2d"); d.width = im.width; d.height = im.height; q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-atop"; q.fillStyle = "rgba(24, 14, 32, .78)"; q.fillRect(0, 0, d.width, d.height); return d; };
-  const ALTO = 500, arriba = [280, 1040];
-  lados.forEach((mons, l) => {
-    const y = arriba[l], gana = !empate && gano === (l === 0);
-    g.save(); g.beginPath(); g.rect(0, y, W, ALTO); g.clip();
-    g.fillStyle = "#5a92e6"; g.fillRect(0, y, W, ALTO);
-    if (banda) for (let x = 0; x < W; x += 2048) g.drawImage(banda, x, y, 2048, ALTO);
-    if (l) { g.globalCompositeOperation = "color"; g.fillStyle = "#e0483c"; g.fillRect(0, y, W, ALTO); g.globalCompositeOperation = "source-over"; }
-    if (!empate && !gana) { g.fillStyle = "rgba(33, 22, 41, .55)"; g.fillRect(0, y, W, ALTO); }
-    mons.forEach((p, k) => {
-      const x = 180 + (k % 3) * 360, base = y + (k < 3 ? 250 : 500), im = fotos[l][k];
-      if (im) g.drawImage(p.fainted ? sombra(im) : im, x - 160, base - (k < 3 ? 280 : 300), 320, 320);
-      else if (ball) g.drawImage(ball, x - 52, base - 177, 104, 104);
+  const letra = (t, x, y, tam, color, alinea = "left", ancho = 0, borde = NOCHE) => {
+    g.textAlign = alinea; do g.font = `400 ${tam}px "Platino", monospace`; while (ancho && g.measureText(t).width > ancho && (tam -= 4) > 24);
+    const z = Math.max(3, Math.round(tam / 16)); g.fillStyle = borde;
+    if (borde) for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2], [-1, 2]]) g.fillText(t, x + dx * z, y + dy * z);
+    g.fillStyle = color; g.fillText(t, x, y);
+  };
+  // El dibujo recortado a lo que ocupa, en gris si está debilitado
+  const figura = (im, gris) => {
+    const d = document.createElement("canvas"), q = d.getContext("2d", { willReadFrequently: true }); d.width = im.width; d.height = im.height; q.drawImage(im, 0, 0);
+    const px = q.getImageData(0, 0, d.width, d.height).data; let x0 = d.width, y0 = d.height, x1 = 0, y1 = 0;
+    for (let i = 3; i < px.length; i += 4) if (px[i]) { const n = (i - 3) / 4, x = n % d.width, y = (n - x) / d.width; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+    if (gris) { q.globalCompositeOperation = "saturation"; q.fillStyle = "#808080"; q.fillRect(0, 0, d.width, d.height); q.globalCompositeOperation = "destination-in"; q.drawImage(im, 0, 0); }
+    return { d, x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+  // Apoyada en (x, y) por abajo y al centro; `gira` la pone mirando al otro lado
+  const pon = (f, x, y, z, gira) => { g.save(); g.translate(x, y); if (gira) g.scale(-1, 1); g.drawImage(f.d, f.x, f.y, f.w, f.h, Math.round(-f.w * z / 2), -f.h * z, f.w * z, f.h * z); g.restore(); };
+  // La diagonal, en escalones de píxel gordo
+  const corte = (x) => 1108 - Math.round(x / 24) * 7, camino = (l, mas) => { g.beginPath(); g.moveTo(0, l ? H : 0); for (let x = 0; x < W; x += 24) { g.lineTo(x, corte(x) + mas); g.lineTo(x + 24, corte(x) + mas); } g.lineTo(W, l ? H : 0); g.closePath(); };
+  [0, 1].forEach((l) => {
+    const gana = !empate && gano === (l === 0), pierde = !empate && !gana, y0 = l ? 760 : 0;
+    g.save(); camino(l, 0); g.clip();
+    g.fillStyle = "#5a92e6"; g.fillRect(0, y0, W, H);
+    if (banda) for (let y = y0; y < H; y += 1160) g.drawImage(banda, l ? -700 : 0, y, 5120, 1160);
+    if (l) { g.globalCompositeOperation = "color"; g.fillStyle = "#e0483c"; g.fillRect(0, y0, W, H); g.globalCompositeOperation = "source-over"; }
+    if (pierde) { g.fillStyle = "rgba(33, 22, 41, .62)"; g.fillRect(0, y0, W, H); }
+    const px = l ? 742 : 338, py = l ? 1500 : 880, h = heroe[l], im = h && fotos[l][lados[l].indexOf(h)];
+    if (suelo) { g.globalAlpha = pierde ? 0.45 : 1; g.drawImage(suelo, px - 315, py - 90, 630, 155); g.globalAlpha = 1; }
+    if (im) { const f = figura(im, h.fainted), z = Math.min(9, Math.floor(600 / f.w), Math.floor((l ? 500 : 560) / f.h)); pon(f, px, py, z, l === 0); }
+    // Destellos de píxel para quien gana
+    if (gana) for (const [dx, dy, z] of [[-290, -430, 12], [-200, -560, 8], [30, -590, 12], [250, -470, 8], [300, -330, 12], [-310, -210, 8], [310, -150, 8], [170, -585, 6]]) {
+      const x = px + (l ? -dx : dx), y = py + dy; g.fillStyle = ORO; g.fillRect(x - z * 2, y, z * 5, z); g.fillRect(x, y - z * 2, z, z * 5); g.fillStyle = "#fff"; g.fillRect(x - z, y, z * 3, z); g.fillRect(x, y - z, z, z * 3);
+    }
+    // El resto del equipo, de dos en dos
+    lados[l].filter((p) => p !== h).forEach((p, k) => {
+      const x = (l ? 118 : 770) + (k % 2) * 196, y = (l ? 1210 : 470) + (k >> 1) * 158, i = fotos[l][lados[l].indexOf(p)];
+      if (i) { g.globalAlpha = p.fainted ? 0.8 : 1; pon(figura(i, p.fainted), x, y, 2, l === 0); g.globalAlpha = 1; } else if (ball) g.drawImage(ball, x - 39, y - 110, 78, 78);
     });
     g.restore();
-    if (gana) { g.fillStyle = ORO; g.fillRect(0, y - 8, W, 8); g.fillRect(0, y + ALTO, W, 8); }
   });
-  pix("RETO CINTIA", W / 2, 180, 112, ORO, "center"); pix(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, 244, 44, "#fff", "center");
-  pix(empate ? "¡Empate!" : `¡Gana ${gano ? V.yo : V.rival}!`, W / 2, 872, 88, ORO, "center", W - 80);
-  pix(`${a}-${b}`, W / 2, 1008, 128, "#fff", "center");
-  pix(V.yo, 40, 996, 56, "#fff", "left", 370); pix(V.rival, W - 40, 996, 56, "#fff", "right", 370);
-  if (texto) g.drawImage(texto, 2, 2, 252, 43, 36, 1580, 1008, 172);
-  pix(fraseVs(a, b), 84, 1690, 80, "#515159", "left", 830, texto ? "#c8c8d0" : null);
+  // El filo entre los dos lados
+  g.save(); g.beginPath(); for (let x = 0; x < W; x += 24) g.rect(x, corte(x) - 12, 24, 24); g.fillStyle = NOCHE; g.fill(); g.beginPath(); for (let x = 0; x < W; x += 24) g.rect(x, corte(x) - 4, 24, 8); g.fillStyle = ORO; g.fill(); g.restore();
+  letra("RETO CINTIA", W / 2, 190, 128, ORO, "center"); letra(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, 256, 44, "#fff", "center");
+  letra(`${a}-${b}`, W / 2, 1022, 224, "#fff", "center");
+  letra(V.yo, 40, 996, 64, !empate && gano ? ORO : "#fff", "left", 320); letra(V.rival, W - 40, 962, 64, !empate && !gano ? ORO : "#fff", "right", 320);
+  if (texto) g.drawImage(texto, 2, 2, 252, 43, 36, 1570, 1008, 215); else { g.fillStyle = "#f8f8f8"; g.fillRect(36, 1570, 1008, 215); }
+  const gris = "#515159"; letra(empate ? "¡Empate!" : `¡${gano ? V.yo : V.rival} ha ganado!`, 88, 1660, 68, gris, "left", 820, null); letra(fraseVs(a, b), 88, 1744, 68, "#3a64b4", "left", 820, null);
   return new Promise((ok) => { try { c.toBlob((x) => ok(x), "image/png"); } catch (e) { ok(null); } });
 }
 async function compartirVs(boton) {
