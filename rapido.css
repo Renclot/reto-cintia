@@ -94,7 +94,7 @@
 .mira .r-ataques button { opacity: .4; } .mira .r-ataques .elegido { opacity: 1; outline: 4px solid #fff; outline-offset: -4px; } .r-ataques button:disabled:not(.elegido) { opacity: .4; }
 .r-ataques .r-explica { display: none; grid-column: 1 / -1; min-height: 44px; background: var(--panel); color: #fff; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
 .r-ataques .r-saca { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px; align-items: center; min-height: 100px; background: var(--panel); color: #fff; padding: 6px 8px 6px 4px; }
-.r-saca > img { width: 80px; height: 80px; margin: 0 -8px; } .r-saca > span { display: grid; gap: 4px; } .r-saca b { font-size: 17px; } .r-saca .tipo { width: 48px; height: 21px; image-rendering: auto; } .r-saca .ps { height: 8px; } .r-saca small { font-size: 13px; } .r-saca.caido img { filter: grayscale(1) brightness(.6); }
+.r-saca > img { width: 80px; height: 80px; margin: 0 -8px; } .r-saca > span { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } .r-saca b { font-size: 17px; white-space: nowrap; } .r-saca .tipo { width: 48px; height: 21px; image-rendering: auto; } .r-saca .ps { height: 8px; } .r-saca small { font-size: 13px; } .r-saca.caido img { filter: grayscale(1) brightness(.6); }
 .r-equipo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 0 8px calc(8px + env(safe-area-inset-bottom)); box-sizing: border-box; background: var(--noche); } .cambia .r-equipo { display: none; } .cambia .r-ataques { padding-bottom: 12px; }
 .r-equipo button { padding: 0 4px 5px; min-width: 0; background: var(--panel); } .r-equipo .activo { background: #fff; } .r-equipo .caido { background: none; box-shadow: inset 0 0 0 1px var(--panel); }
 .r-equipo img { width: 100%; height: 48px; object-fit: contain; display: block; } .r-equipo .caido img { filter: grayscale(1) brightness(.6); } .r-equipo .ps { height: 6px; }
@@ -312,3 +312,5 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 @media (max-width: 799px) and (orientation: portrait) { #r-juego.platino { grid-template-rows: auto calc(192px * var(--k)) auto auto 1fr; } #r-juego.platino .r-arriba { grid-row: 1; } #r-juego.platino .r-ataques { grid-row: 3; } #r-juego.platino .r-equipo { grid-row: 4; } }
 
 #r-juego.platino .r-hab, #r-juego.platino .r-cae { z-index: 4; }      /* 21/12 (Pau): al temblar con un golpe, el lado hacía capa propia (transform) y su caja de vida quedaba debajo del clima y de la peana rival; ahora el temblor mueve el margen (r-golpe), que no crea capa, y las cajas siguen encima de todo */
+@media (max-width: 400px) and (orientation: portrait) { .r-ataques .r-saca b { font-size: 16px; font-stretch: 78%; } }      /* 22/12: «Kangaskhan» se salía de su casilla en móviles de 360 */
+.r-juego .r-m-puesto .enlace { color: var(--oro); padding: 0; }      /* 22/12: «Entrar» y «Crear cuenta» iban en azul sobre fondo oscuro */
