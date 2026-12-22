@@ -278,7 +278,7 @@ function cartelPremio(p, oferta = "") {
 // ---------- dibujos ----------
 const ent = (s, z = 2, clase = "") => `<i class="ent ${clase}" style="--z:${z};--c:${s % 15};--f:${Math.floor(s / 15)};--a:${ALTO[s]}"></i>`;
 const banda = (b) => `background-image:url(img/club/${b}.png)`;
-addEventListener("error", (e) => { if (e.target.classList && e.target.classList.contains("bola")) e.target.style.visibility = "hidden"; }, true);      // 22/12: si una Ball no carga, hueco y no el icono de imagen rota
+addEventListener("error", (e) => { if (e.target.matches && e.target.matches("img.bola, .bolas img")) e.target.style.visibility = "hidden"; }, true);      // 22/12: si una Ball no carga, hueco y no el icono de imagen rota
 const ballDe = (p) => `<img class="bola" src="img/club/ball_${p}.webp" alt="">`;
 const tituloDe = (t) => (t && t !== "0" ? COSA.get("t" + t).n : ""), tituloHtml = (t) => (tituloDe(t) ? `<em class="ep${rareza(t)}">${tituloDe(t)}</em>` : "");
 const colorDe = (v) => (COLORES[v.n] ? "nc-" + v.n : "");

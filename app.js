@@ -218,7 +218,7 @@ function diasDe(que) {
   return VIVO.dias.filter(([f]) => f === hoy || (que === "semana" ? f >= PRIMERA_SEMANA && semanaDe(f) === semanaDe(hoy) : que === "liga" ? f >= lunes(hoy) && f <= hoy : muro ? muro.has(f) : que === "viejos" ? f <= "2026-12-18" : que === "todo" || f === que));
 }
 const hayDias = (que) => !VIVO || diasDe(que).every(([f]) => PARTES.has(f));
-let trayendo = null, falloDias = 0;
+let trayendo = null, falloDias = 0, reintentos = 0;
 function traeDias(que) {
   if (!VIVO) return Promise.resolve();
   if (trayendo) return trayendo.then(() => traeDias(que));
@@ -226,7 +226,7 @@ function traeDias(que) {
   if (que !== "viejos" && que !== "nada" && (PARTES.get("ropa") || {}).v !== VIVO.ropa && (faltan.length || !PARTES.has("ropa"))) faltan.push(["ropa", VIVO.ropa]);
   if (!faltan.length || Date.now() - falloDias < 20000) return Promise.resolve();
   trayendo = Promise.allSettled(faltan.map(async ([f, v]) => PARTES.set(f, { v, r: await baja(`${SERVIDOR}/ranking-dia?f=${f}&v=${v}`, 12000) }))).then((l) => {
-    trayendo = null; if (l.some((x) => x.status === "rejected")) falloDias = Date.now();
+    trayendo = null; if (!l.some((x) => x.status === "rejected")) reintentos = 0; else { falloDias = Date.now(); if (reintentos++ < 2) setTimeout(verRanking, 21000); }      // dos intentos solos y para: si el servidor está mal, no insistir
     if (VIVO) pintarMarcador(juntaPartes());
   });
   return trayendo;
@@ -428,7 +428,7 @@ function reinicioSemana() {
 }
 function verRanking() {
   const cuando = RK("rk-cuando"), rapido = rkRapido, deHoy = cuando === "hoy", lloron = $("rk-lloron");
-  const deTope = rapido && RK("rk-modo") === "tope"; $("rk-semana").hidden = !deTope;      // 22/12: «Esta semana» de Renclot; en Aleatorio ya es la primera
+  const deTope = rapido && RK("rk-modo") === "tope"; const rs = $("rk-semana"); if (rs) rs.hidden = !deTope;      // 22/12: «Esta semana» de Renclot; en Aleatorio ya es la primera
   if (cuando === "semana" && !deTope) { document.querySelector("input[name=rk-cuando][value=hoy]").checked = true; return verRanking(); }
   const semTope = cuando === "semana", semana = rapido && SEMANAL(RK("rk-modo")), etHoy = document.querySelector("input[name=rk-cuando][value=hoy] + span");
   if (etHoy) etHoy.textContent = semana ? "Esta semana" : "Hoy";
