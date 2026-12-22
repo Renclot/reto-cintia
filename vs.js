@@ -17,10 +17,10 @@ const SIN_SERVIDOR = 8000;
 
 // Las dice Renclot en sus directos (lista y de dónde salen: _claude/cintia/REACCIONES_VS.md). Mismo número que en el servidor (0-15).
 const REACCIONES = [
-  { t: "¡Qué locura!", son: "golpazo" }, { t: "Qué barbaridad", son: "golpe" }, { t: "No me lo puedo creer", son: "golpecito" }, { t: "Ni de coña", son: "golpe" },
-  { t: "¿Dónde vas, amigo?", son: "boton" }, { t: "La vida es durísima", son: "golpecito" }, { t: "Es lo que hay, mi rey", son: "boton" }, { t: "Soy un genio", son: "golpazo" },
-  { t: "Absolute cinema", son: "ball" }, { t: "Mucha calma", son: "boton" }, { t: "No falles, porfa", son: "golpecito" }, { t: "Adiós, adiós", son: "golpazo" },
-  { t: "Estamos sólidos", son: "ball" }, { t: "Lo mío es surrealista", son: "golpecito" }, { t: "Pobrecillo mío", son: "golpe" }, { t: "GG, mi rey", son: "ball" },
+  { t: "¿Dónde vas, amigo?", son: "boton" }, { t: "Muy fácil, eh", son: "golpe" }, { t: "Te jodes, campeón", son: "golpazo" }, { t: "No me mata ni de coña", son: "golpe" },
+  { t: "Te meto una paliza", son: "golpazo" }, { t: "La vida es durísima", son: "golpecito" }, { t: "Es lo que hay", son: "boton" }, { t: "Soy un genio", son: "golpazo" },
+  { t: "Pobrecillo mío", son: "golpe" }, { t: "Adiós, adiós", son: "golpazo" }, { t: "No me jodas", son: "golpecito" }, { t: "¡Qué locura!", son: "golpazo" },
+  { t: "No me lo puedo creer", son: "golpecito" }, { t: "Me cago en mi vida", son: "golpecito" }, { t: "Absolute cinema", son: "ball" }, { t: "GG", son: "ball" },
 ];
 
 const V = {
@@ -440,39 +440,50 @@ function pintarRevanchaVs() {
   t.hidden = !(V.revSuya || V.revCaducada);
   t.textContent = V.revCaducada ? "La revancha ha caducado." : `${V.rival} quiere la revancha`;
 }
-// La tarjeta del resultado, con las bandas del «VS» del juego: tu equipo arriba (azul), el del rival abajo (rojo) y el marcador en medio.
-// Los debilitados quedan en sombra, la banda de quien pierde se oscurece y lo que el rival no ha enseñado es una Ball. Lleva a la web, no al reto.
+// La frase de la tarjeta, según cómo ha acabado: expresiones de Renclot, sin tacos (la tarjeta sale de la web)
+function fraseVs(a, b) {
+  const { gano, empate, motivo } = V.fin;
+  if (empate) return "Absolute cinema";
+  if (motivo !== "ko") return gano ? "Adiós, adiós" : "Es lo que hay";
+  if (gano) return a >= 4 ? "Muy fácil, eh" : a === 1 ? "No me lo puedo creer" : "Soy un genio";
+  return b >= 4 ? "Lo mío es surrealista" : b === 1 ? "¡Qué locura!" : "La vida es durísima";
+}
+// La tarjeta del resultado, vertical (historias y estados), con las bandas del «VS» del juego: tu equipo arriba (azul), el del rival abajo
+// (rojo), el marcador en medio y la frase en la caja de texto. Los debilitados quedan en sombra, la banda de quien pierde se oscurece y lo que
+// el rival no ha enseñado es una Ball. Arriba y abajo queda aire: ahí ponen lo suyo Instagram y WhatsApp. Lleva a la web, no al reto.
 async function tarjetaVs() {
-  const R = P.R, W = 1200, H = 630, c = document.createElement("canvas"), g = c.getContext("2d"), NOCHE = "#211629", ORO = "#ffe05a", { gano, empate } = V.fin;
+  const R = P.R, W = 1080, H = 1920, c = document.createElement("canvas"), g = c.getContext("2d"), NOCHE = "#211629", ORO = "#ffe05a", { gano, empate } = V.fin;
   c.width = W; c.height = H;
   await document.fonts.load('64px "Platino"', "RETO").catch(() => {});
-  const lados = R.b.sides.map((s) => s.pokemon);
-  const [banda, ball, ...fotos] = await Promise.all([traerImg("img/vs/banda_tu.png"), traerImg("img/platino/ball.png"), ...lados.map((l) => Promise.all(l.map((p) => (p.oculto ? null : traerImg(sprite(p.baseSpecies.num))))))]);
+  const lados = R.b.sides.map((s) => s.pokemon), [a, b] = R.b.sides.map((s) => s.pokemonLeft);
+  const [banda, ball, texto, ...fotos] = await Promise.all([traerImg("img/vs/banda_tu.png"), traerImg("img/platino/ball.png"), traerImg("img/platino/texto_marco.png"), ...lados.map((l) => Promise.all(l.map((p) => (p.oculto ? null : traerImg(sprite(p.baseSpecies.num))))))]);
   g.imageSmoothingEnabled = false;
   g.fillStyle = NOCHE; g.fillRect(0, 0, W, H);
-  const pix = (t, x, y, tam, color, alinea = "left", ancho = 0) => { g.textAlign = alinea; do g.font = `400 ${tam}px "Platino", monospace`; while (ancho && g.measureText(t).width > ancho && (tam -= 4) > 24); g.fillStyle = "#110713"; g.fillText(t, x + tam / 16, y + tam / 16); g.fillStyle = color; g.fillText(t, x, y); };
+  const pix = (t, x, y, tam, color, alinea = "left", ancho = 0, sombra = "#110713") => { g.textAlign = alinea; do g.font = `400 ${tam}px "Platino", monospace`; while (ancho && g.measureText(t).width > ancho && (tam -= 4) > 24); if (sombra) { g.fillStyle = sombra; g.fillText(t, x + tam / 16, y + tam / 16); } g.fillStyle = color; g.fillText(t, x, y); };
   const sombra = (im) => { const d = document.createElement("canvas"), q = d.getContext("2d"); d.width = im.width; d.height = im.height; q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-atop"; q.fillStyle = "rgba(24, 14, 32, .78)"; q.fillRect(0, 0, d.width, d.height); return d; };
-  const ALTO = 216, arriba = [64, H - ALTO];
+  const ALTO = 500, arriba = [280, 1040];
   lados.forEach((mons, l) => {
     const y = arriba[l], gana = !empate && gano === (l === 0);
     g.save(); g.beginPath(); g.rect(0, y, W, ALTO); g.clip();
     g.fillStyle = "#5a92e6"; g.fillRect(0, y, W, ALTO);
-    if (banda) for (let x = 0; x < W; x += 1024) g.drawImage(banda, x, y, 1024, ALTO);
+    if (banda) for (let x = 0; x < W; x += 2048) g.drawImage(banda, x, y, 2048, ALTO);
     if (l) { g.globalCompositeOperation = "color"; g.fillStyle = "#e0483c"; g.fillRect(0, y, W, ALTO); g.globalCompositeOperation = "source-over"; }
     if (!empate && !gana) { g.fillStyle = "rgba(33, 22, 41, .55)"; g.fillRect(0, y, W, ALTO); }
     mons.forEach((p, k) => {
-      const x = 100 + k * 200, im = fotos[l][k];
-      if (im) g.drawImage(p.fainted ? sombra(im) : im, x - 120, y + ALTO - 236, 240, 240);
-      else if (ball) g.drawImage(ball, x - 39, y + ALTO / 2 - 39, 78, 78);
+      const x = 180 + (k % 3) * 360, base = y + (k < 3 ? 250 : 500), im = fotos[l][k];
+      if (im) g.drawImage(p.fainted ? sombra(im) : im, x - 160, base - (k < 3 ? 280 : 300), 320, 320);
+      else if (ball) g.drawImage(ball, x - 52, base - 177, 104, 104);
     });
     g.restore();
-    if (gana) { g.fillStyle = ORO; g.fillRect(0, y - 6, W, 6); g.fillRect(0, y + ALTO, W, 6); }
+    if (gana) { g.fillStyle = ORO; g.fillRect(0, y - 8, W, 8); g.fillRect(0, y + ALTO, W, 8); }
   });
-  pix("RETO CINTIA", 32, 46, 44, ORO); pix(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W - 32, 44, 32, "#fff", "right");
-  const nombre = (l) => { const gana = !empate && gano === (l === 0), t = l ? V.rival : V.yo; pix(gana ? `¡Gana ${t}!` : t, l ? W - 32 : 32, 364, 56, gana ? ORO : "#fff", l ? "right" : "left", 400); };
-  nombre(0); nombre(1);
-  pix(`${R.b.sides[0].pokemonLeft}-${R.b.sides[1].pokemonLeft}`, W / 2, 392, 144, ORO, "center");
-  return new Promise((ok) => { try { c.toBlob((b) => ok(b), "image/png"); } catch (e) { ok(null); } });
+  pix("RETO CINTIA", W / 2, 180, 112, ORO, "center"); pix(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, 244, 44, "#fff", "center");
+  pix(empate ? "¡Empate!" : `¡Gana ${gano ? V.yo : V.rival}!`, W / 2, 872, 88, ORO, "center", W - 80);
+  pix(`${a}-${b}`, W / 2, 1008, 128, "#fff", "center");
+  pix(V.yo, 40, 996, 56, "#fff", "left", 370); pix(V.rival, W - 40, 996, 56, "#fff", "right", 370);
+  if (texto) g.drawImage(texto, 2, 2, 252, 43, 36, 1580, 1008, 172);
+  pix(fraseVs(a, b), 84, 1690, 80, "#515159", "left", 830, texto ? "#c8c8d0" : null);
+  return new Promise((ok) => { try { c.toBlob((x) => ok(x), "image/png"); } catch (e) { ok(null); } });
 }
 async function compartirVs(boton) {
   const { gano, empate } = V.fin, a = P.R.b.sides[0].pokemonLeft, b = P.R.b.sides[1].pokemonLeft;
