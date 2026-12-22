@@ -15,12 +15,12 @@ const enlaceVs = (codigo) => (EN_CASA ? `${location.origin}${location.pathname}?
 const ESPERAS = [1000, 2000, 4000, 8000];              // reintentos al caerse la conexión; luego, cada 8 s
 const SIN_SERVIDOR = 8000;
 
-// Propuesta (_claude/cintia/REACCIONES_VS.md): pendiente de que Renclot las cambie y las apruebe antes de publicar. Mismo número que en el servidor (0-15).
+// Las dice Renclot en sus directos (lista y de dónde salen: _claude/cintia/REACCIONES_VS.md). Mismo número que en el servidor (0-15).
 const REACCIONES = [
-  { t: "¡Toma ya!", son: "golpazo" }, { t: "Jajajaja", son: "boton" }, { t: "¿Eso es todo?", son: "golpecito" }, { t: "Qué potra tienes", son: "golpe" },
-  { t: "Me cago en la mar", son: "golpazo" }, { t: "Hackeeeer", son: "golpe" }, { t: "Ni lo has visto venir", son: "golpazo" }, { t: "Uf, por los pelos", son: "golpecito" },
-  { t: "GG", son: "ball" }, { t: "¿Eliges hoy o mañana?", son: "boton" }, { t: "Esto lo gano yo", son: "golpe" }, { t: "Noooo, mi Pokémon", son: "golpecito" },
-  { t: "Crítico de manual", son: "golpazo" }, { t: "Eres malísimo", son: "golpe" }, { t: "Me rindo. Es broma", son: "boton" }, { t: "¡Qué combate!", son: "ball" },
+  { t: "¡Qué locura!", son: "golpazo" }, { t: "Qué barbaridad", son: "golpe" }, { t: "No me lo puedo creer", son: "golpecito" }, { t: "Ni de coña", son: "golpe" },
+  { t: "¿Dónde vas, amigo?", son: "boton" }, { t: "La vida es durísima", son: "golpecito" }, { t: "Es lo que hay, mi rey", son: "boton" }, { t: "Soy un genio", son: "golpazo" },
+  { t: "Absolute cinema", son: "ball" }, { t: "Mucha calma", son: "boton" }, { t: "No falles, porfa", son: "golpecito" }, { t: "Adiós, adiós", son: "golpazo" },
+  { t: "Estamos sólidos", son: "ball" }, { t: "Lo mío es surrealista", son: "golpecito" }, { t: "Pobrecillo mío", son: "golpe" }, { t: "GG, mi rey", son: "ball" },
 ];
 
 const V = {
@@ -440,19 +440,38 @@ function pintarRevanchaVs() {
   t.hidden = !(V.revSuya || V.revCaducada);
   t.textContent = V.revCaducada ? "La revancha ha caducado." : `${V.rival} quiere la revancha`;
 }
-// La tarjeta del resultado: noche y oro, con la letra de Platino y tu equipo. Lleva a la web, no al reto.
+// La tarjeta del resultado, con las bandas del «VS» del juego: tu equipo arriba (azul), el del rival abajo (rojo) y el marcador en medio.
+// Los debilitados quedan en sombra, la banda de quien pierde se oscurece y lo que el rival no ha enseñado es una Ball. Lleva a la web, no al reto.
 async function tarjetaVs() {
-  const R = P.R, W = 1200, H = 630, c = document.createElement("canvas"), g = c.getContext("2d"), NOCHE = "#211629", ORO = "#ffe05a";
+  const R = P.R, W = 1200, H = 630, c = document.createElement("canvas"), g = c.getContext("2d"), NOCHE = "#211629", ORO = "#ffe05a", { gano, empate } = V.fin;
   c.width = W; c.height = H;
   await document.fonts.load('64px "Platino"', "RETO").catch(() => {});
-  const mios = R.b.sides[0].pokemon, imgs = await Promise.all(mios.map((p) => traerImg(sprite(p.baseSpecies.num))));
-  g.fillStyle = NOCHE; g.fillRect(0, 0, W, H); g.fillStyle = "#3a2b47"; g.fillRect(0, H - 170, W, 170); g.fillStyle = ORO; g.fillRect(0, 0, W, 10);
-  const pix = (t, x, y, tam, color, alinea = "left", ancho = 0) => { g.textAlign = alinea; do g.font = `400 ${tam}px "Platino", monospace`; while (ancho && g.measureText(t).width > ancho && (tam -= 4) > 24); g.fillStyle = "#110713"; g.fillText(t, x + tam / 16, y + tam / 16); g.fillStyle = color; g.fillText(t, x, y); };
-  pix("RETO CINTIA", 48, 92, 64, ORO);
-  pix(`${R.b.sides[0].pokemonLeft}-${R.b.sides[1].pokemonLeft}`, W / 2, 330, 200, ORO, "center");
-  pix(V.yo, 48, 400, 56, "#fff", "left", 420); pix(V.rival, W - 48, 400, 56, "#fff", "right", 420);
+  const lados = R.b.sides.map((s) => s.pokemon);
+  const [banda, ball, ...fotos] = await Promise.all([traerImg("img/vs/banda_tu.png"), traerImg("img/platino/ball.png"), ...lados.map((l) => Promise.all(l.map((p) => (p.oculto ? null : traerImg(sprite(p.baseSpecies.num))))))]);
   g.imageSmoothingEnabled = false;
-  imgs.forEach((im, k) => { if (!im) return; g.save(); if (mios[k].fainted) { g.globalAlpha = 0.35; } g.drawImage(im, 60 + k * 180, H - 172, 168, 168); g.restore(); });
+  g.fillStyle = NOCHE; g.fillRect(0, 0, W, H);
+  const pix = (t, x, y, tam, color, alinea = "left", ancho = 0) => { g.textAlign = alinea; do g.font = `400 ${tam}px "Platino", monospace`; while (ancho && g.measureText(t).width > ancho && (tam -= 4) > 24); g.fillStyle = "#110713"; g.fillText(t, x + tam / 16, y + tam / 16); g.fillStyle = color; g.fillText(t, x, y); };
+  const sombra = (im) => { const d = document.createElement("canvas"), q = d.getContext("2d"); d.width = im.width; d.height = im.height; q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-atop"; q.fillStyle = "rgba(24, 14, 32, .78)"; q.fillRect(0, 0, d.width, d.height); return d; };
+  const ALTO = 216, arriba = [64, H - ALTO];
+  lados.forEach((mons, l) => {
+    const y = arriba[l], gana = !empate && gano === (l === 0);
+    g.save(); g.beginPath(); g.rect(0, y, W, ALTO); g.clip();
+    g.fillStyle = "#5a92e6"; g.fillRect(0, y, W, ALTO);
+    if (banda) for (let x = 0; x < W; x += 1024) g.drawImage(banda, x, y, 1024, ALTO);
+    if (l) { g.globalCompositeOperation = "color"; g.fillStyle = "#e0483c"; g.fillRect(0, y, W, ALTO); g.globalCompositeOperation = "source-over"; }
+    if (!empate && !gana) { g.fillStyle = "rgba(33, 22, 41, .55)"; g.fillRect(0, y, W, ALTO); }
+    mons.forEach((p, k) => {
+      const x = 100 + k * 200, im = fotos[l][k];
+      if (im) g.drawImage(p.fainted ? sombra(im) : im, x - 120, y + ALTO - 236, 240, 240);
+      else if (ball) g.drawImage(ball, x - 39, y + ALTO / 2 - 39, 78, 78);
+    });
+    g.restore();
+    if (gana) { g.fillStyle = ORO; g.fillRect(0, y - 6, W, 6); g.fillRect(0, y + ALTO, W, 6); }
+  });
+  pix("RETO CINTIA", 32, 46, 44, ORO); pix(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W - 32, 44, 32, "#fff", "right");
+  const nombre = (l) => { const gana = !empate && gano === (l === 0), t = l ? V.rival : V.yo; pix(gana ? `¡Gana ${t}!` : t, l ? W - 32 : 32, 364, 56, gana ? ORO : "#fff", l ? "right" : "left", 400); };
+  nombre(0); nombre(1);
+  pix(`${R.b.sides[0].pokemonLeft}-${R.b.sides[1].pokemonLeft}`, W / 2, 392, 144, ORO, "center");
   return new Promise((ok) => { try { c.toBlob((b) => ok(b), "image/png"); } catch (e) { ok(null); } });
 }
 async function compartirVs(boton) {
