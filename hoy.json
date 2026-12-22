@@ -1,90 +1,90 @@
 {
- "fecha": "2026-12-21",
- "dia": 11,
+ "fecha": "2026-12-22",
+ "dia": 12,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Torkoal",
-   "especie": 324,
-   "pid": 1462400732,
+   "n": "Magmortar",
+   "especie": 467,
+   "pid": 2171761017,
    "t": [
     "Fuego"
    ],
    "ataques": [
     "Sofoco",
-    "Terremoto",
-    "Día Soleado",
+    "Rayo",
+    "Psíquico",
     "Fuego Fatuo"
    ]
   },
   {
-   "n": "Kecleon",
-   "especie": 352,
-   "pid": 3147625140,
+   "n": "Uxie",
+   "especie": 480,
+   "pid": 1151156585,
+   "t": [
+    "Psíquico"
+   ],
+   "ataques": [
+    "Psíquico",
+    "Rayo",
+    "Energibola",
+    "Onda Trueno"
+   ]
+  },
+  {
+   "n": "Meganium",
+   "especie": 154,
+   "pid": 58902652,
+   "t": [
+    "Planta"
+   ],
+   "ataques": [
+    "Danza Pétalo",
+    "Terremoto",
+    "Fotosíntesis",
+    "Tóxico"
+   ]
+  },
+  {
+   "n": "Kangaskhan",
+   "especie": 115,
+   "pid": 573696522,
    "t": [
     "Normal"
    ],
    "ataques": [
     "Imagen",
-    "Golpe Bajo",
-    "Demolición",
-    "Onda Trueno"
-   ]
-  },
-  {
-   "n": "Dusknoir",
-   "especie": 477,
-   "pid": 504104223,
-   "t": [
-    "Fantasma"
-   ],
-   "ataques": [
-    "Puño Sombra",
+    "Enfado",
     "Terremoto",
-    "Demolición",
-    "Fuego Fatuo"
+    "Tóxico"
    ]
   },
   {
-   "n": "Kingler",
-   "especie": 99,
-   "pid": 1159796157,
+   "n": "Golduck",
+   "especie": 55,
+   "pid": 2855887110,
    "t": [
     "Agua"
    ],
    "ataques": [
-    "Martillazo",
-    "Tijera X",
-    "Demolición",
-    "Danza Espada"
-   ]
-  },
-  {
-   "n": "Porygon2",
-   "especie": 233,
-   "pid": 751632449,
-   "t": [
-    "Normal"
-   ],
-   "ataques": [
-    "Triataque",
-    "Rayo",
-    "Recuperación",
-    "Onda Trueno"
-   ]
-  },
-  {
-   "n": "Donphan",
-   "especie": 232,
-   "pid": 101958964,
-   "t": [
-    "Tierra"
-   ],
-   "ataques": [
-    "Terremoto",
-    "Roca Afilada",
-    "Puya Nociva",
+    "Hidrobomba",
+    "Rayo Hielo",
+    "Paz Mental",
     "Tóxico"
+   ]
+  },
+  {
+   "n": "Hitmonlee",
+   "especie": 106,
+   "pid": 2895996135,
+   "t": [
+    "Lucha"
+   ],
+   "ataques": [
+    "A Bocajarro",
+    "Terremoto",
+    "Megapatada",
+    "Corpulencia"
    ]
   }
  ]
