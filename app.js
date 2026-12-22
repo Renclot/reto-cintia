@@ -429,11 +429,11 @@ function reinicioSemana() {
   return `Acaba en ${d ? `${d} d ${h} h` : h ? `${h} h ${min} min` : `${min} min`}`;
 }
 function verRanking() {
-  const cuando = RK("rk-cuando"), rapido = rkRapido, deHoy = cuando === "hoy", lloron = $("rk-lloron");
+  const cuando = RK("rk-cuando"), rapido = rkRapido, deHoy = cuando === "hoy" && rapido, lloron = $("rk-lloron");
   const deTope = rapido && RK("rk-modo") === "tope"; const rs = $("rk-semana"); if (rs) rs.hidden = !deTope;      // 22/12: «Esta semana» de Renclot; en Aleatorio ya es la primera
   if (cuando === "semana" && !deTope) { document.querySelector("input[name=rk-cuando][value=hoy]").checked = true; return verRanking(); }
   const semTope = cuando === "semana", semana = rapido && SEMANAL(RK("rk-modo")), etHoy = document.querySelector("input[name=rk-cuando][value=hoy] + span");
-  if (etHoy) etHoy.textContent = semana ? "Esta semana" : "Hoy";
+  if (etHoy) etHoy.textContent = !rapido ? "Desde siempre" : semana ? "Esta semana" : "Hoy";      // 22/12 (Pau): «Desde siempre» fuera; solo queda en el del Platino de verdad, que juega muy poca gente al día
   document.querySelector("#ranking .rk-modos").hidden = $("rk-que").hidden = cuando === "ligas"; $("ranking").hidden = false;
   if (cuando === "ligas") return verRankingLigas();    // ligas.js
   // 21/12 (Pau): el premio de la semana a la vista en el ranking de Aleatorio, pequeño. Iris = club.js, «Gana una semana el ranking de Aleatorio».
