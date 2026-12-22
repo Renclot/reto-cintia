@@ -40,6 +40,7 @@
 .vs-marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 14px 16px; background: var(--noche); color: #fff; }
 .vs-marcador span { font: 700 17px/1.15 var(--leer); overflow-wrap: anywhere; } .vs-marcador span:last-child { text-align: right; }
 .vs-marcador b { font: 400 72px/64px var(--pix); color: var(--oro); text-shadow: 3px 0 0 currentColor; white-space: nowrap; }
+@media (max-width: 440px) { .vs-marcador { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; } .vs-marcador b { grid-column: 1 / -1; grid-row: 2; text-align: center; } }      /* en el movil, los nombres arriba: caben 16 letras sin partirse */
 .vs-fin-texto { padding: 16px 16px 4px; display: grid; gap: 12px; }
 .vs-rev { padding: 10px 12px; background: var(--oro); color: var(--tinta); font-weight: 800; overflow-wrap: anywhere; }
 .vs-final .r-pie { margin: 0; } .vs-final .r-pie .boton { flex: 1 1 40%; } .vs-final .r-pie .boton.oro { flex: 2 1 100%; } .vs-final .r-pie .enlace { flex: 1 1 100%; }
