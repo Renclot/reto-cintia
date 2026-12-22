@@ -60,7 +60,7 @@ function verLigas() {
   const s = $("liga"); s.hidden = !CUENTAS || !hoy; if (s.hidden) return;
   const f = $("liga-form"); if (f && ligaPide && f.contains(document.activeElement)) return;      // está rellenándolo
   const todas = misLigas(), l = laLiga();
-  miLigaPortada(l);
+  miLigaPortada(l); if (l && ligaCerca && VIVO && !PARTES.has("ropa")) traeDias("ropa");      // la ropa de quien hoy no ha jugado
   if (!l && !ligaPide) { s.innerHTML = `<h2>Monta una liga con tus colegas</h2><p>Un ranking solo vuestro, con el mismo equipo cada día. Gana quien más le tumbe a Cintia. Quien pierda, que invite a algo.</p><button type="button" class="boton oro" data-liga="otra">Montar una liga</button>`; return; }
   if (!l || ligaPide) {
     s.innerHTML = `<h2>${l ? "Otra liga" : "Monta una liga con tus colegas"}</h2><p>Un ranking solo vuestro, con el mismo equipo cada día. Gana quien más le tumbe a Cintia. Quien pierda, que invite a algo.</p>
@@ -72,13 +72,14 @@ function verLigas() {
   const mia = l.creador === idJugador();
   s.innerHTML = `<div class="rk-cabeza"><h2>${esc(l.nombre)}</h2><fieldset class="rk-cuando"><legend class="oculto">Cuándo</legend>${opcion("liga-cuando", "hoy", "Hoy", ligaCuando === "hoy")}${opcion("liga-cuando", "semana", "Esta semana", ligaCuando !== "hoy")}</fieldset></div>
     ${todas.length > 1 ? `<fieldset class="rk-modos liga-cual"><legend class="oculto">Qué liga</legend>${todas.map((x) => opcion("liga-cual", x.codigo, esc(x.nombre), x === l || x.codigo === l.codigo)).join("")}</fieldset>` : ""}
-    <ol id="liga-filas">${tablaLiga(l, ligaCuando).map((r, n) => filaLiga(r, n, l)).join("")}</ol>
+    <ol id="liga-filas">${ligaCuando !== "hoy" && !hayDias("liga") ? (traeDias("liga"), `<li class="nadie" role="status">${UN_MOMENTO()}</li>`) : tablaLiga(l, ligaCuando).map((r, n) => filaLiga(r, n, l)).join("")}</ol>
     <p class="nota">${l.gente.length < 2 ? "Aquí no hay nadie más todavía. Pasa el enlace por el grupo." : ligaCuando === "hoy" ? `En modo Renclot. Se pone a cero con el equipo nuevo, a las ${horaAqui().hora}.` : "En modo Renclot. Los que tumbas en tu mejor combate de cada día, sumados de lunes a domingo."} ${l.publica ? "Liga pública: entra quien quiera." : "Liga privada: solo se entra con vuestro enlace."}</p>
     ${mia && ligaEchados && ligaEchados.codigo === l.codigo && ligaEchados.lista.length ? `<ul class="liga-echados" aria-label="Expulsados">${ligaEchados.lista.map(([j, mote]) => `<li><b>${esc(mote)}</b><button type="button" class="enlace" data-liga="vuelve" data-quien="${j}" aria-label="Readmitir a ${esc(mote)}">Readmitir</button></li>`).join("")}</ul>` : ""}
     <p class="estado mal" id="liga-mal" role="alert"></p>
     <div class="liga-pie"><button type="button" class="boton oro" data-liga="invita">Invitar a mis colegas</button>
     ${mia ? `<button type="button" class="enlace" data-liga="publica">${l.publica ? "Hacerla privada" : "Hacerla pública"}</button>` : ""}<button type="button" class="enlace" data-liga="otra">Crear otra</button>${mia && l.gente.length > 1 ? `<button type="button" class="enlace" data-liga="quitar">${ligaSaca ? "Ya está" : "Sacar a alguien"}</button>` : ""}${mia && l.echados ? `<button type="button" class="enlace" data-liga="echados" aria-expanded="${!!ligaEchados}">${ligaEchados ? "Cerrar expulsados" : "Readmitir a alguien"}</button>` : ""}<button type="button" class="enlace" data-liga="salir">Salir de la liga</button></div>`;
 }
+let ligaCerca = false; if (window.IntersectionObserver) { const o = new IntersectionObserver((v) => { if (v.some((x) => x.isIntersecting)) { o.disconnect(); ligaCerca = true; verLigas(); } }, { rootMargin: "300px" }); o.observe($("liga")); }
 // En la portada, cómo vas en tu liga
 function miLigaPortada(l) {
   const p = $("mi-liga"); p.hidden = true; if (!l || l.gente.length < 2 || !RANKING.length) return;
@@ -107,7 +108,7 @@ let ligaFallo = "", ligaMirada = null;                                  // { vis
 const ganadosTope = (quien) => [...diasTope(quien).values()].filter((x) => x.v).length;
 function verRankingLigas() {
   const mias = new Map(misLigas().map((l) => [l.vista, l])), todas = LIGAS_PUB || [], hasta = rkTodos ? 200 : 10;
-  const gente = () => `<li class="liga-gente" id="liga-mirada">${!ligaMirada.gente ? `<p role="status">${ligaMirada.mal || "Un momento"}</p>` : `<ul>${ligaMirada.gente.map(([j, mote]) => [mote, ganadosTope(j)]).sort((a, b) => b[1] - a[1]).map(([mote, v]) => `<li><b>${esc(mote)}</b><span>${v} ${v === 1 ? "victoria" : "victorias"}</span></li>`).join("")}</ul>`}</li>`;
+  const gente = () => `<li class="liga-gente" id="liga-mirada">${!ligaMirada.gente ? `<p role="status">${ligaMirada.mal || "Un momento"}</p>` : !hayDias("todo") ? (traeDias("todo"), `<p role="status">${UN_MOMENTO()}</p>`) : `<ul>${ligaMirada.gente.map(([j, mote]) => [mote, ganadosTope(j)]).sort((a, b) => b[1] - a[1]).map(([mote, v]) => `<li><b>${esc(mote)}</b><span>${v} ${v === 1 ? "victoria" : "victorias"}</span></li>`).join("")}</ul>`}</li>`;
   const fila = ([vista, nombre, son, v, codigo], n) => {
     const mia = mias.get(vista), abierta = !!ligaMirada && ligaMirada.vista === vista, cuantos = `${son} ${son === 1 ? "jugador" : "jugadores"}`, mira = (t, aria) => `<button type="button" class="enlace" data-mira="${vista}" aria-expanded="${abierta}" aria-label="${aria} ${esc(nombre)}">${t}</button>`;
     return `<li class="fila liga-r${mia ? " mia" : ""}"><span class="pos">${n + 1}</span><div><b>${esc(nombre)}</b><small>${codigo && !mia ? mira(cuantos, `${cuantos}. Ver quién está en`) : cuantos}${codigo ? "" : ", privada"}</small></div><span class="liga-v"><strong>${miles(v)}</strong>${v === 1 ? "victoria" : "victorias"}</span>${mia ? `<button type="button" class="enlace" data-ver="${mia.codigo}" aria-label="Ver mi liga ${esc(nombre)}">Ver</button>` : !codigo ? mira(abierta ? "Cerrar" : "Ver", abierta ? "Cerrar" : "Ver quién está en") : son >= 50 ? "<small>Llena</small>" : `<button type="button" class="enlace" data-entrar="${codigo}" aria-label="Entrar en ${esc(nombre)}">Entrar</button>`}</li>${abierta ? gente() : ""}`;

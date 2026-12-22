@@ -109,7 +109,7 @@ function entrarCon(r, junta) {
   ALMACEN.setItem(CTA, JSON.stringify({ ficha: r.ficha, nombre: r.nombre, version: r.version, sucia: 1 }));
 }
 async function salirCuenta() {
-  mandarClub(); await guardarCuenta(); const c = laCuenta();
+  mandarClub(); if (!(await vaciaCola())) throw new Error("red"); await guardarCuenta(); const c = laCuenta();
   if (c.ficha) await pide("salir", {}, { ficha: c.ficha }).catch(() => {});
   olvidar();
 }
@@ -138,7 +138,7 @@ const VISTAS = {
   juntar: () => `<h2>Hola otra vez, ${esc(pendiente.r.nombre)}</h2><p>Aquí tenías ${miClub().saldo} PB de jugar sin cuenta. ¿Los sumo a la tuya?</p><button class="boton oro">Sí, júntalos</button>${cBoton("No, déjalos", "nojunta")}<p class="c-letra">Si dices que no, vuelven cuando salgas de la cuenta.</p>`,
   clave: () => `<h2>Cambiar la contraseña</h2>${cNombre(laCuenta().nombre, "readonly")}${cContra("c-vieja", "La de ahora", "current-password")}${cContra("c-contra", "La nueva", "new-password", "De 8 caracteres o más.")}${cMal}<button class="boton oro">Cambiarla</button>${cBoton("Volver", "cierra")}<p class="c-letra">Se cerrará en los demás sitios donde hayas entrado.</p>`,
   borrar: () => `<h2>Borrar la cuenta</h2><p>Se borra del servidor y el nombre queda libre. No se puede deshacer. También sales de tus ligas. Tu entrenador se queda en este navegador, y lo que ya salió en el ranking también.</p>${cNombre(laCuenta().nombre, "readonly")}${cContra("c-vieja", "Contraseña", "current-password")}${cMal}<button class="boton c-peligro">Borrar mi cuenta</button>${cBoton("Mejor no", "cierra")}`,
-  quitar: () => `<h2>Quitar la cuenta de aquí</h2><p>Se pierde lo que hayas hecho en este navegador desde la última vez que se guardó. La cuenta sigue existiendo.</p><button class="boton c-peligro">Quitarla</button>${cBoton("Volver", "entrar")}`,
+  quitar: () => `<h2>Quitar la cuenta de aquí</h2><p>Se pierde lo que hayas hecho en este navegador desde la última vez que se guardó. La cuenta sigue existiendo.</p>${cMal}<button class="boton c-peligro">Quitarla</button>${cBoton("Volver", "entrar")}`,
   hecho: () => `<h2>${pendiente.titulo}</h2><p>${pendiente.texto}</p><button class="boton oro">${pendiente.boton || "Seguir"}</button>`,
 };
 let vista = "";
@@ -158,7 +158,8 @@ function seisBien() {
   if (k < 0) return e;
   malCuenta(l[k].value.trim() ? `No conozco a ningún «${l[k].value.trim()}».` : `Falta el Pokémon ${k + 1}.`); l[k].focus(); return null;
 }
-const trasEntrar = (r) => { if (r.jugador !== idJugador() && tieneAlgo()) { pendiente = { r }; return abreCuenta("juntar"); } entrarCon(r, false); volver(); };
+let quitarYa = false;
+const trasEntrar = async (r) => { if (r.jugador !== idJugador()) await vaciaCola(); if (r.jugador !== idJugador() && tieneAlgo()) { pendiente = { r }; return abreCuenta("juntar"); } entrarCon(r, false); volver(); };
 const ENVIOS = {
   async crear() {
     const n = nombreBien(); if (!n) return; const c = contraBien(n); if (!c) return;
@@ -175,7 +176,7 @@ const ENVIOS = {
     if (traeCuenta) { const s = traeCuenta; contar("cuenta-nueva-liga"); verClub(); $("mi-cuenta").close(); return s.f(); }      // sin pantalla de más: a la liga
     pendiente = { titulo: "Cuenta creada", texto: `Tu entrenador ya está a salvo${llega ? `, con sus ${llega} PB` : ""}. Y ya puedes llevar al Dúo ranger.`, boton: "Ver mi perfil" }; abreCuenta("hecho"); verClub();
   },
-  async entrar() { const n = nombreBien(); if (!n) return; const c = valor("c-contra"); if (!c) return malCuenta("Falta la contraseña."); trasEntrar(await pide("entrar", { nombre: n, clave: await calcula("clave", n, c) })); },
+  async entrar() { const n = nombreBien(); if (!n) return; const c = valor("c-contra"); if (!c) return malCuenta("Falta la contraseña."); await trasEntrar(await pide("entrar", { nombre: n, clave: await calcula("clave", n, c) })); },
   async rescatar() {
     const n = nombreBien(); if (!n) return; const e = seisBien(); if (!e) return; const c = contraBien(n); if (!c) return;
     const equipo = equipoRescate(), [rescate, clave, rescateNuevo] = await Promise.all([calcula("rescate", n, e.join("-")), calcula("clave", n, c), calcula("rescate", n, equipo.join("-"))]);
@@ -192,7 +193,7 @@ const ENVIOS = {
     await pide("borrar", { clave: await calcula("clave", nombre, v) }, { ficha });
     [CTA, ANTES].forEach((k) => ALMACEN.removeItem(k)); pendiente = { titulo: "Cuenta borrada", texto: "Sigues jugando como siempre, sin cuenta." }; abreCuenta("hecho"); verClub();
   },
-  async quitar() { traeCuenta = null; olvidar(); volver(); },
+  async quitar() { if (porMandar() && !quitarYa) { quitarYa = true; return malCuenta("Tienes combates sin apuntar: entra y se apuntan. Si pulsas otra vez, se pierden."); } traeCuenta = null; olvidar(); volver(); },
   async hecho() { const ver = pendiente.boton; $("mi-cuenta").close(); if (ver) abrePerfil(); },
 };
 const OTRAS = { rescatar: { mal: "Ese nombre y ese equipo no coinciden. Mira bien el orden." }, clave: { mal: "La contraseña de ahora no es esa." }, borrar: { mal: "La contraseña no es esa." } };

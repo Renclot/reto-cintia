@@ -103,9 +103,10 @@ async function parchear(fichero) {
 }
 
 // ---------- registro y marcador ----------
+const MIAS = "reto-cintia-mias";                        // tus filas de los primeros días, de antes de que el navegador las guardara (22/12)
 function idJugador() {
   let j = ALMACEN.getItem("reto-cintia-jugador");
-  if (!j) { j = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, "0")).join(""); ALMACEN.setItem("reto-cintia-jugador", j); }
+  if (!j) { j = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, "0")).join(""); ALMACEN.setItem("reto-cintia-jugador", j); ALMACEN.setItem(MIAS, "[]"); }      // recién llegado: no tiene días de antes que buscar
   return j;
 }
 // Nombre para el ranking (igual que el lanzador): 3-16 letras, números, espacios, _ - . ; sin «#».
@@ -124,28 +125,38 @@ function jugador() {
 const EN_CASA = /^(localhost|127\.)/.test(location.hostname), SERVIDOR = !EN_CASA ? CONFIG.cuentas || "" : location.port === "8776" ? "http://127.0.0.1:8788" : "";      // en mi ordenador no se manda nada al de verdad
 // 19/12 (Pau): los trofeos (Aleatorio) solo cuentan con cuenta y sesión abierta: el servidor no los mueve sin ella
 const tengoCuenta = () => typeof laCuenta === "function" && !!(laCuenta() || {}).ficha;
-const COLA = "reto-cintia-cola", leerCola = () => { try { const c = JSON.parse(ALMACEN.getItem(COLA)); return Array.isArray(c) ? c : []; } catch (e) { return []; } };
+const ENVIO = "reto-cintia-envio", COLA = "reto-cintia-cola", leerCola = () => { try { const c = JSON.parse(ALMACEN.getItem(COLA)); return Array.isArray(c) ? c : []; } catch (e) { return []; } };
 let envioCola = 0, enviando = false;
 function registrar(evento, m, fecha = hoy) {
   if (!SERVIDOR) return;
-  ALMACEN.setItem(COLA, JSON.stringify(leerCola().concat([[fecha, m, evento]]).slice(-200)));
+  ALMACEN.setItem(COLA, JSON.stringify(leerCola().concat([[fecha, m, evento]]).slice(-600)));
   if (evento === "rapido-intento") return;
   clearTimeout(envioCola); envioCola = setTimeout(mandarCola, 400);
 }
 async function mandarCola() {
   if (!SERVIDOR || enviando || navigator.onLine === false) return;      // sin red no se vacía la cola: si se cierra la página a mitad, se perdería
-  const van = leerCola().slice(0, 30); if (!van.length) return;
-  enviando = true; ALMACEN.setItem(COLA, JSON.stringify(leerCola().slice(van.length)));
-  let bien = false;
+  // 22/12: cada envío lleva su número y se guarda hasta que el servidor contesta. Si la respuesta se pierde, se repite el mismo y el servidor no lo cuenta dos veces.
+  let env = null; try { env = JSON.parse(ALMACEN.getItem(ENVIO)); } catch (e) {}
+  if (!env || !env.id || !Array.isArray(env.e)) {
+    const van = leerCola().slice(0, 30); if (!van.length) return;
+    env = { id: Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, "0")).join(""), e: van };
+    ALMACEN.setItem(ENVIO, JSON.stringify(env)); ALMACEN.setItem(COLA, JSON.stringify(leerCola().slice(van.length)));
+  }
+  enviando = true; let bien = false; const corta = new AbortController(), reloj = setTimeout(() => corta.abort(), 15000);
   try {                                                // texto plano: así el navegador no pregunta antes, que sería otra petición
     const s = tengoCuenta() ? laCuenta().ficha : "";      // 19/12: con la sesión, para que cuenten los trofeos
-    const r = await fetch(SERVIDOR + "/apuntar", { method: "POST", body: JSON.stringify({ j: jugador(), e: van, ...(s ? { s } : {}) }), keepalive: true });
+    const r = await fetch(SERVIDOR + "/apuntar", { method: "POST", body: JSON.stringify({ j: jugador(), e: env.e, id: env.id, ...(s ? { s } : {}) }), keepalive: true, signal: corta.signal });
     bien = r.ok || r.status === 400;                   // 400: no lo va a querer nunca, no se repite
+    if (r.status === 401) { // es de una cuenta y aquí no está abierta: se guarda y se le pide que entre
+      if (s) caducada(s); else if (!laCuenta()) { ponCuenta({ ficha: "", nombre: nombreGuardado() }); verCuenta(); } }
   } catch (e) { /* sin conexión */ }
-  enviando = false;
-  if (!bien) ALMACEN.setItem(COLA, JSON.stringify(van.concat(leerCola())));
-  else if (leerCola().some((x) => x[2] !== "rapido-intento")) mandarCola();
+  clearTimeout(reloj); enviando = false;
+  if (!bien) return;
+  try { if ((JSON.parse(ALMACEN.getItem(ENVIO)) || {}).id === env.id) ALMACEN.removeItem(ENVIO); } catch (e) {}
+  if (leerCola().some((x) => x[2] !== "rapido-intento")) mandarCola();
 }
+const porMandar = () => leerCola().length > 0 || ALMACEN.getItem(ENVIO) !== null;
+async function vaciaCola() { const fin = Date.now() + 6000; while (porMandar() && Date.now() < fin) { await Promise.race([mandarCola(), new Promise((r) => setTimeout(r, 6000))]); if (porMandar()) await new Promise((r) => setTimeout(r, 250)); } return !porMandar(); }      // antes de salir o cambiar de cuenta
 addEventListener("pagehide", mandarCola); addEventListener("online", mandarCola);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") mandarCola(); });
 setTimeout(mandarCola, 3000);                          // lo que quedara de la última vez
@@ -184,14 +195,50 @@ function abrirResumen(r) {
     if (v) pon({ ...f, orden: v }, x + "victoria", w || 1); pon(f, x + "intento", c); pon(f, x + "derrota", e);
   }
   for (const [j, evento] of r.club || []) filas.push({ fecha: "", modo: "club", evento: "rapido-" + evento, jugador: r.jugadores[j], n: 1 });
-  CON_CUENTA = Array.isArray(r.cuentas) ? new Set(r.cuentas.map((i) => r.jugadores[i])) : null;      // 19/12: quién tiene cuenta (solo ellos salen en el ranking de trofeos)
-  LIGAS_PUB = r.ligas || null;                           // [para mirarla, nombre, cuántos son, victorias, código para entrar si es pública]
+  if (Array.isArray(r.cuentas)) { CON_CUENTA ??= new Set(); r.cuentas.forEach((i) => CON_CUENTA.add(partir(r.jugadores[i])[1])); (r.nuevas || []).forEach((c) => CON_CUENTA.add(c)); }      // 19/12: quién tiene cuenta (solo ellos salen en el ranking de trofeos)
   return filas;
 }
 let LIGAS_PUB = null;
+// 22/12: el ranking va por días. Al entrar solo se baja el de hoy (VIVO); los días cerrados, cuando se mira algo que los necesita (traeDias).
+// El navegador los guarda: no vuelven a bajar. Si el servidor no contesta, la copia entera de siempre (VIVO = null, y no falta nada).
+let VIVO = null; const PARTES = new Map();              // parte -> { v, r }
+async function baja(u, ms = 6000) {                     // con tope: «ms» para empezar a contestar y 20 s para acabar
+  const c = new AbortController(); let reloj = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, { signal: c.signal }); clearTimeout(reloj); reloj = setTimeout(() => c.abort(), 20000); if (!r.ok) throw Object.assign(new Error("ranking"), { estado: r.status }); return await r.json(); } finally { clearTimeout(reloj); }
+}
+function juntaPartes() {
+  CON_CUENTA = null; const dias = VIVO.dias.map(([f]) => f).filter((f) => PARTES.has(f));
+  return [...(PARTES.has("ropa") ? ["ropa"] : []), ...dias].map((p) => PARTES.get(p).r).concat(VIVO).flatMap(abrirResumen)
+    .concat([...(PARTES.has("ropa") ? PARTES.get("ropa").r.nombres || [] : []), ...(VIVO.nombres || [])].map((jugador) => ({ fecha: "", modo: "club", evento: "rapido-nombre", jugador, n: 1 })));      // el último nombre de quien se lo ha cambiado
+}
+const lunes = (f) => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+// que: "semana" (Aleatorio), "liga" (de lunes a domingo), "muro", "todo", "viejos" (los tuyos de antes del 19/12) o la fecha de un día
+function diasDe(que) {
+  const muro = que === "muro" ? new Set(diasMuro().map((d) => d.fecha)) : null;
+  return VIVO.dias.filter(([f]) => f === hoy || (que === "semana" ? f >= PRIMERA_SEMANA && semanaDe(f) === semanaDe(hoy) : que === "liga" ? f >= lunes(hoy) && f <= hoy : muro ? muro.has(f) : que === "viejos" ? f <= "2026-12-18" : que === "todo" || f === que));
+}
+const hayDias = (que) => !VIVO || diasDe(que).every(([f]) => PARTES.has(f));
+let trayendo = null, falloDias = 0, reintentos = 0;
+function traeDias(que) {
+  if (!VIVO) return Promise.resolve();
+  if (trayendo) return trayendo.then(() => traeDias(que));
+  const faltan = diasDe(que).filter(([f, v]) => (PARTES.get(f) || {}).v !== v).map(([f, v]) => [f, v]);
+  if (que !== "viejos" && que !== "nada" && (PARTES.get("ropa") || {}).v !== VIVO.ropa && (faltan.length || !PARTES.has("ropa"))) faltan.push(["ropa", VIVO.ropa]);
+  if (!faltan.length || Date.now() - falloDias < 20000) return Promise.resolve();
+  trayendo = Promise.allSettled(faltan.map(async ([f, v]) => PARTES.set(f, { v, r: await baja(`${SERVIDOR}/ranking-dia?f=${f}&v=${v}`, 12000) }))).then((l) => {
+    trayendo = null; if (!l.some((x) => x.status === "rejected")) reintentos = 0; else { falloDias = Date.now(); if (reintentos++ < 2) setTimeout(verRanking, 21000); }      // dos intentos solos y para: si el servidor está mal, no insistir
+    if (VIVO) pintarMarcador(juntaPartes());
+  });
+  return trayendo;
+}
+const UN_MOMENTO = () => (Date.now() - falloDias < 20000 ? "No llego al ranking de los otros días. Prueba en un rato." : "Un momento");
 async function filasMarcador() {
-  const pide = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return abrirResumen(await r.json()); };
-  try { if (!SERVIDOR) throw new Error("sin servidor"); return await pide(SERVIDOR + "/ranking"); } catch (e) { return pide("dias/ranking.json"); }
+  try { if (!SERVIDOR) throw new Error("sin servidor"); const r = await baja(SERVIDOR + "/ranking-hoy"); if (!Array.isArray(r.dias)) throw new Error("ranking"); VIVO = r; LIGAS_PUB = r.ligas || null; return juntaPartes(); }      // ligas: [para mirarla, nombre, cuántos son, victorias, código para entrar si es pública]
+  catch (e) {
+    if (VIVO) return null;                             // ya hay uno bajado: se sigue con ese
+    const r = await (e.estado ? baja(SERVIDOR + "/ranking") : Promise.reject(e)).catch(() => baja("dias/ranking.json", 15000));
+    CON_CUENTA = null; LIGAS_PUB = r.ligas || null; return abrirResumen(r);
+  }
 }
 let VISTO = 0, PALIZAS = 0, PALIZAS_POR = new Map();
 // La meta de cada día (Pau, 17/12): palizas en modo Renclot entre todos; con el equipo nuevo, a cero y con otro premio. Se lo lleva quien acabe un combate ese día.
@@ -217,7 +264,19 @@ async function verMarcador() {
   VISTO = Date.now();
   try {
     const todas = await filasMarcador();
-    if (!todas) return;
+    if (todas) await pintarMarcador(todas);
+    if (VIVO && !hayDias(hoy)) traeDias(hoy);            // el día sigue abierto aquí y en el servidor ya está cerrado
+    if (VIVO && ALMACEN.getItem(MIAS) === null) guardaMias();
+  } catch (e) { /* sin marcador */ }
+}
+// Una sola vez por navegador: tus filas de los primeros días, para que no falten PB ni logros sin bajar esos días en cada visita
+async function guardaMias() {
+  
+  await traeDias("viejos"); if (!VIVO || !hayDias("viejos")) return;
+  ALMACEN.setItem(MIAS, JSON.stringify((FILAS_DE.get(idJugador()) || []).filter((f) => f.fecha && f.fecha <= "2026-12-18"))); verClub();
+}
+async function pintarMarcador(todas) {
+  try {
     if (document.readyState === "loading") await new Promise((ok) => addEventListener("DOMContentLoaded", ok, { once: true }));      // que esté club.js
     // El combate rápido (rapido.js) apunta «rapido-intento», «rapido-victoria»…: va a su ranking y no toca lo del Platino real
     const esRapido = (f) => (f.evento || "").startsWith("rapido-");
@@ -232,9 +291,10 @@ async function verMarcador() {
       if (e === "victoria" && f.modo === "tope") gan.add(quienDe(f));      // las victorias siguen siendo solo las de Renclot
     }
     ponerTanteo("ella", derrotas, derrotas === 1 ? "paliza hoy" : "palizas hoy"); ponerTanteo("tu", gan.size, gan.size === 1 ? "victoria hoy" : "victorias hoy");
-    RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), n: f.n }));
+    RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), n: f.n, orden: f.orden }));
     FILAS_DE = new Map();                              // para los puntos y lo que lleva puesto cada uno (club.js)
     for (const f of todas) { const q = quienDe(f); if (!q) continue; if (!FILAS_DE.has(q)) FILAS_DE.set(q, []); FILAS_DE.get(q).push(f); }
+    if (VIVO) try { const yo = idJugador(), mias = (JSON.parse(ALMACEN.getItem(MIAS)) || []).filter((f) => !PARTES.has(f.fecha)); if (mias.length) FILAS_DE.set(yo, mias.concat(FILAS_DE.get(yo) || [])); } catch (e) {}
     if (typeof contarPalizas === "function") contarPalizas();      // presumir.js: la meta entre todos
     verRanking(); verClub(); if (typeof verLigas === "function") { verLigas(); traerLigas(); }      // ligas.js
     RESULTADOS = new Map();
@@ -299,7 +359,7 @@ const enPeriodo = (m, f) => SEMANAL(m) ? f >= PRIMERA_SEMANA && semanaDe(f) === 
 function porSemanas(dias) { const s = new Map(); for (const [f, p] of dias) if (f >= PRIMERA_SEMANA) { const k = semanaDe(f); s.set(k, (s.get(k) ?? 1000) + p - 1000); } for (const [k, v] of s) s.set(k, Math.max(0, v)); return s; }      // el mínimo de 0, al final (no depende del orden de los días)
 const PUNTOS_SRV = new Map();
 let CON_CUENTA = null;                                 // jugadores con cuenta, del ranking del servidor (null: no lo sabemos, salen todos)
-const salePorCuenta = (j) => !CON_CUENTA || CON_CUENTA.has(j);                          // jugador|fecha|modo -> puntos, del ranking del servidor
+const salePorCuenta = (j) => !CON_CUENTA || CON_CUENTA.has(partir(j)[1]);                          // jugador|fecha|modo -> puntos, del ranking del servidor
 const clavePuntos = (m) => `reto-cintia-puntos-${hoy}-${m}`;
 // Tus puntos de hoy: los del navegador si son de hace menos de 2,5 min (el ranking del servidor va con 1-2 min de retraso); si no, los del servidor
 // (otro aparato, la web de antes, datos borrados). Revisión 18/12.
@@ -315,7 +375,7 @@ function semanaSinHoy(m) {
   let x = 0; for (const p of dias.values()) x += p - 1000; return x;
 }
 // Tus trofeos para enseñar: los de hoy y, en Aleatorio, más los de los otros días de la semana
-const misTrofeos = (m) => { const p = misPuntos(m), x = semanaSinHoy(m); return p == null && !x ? p : Math.max(0, (p ?? 1000) + x); };
+const misTrofeos = (m) => { if (SEMANAL(m) && !hayDias("semana")) return null; const p = misPuntos(m), x = semanaSinHoy(m); return p == null && !x ? p : Math.max(0, (p ?? 1000) + x); };
 const ponPuntos = (m, p) => ALMACEN.setItem(clavePuntos(m), `${p},${Date.now()}`);
 const puntos = (r) => r.p ?? 1000;
 const porPuesto = (a, b) => (PUNTOS[a.m] ? puntos(b) - puntos(a) : 0) || b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos;
@@ -339,6 +399,27 @@ function tablaRanking(rapido, m, deHoy) {
   for (const r of tabla.values()) if (r.w) r.intentos = Math.max(r.w, r.intentos);      // cada victoria cuesta al menos un intento, aunque el apunte no haya llegado
   return { nombres, todos: [...tabla.values()].filter((r) => nombres.has(r.quien) && (r.w || r.intentos) && (!RIVAL[m] || !rapido || r.p !== undefined)).sort((x, y) => porPuesto(x, y) || (y.quien === yo) - (x.quien === yo)) };      // empatado, tú delante (revisión 18/12)
 }
+// 22/12 (Pau): Renclot también tiene semana, con el mismo premio y el mismo reinicio que Aleatorio. Gana quien más días le gane a Cintia;
+// si empatan, quien lo haya hecho en menos intentos (solo los de los días ganados: probar otro día nunca resta) y luego a cuántos ha tumbado en total.
+// Solo cuentas. Lo mismo hace el servidor al cerrar la semana (partes.js: topRenclot).
+const porSemanaTope = (a, b) => b.w - a.w || a.intentos - b.intentos || b.caidos - a.caidos;
+function semanaTope(s, conmigo) {
+  const fin = finSemana(s), q = new Map(), nombres = new Map(), yo = idJugador();
+  const tarde = new Set(RANKING.filter((f) => f.modo === "tope" && f.rapido && f.orden > Date.parse(masDias(f.fecha, 2) + "T18:00:00Z")).map((f) => f.jugador + f.fecha));      // llegó más de un día después de acabar el suyo: no da premio
+  const de = (quien, f) => { if (!q.has(quien)) q.set(quien, new Map()); const d = q.get(quien); if (!d.has(f)) d.set(f, { i: 0, v: 0, m: 0 }); return d.get(f); };
+  for (const f of RANKING) {
+    const n = partir(f.jugador)[0]; if (!f.quien) continue; if (n) nombres.set(f.quien, n);
+    if (!f.rapido || f.modo !== "tope" || f.fecha < s || f.fecha >= fin || !salePorCuenta(f.jugador) || tarde.has(f.jugador + f.fecha)) continue;
+    const x = de(f.quien, f.fecha); x.m = Math.max(x.m, f.tumbados); if (f.evento === "victoria") { x.v = 1; x.m = 6; } else if (f.evento === "intento" && !x.v) x.i += f.n;
+  }
+  if (conmigo && nombreGuardado() && tengoCuenta()) {      // lo de este navegador, que va por delante
+    nombres.set(yo, nombreGuardado());
+    for (const [f, d] of Object.entries(loMio().dias)) { const y = d.tope; if (!y || f < s || f >= fin) continue; const x = de(yo, f); x.i = x.v ? x.i : y.v ? Math.max(1, y.iv) : Math.max(x.i, y.i); x.v = x.v || y.v; x.m = Math.max(x.m, x.v ? 6 : y.m); }
+  }
+  const todos = [...q].map(([quien, d]) => { const r = { quien, m: "tope", gan: new Set(), w: 0, intentos: 0, mejor: -1, caidos: 0, dias: d.size };
+    for (const [f, x] of d) { r.caidos += x.m; r.mejor = Math.max(r.mejor, x.m); if (x.v) { r.gan.add(f); r.w++; r.intentos += Math.max(1, x.i); } } return r; });
+  return { nombres, todos: todos.filter((r) => nombres.has(r.quien)).sort(porSemanaTope) };
+}
 // Cuándo se reinicia la semana de Aleatorio: el domingo que toca, a las 19:00 de España
 function reinicioSemana() {
   const f = finSemana(semanaDe(hoy)), h19 = [17, 18].map((h) => Date.parse(`${f}T${h}:00:00Z`)).find((t) => new Date(t).toLocaleString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", hour12: false }).startsWith("19"));
@@ -347,33 +428,43 @@ function reinicioSemana() {
 }
 function verRanking() {
   const cuando = RK("rk-cuando"), rapido = rkRapido, deHoy = cuando === "hoy", lloron = $("rk-lloron");
-  const semana = rapido && SEMANAL(RK("rk-modo")), etHoy = document.querySelector("input[name=rk-cuando][value=hoy] + span");
+  const deTope = rapido && RK("rk-modo") === "tope"; const rs = $("rk-semana"); if (rs) rs.hidden = !deTope;      // 22/12: «Esta semana» de Renclot; en Aleatorio ya es la primera
+  if (cuando === "semana" && !deTope) { document.querySelector("input[name=rk-cuando][value=hoy]").checked = true; return verRanking(); }
+  const semTope = cuando === "semana", semana = rapido && SEMANAL(RK("rk-modo")), etHoy = document.querySelector("input[name=rk-cuando][value=hoy] + span");
   if (etHoy) etHoy.textContent = semana ? "Esta semana" : "Hoy";
   document.querySelector("#ranking .rk-modos").hidden = $("rk-que").hidden = cuando === "ligas"; $("ranking").hidden = false;
   if (cuando === "ligas") return verRankingLigas();    // ligas.js
   // 21/12 (Pau): el premio de la semana a la vista en el ranking de Aleatorio, pequeño. Iris = club.js, «Gana una semana el ranking de Aleatorio».
-  const premio = $("rk-premio"); premio.hidden = !(semana && deHoy);
-  if (!premio.hidden && !premio.firstChild) premio.innerHTML = `<span class="cara">${ent(111, 2)}</span><span><b>Premio de la semana: Iris</b><small>Skin exclusiva para el 1.º, con su título. No se puede comprar.</small></span>`;
+  const premio = $("rk-premio"); premio.hidden = !((semana && deHoy) || (deTope && (deHoy || semTope)));
+  if (!premio.hidden && !premio.firstChild) premio.innerHTML = `<span class="cara">${ent(111, 2)}</span><span><b>Premio de la semana: Iris</b><small></small></span>`;
+  if (!premio.hidden) premio.querySelector("small").innerHTML = deTope && deHoy ? `Para el 1.º de la semana en Renclot y en Aleatorio. <button type="button" class="enlace" id="rk-ir-semana">Ver cómo va</button>` : "Skin exclusiva para el 1.º, con su título. No se puede comprar.";
+  if ($("rk-ir-semana")) $("rk-ir-semana").onclick = () => { const x = document.querySelector("input[name=rk-cuando][value=semana]"); x.checked = true; x.onchange(); x.focus({ preventScroll: true }); };
+  const necesita = semTope ? "semana" : !deHoy ? "todo" : semana ? "semana" : "";
   lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
   if (!rapido && lloron.querySelector("input").checked) document.querySelector("input[name=rk-modo][value=tope]").checked = true;
-  const m = RK("rk-modo"), varias = rapido && cuentanTodas(m), { todos, nombres } = tablaRanking(rapido, m, deHoy), mio = todos.findIndex((r) => r.quien === idJugador());
+  if (necesita && !hayDias(necesita)) {                // nunca una suma a medias
+    traeDias(necesita); $("ranking-filas").innerHTML = `<li class="nadie" role="status">${UN_MOMENTO()}</li>`; $("ranking-cuantos").textContent = $("ranking-nota").textContent = ""; $("ranking-mas").hidden = true; vestirBoton(); return;
+  }
+  const m = RK("rk-modo"), varias = rapido && cuentanTodas(m), { todos, nombres } = semTope ? semanaTope(semanaDe(hoy), true) : tablaRanking(rapido, m, deHoy), mio = todos.findIndex((r) => r.quien === idJugador());
   // Quien ha ganado sale en su banda (la lleva de la tienda, club.js); el resto, en una línea con los que ha tumbado. La tuya, siempre en banda y siempre a la vista.
   const fila = (r, n) => {
     const c = clubDeOtro(r.quien), v = c.lleva, gano = r.w, nombre = `<b class="${colorDe(v)}">${esc(nombres.get(r.quien))}</b>${tituloHtml(v.t)}`, racha = mejorRacha([...r.gan]);
     const veces = `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}`, tumbo = r.mejor < 0 ? "" : `Ha tumbado a ${r.mejor} de 6`, son = `${miles(gano)} ${gano === 1 ? "victoria" : "victorias"}`;
-    const que = PUNTOS[m] ? `${miles(puntos(r))} trofeos` : !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
+    const que = semTope ? (gano ? `${gano} ${gano === 1 ? "día" : "días"}, ${veces}` : `0 días, ${r.caidos} ${r.caidos === 1 ? "tumbado" : "tumbados"}`) : PUNTOS[m] ? `${miles(puntos(r))} trofeos` : !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
     if (gano || n === mio) return `<li class="banda${n === 0 && gano ? " k1" : ""}${n === mio ? " yo" : ""}${n === mio && n > 10 && !rkTodos ? " aparte" : ""}" style="${banda(n === 0 && gano && v.b === "azul" ? "cintia" : v.b)}">
-      <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 && !PUNTOS[m] ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
-    return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div>${nombre}<small>${que}</small></div>${r.mejor < 0 || PUNTOS[m] ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
+      <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 && !PUNTOS[m] && !semTope ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
+    return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div>${nombre}<small>${que}</small></div>${r.mejor < 0 || PUNTOS[m] || semTope ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
   };
-  const falto = () => { const v = miClub().lleva; return `<li class="banda yo aparte" style="${banda(v.b)}"><span class="pos">?</span><div class="t"><b class="${colorDe(v)}">${esc(nombreGuardado() || "Tú")}</b>${tituloHtml(v.t)}<small>${deHoy ? (semana ? (tengoCuenta() ? "Sin jugar esta semana" : "Crea cuenta para salir") : "Hoy no has jugado aquí") : semana && !tengoCuenta() ? "Crea cuenta para salir" : "Aquí no has jugado nunca"}</small></div>${ent(+v.s, 2)}</li>`; };
+  const falto = () => { const v = miClub().lleva; return `<li class="banda yo aparte" style="${banda(v.b)}"><span class="pos">?</span><div class="t"><b class="${colorDe(v)}">${esc(nombreGuardado() || "Tú")}</b>${tituloHtml(v.t)}<small>${semTope ? (tengoCuenta() ? "Sin jugar esta semana" : "Crea cuenta para salir") : deHoy ? (semana ? (tengoCuenta() ? "Sin jugar esta semana" : "Crea cuenta para salir") : "Hoy no has jugado aquí") : semana && !tengoCuenta() ? "Crea cuenta para salir" : "Aquí no has jugado nunca"}</small></div>${ent(+v.s, 2)}</li>`; };
   const salen = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < (rkTodos ? 200 : 10) || n === mio).map(({ r, n }) => fila(r, n)).join("");
   $("ranking-filas").innerHTML = (salen || `<li class="nadie">${deHoy ? (semana ? "Esta semana no ha jugado nadie en este modo. Te toca." : "Hoy no ha jugado nadie en este modo. Te toca.") : "Aquí no ha jugado nadie todavía. Te toca."}</li>`) + (salen && rapido && mio < 0 && DIA ? falto() : "");
-  $("ranking-nota").textContent = (PUNTOS[m] ? `${rapido && CON_CUENTA ? "Solo salen las cuentas. " : ""}Cada combate suma o resta trofeos según a cuántos le tumbes. Rendirte sin atacar es lo que más resta. ${semana ? (deHoy ? `Cada domingo a las 19:00, todos a 1.000. ${(() => { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA && typeof campeonesSemanas === "function" ? campeonesSemanas().get(semanaDe(masDias(s, -1))) : null; return top && top[0] && nombres.get(top[0][0]) ? ` La semana pasada ganó ${nombres.get(top[0][0])} con ${miles(top[0][1])}.` : ""; })()}` : "Aquí sale la mejor semana de cada uno.") : ""}` : rapido ? "Las Balls son a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.") + (varias && rapido && !PUNTOS[m] ? " Aquí puedes ganar las veces que quieras: cuentan todas." : "") + (deHoy && !semana ? ` Se pone a cero a las ${horaAqui().hora}.` : deHoy || (varias && rapido) ? "" : " Cuenta una victoria por día.");
+  if (semTope) { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA ? campeonesSemanas().get(semanaDe(masDias(s, -1)) + "|tope") : null, gano = top && top[0] && (nombres.get(top[0][0]) || top[0][2]);
+    $("ranking-nota").textContent = `Solo salen las cuentas. Gana quien más días le gane a Cintia. Si hay empate, quien lo haya hecho en menos intentos. Cada domingo a las 19:00 se empieza de cero.${gano ? ` La semana pasada ganó ${gano}.` : ""}`; }
+  else $("ranking-nota").textContent = (PUNTOS[m] ? `${rapido && CON_CUENTA ? "Solo salen las cuentas. " : ""}Cada combate suma o resta trofeos según a cuántos le tumbes. Rendirte sin atacar es lo que más resta. ${semana ? (deHoy ? `Cada domingo a las 19:00, todos a 1.000. ${(() => { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA && typeof campeonesSemanas === "function" ? campeonesSemanas().get(semanaDe(masDias(s, -1))) : null; const gano = top && top[0] && (nombres.get(top[0][0]) || top[0][2]); return gano ? ` La semana pasada ganó ${gano} con ${miles(top[0][1])}.` : ""; })()}` : "Aquí sale la mejor semana de cada uno.") : ""}` : rapido ? "Las Balls son a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.") + (varias && rapido && !PUNTOS[m] ? " Aquí puedes ganar las veces que quieras: cuentan todas." : "") + (deHoy && !semana ? ` Se pone a cero a las ${horaAqui().hora}.` : deHoy || (varias && rapido) ? "" : " Cuenta una victoria por día.");
   // 19/12 (Pau): el de delante, para picarse. Solo en el ranking (la tarjeta del final ya va llena). Con trofeos o victorias; en Renclot no.
   const delante = mio > 0 && rapido && (PUNTOS[m] || varias) ? todos[mio - 1] : null, falta = !delante ? 0 : PUNTOS[m] ? puntos(delante) - puntos(todos[mio]) + 1 : delante.w - todos[mio].w + 1;
   const pica = delante && falta > 0 ? `: ${miles(falta)} ${PUNTOS[m] ? (falta === 1 ? "trofeo" : "trofeos") : falta === 1 ? "victoria" : "victorias"} más y pasas a ${nombres.get(delante.quien)}` : "";
-  if (semana && deHoy) $("ranking-cuantos").textContent = `${reinicioSemana()}.${todos.length ? ` ${miles(todos.length)} ${todos.length === 1 ? "jugador" : "jugadores"}.` : ""}${mio >= 0 ? ` Vas ${miles(mio + 1)}.º${pica}.` : ""}`;      // 19/12 (Pau): corto, de un vistazo
+  if (semTope || (semana && deHoy)) $("ranking-cuantos").textContent = `${reinicioSemana()}.${todos.length ? ` ${miles(todos.length)} ${todos.length === 1 ? "jugador" : "jugadores"}.` : ""}${mio >= 0 ? ` Vas ${miles(mio + 1)}.º${pica}.` : ""}`;      // 19/12 (Pau): corto, de un vistazo
   else $("ranking-cuantos").textContent = todos.length ? `${miles(todos.length)} ${todos.length === 1 ? "ha" : "han"} plantado cara${deHoy ? (semana ? " esta semana" : " hoy") : ""} en modo ${{ tope: "Renclot", aleatorio: "Aleatorio", normal: "Normal", lloron: "Llorón" }[m]}.${mio >= 0 ? ` Tú vas en el puesto ${miles(mio + 1)}${pica}.` : ""}` : "";
   vestirBoton(); $("ranking-mas").hidden = todos.length <= 10; $("ranking-mas").textContent = rkTodos ? "Ver solo los 10 primeros" : todos.length > 200 ? "Ver los 200 primeros" : `Ver los ${todos.length}`;
   $("rk-que").textContent = rapido ? "Ver el ranking de quienes juegan con el Platino de verdad" : "Volver al ranking del combate rápido";
@@ -495,6 +586,12 @@ function elegirModo() { $("paso-parche").hidden = modo() === "normal"; }
 document.querySelectorAll("input[name=modo]").forEach((r) => (r.onchange = elegirModo));
 elegirModo();
 
+// 22/12: primero el motor, para que «Jugar ya» esté listo cuanto antes; el ranking y los vídeos, detrás (5 s como mucho)
+async function trasMotor() {
+  if (document.readyState === "loading") await new Promise((ok) => addEventListener("DOMContentLoaded", ok, { once: true }));
+  if (typeof cargarMotor !== "function" || !RAPIDO_ABIERTO || (navigator.connection && navigator.connection.saveData)) return;
+  await Promise.race([cargarMotor().catch(() => {}), new Promise((ok) => setTimeout(ok, 5000))]);
+}
 async function arrancar() {
   try {
     const nuevo = await (await fresco("hoy.json")).json();
@@ -510,9 +607,8 @@ async function arrancar() {
   $("bajar").disabled = false;
   $("dia-num").textContent = `DÍA ${DIA.dia}`;
   $("dia-fecha").textContent = `Cambia a las ${horaAqui().hora}${horaCambio() ? ", con mi vídeo" : ""}.`;
-  verMarcador();
   verDias();
-  verVideos();
+  trasMotor().then(() => { verMarcador(); verVideos(); });
   if (!arrancar.hecho) { arrancar.hecho = true; tarjetaDesdeEnlace(); }      // solo al abrir: no vuelve a salir a mitad de las revanchas
   cuentaAtras();
 }
@@ -605,7 +701,10 @@ function mejorRacha(fechas) {
 // Muro de la fama: cada día (hoy incluido, con el equipo tapado), su equipo y quién la ganó en modo Renclot.
 // «resultados» = fecha -> { intentos, ganadores: Map(quién -> {nombre, rapido}) }, solo del modo Renclot, de la hoja (verMarcador).
 let RESULTADOS = new Map(), diasTodos = false;
+const diasMuro = () => INDICE.filter((d) => d.dia <= DIA.dia).sort((a, b) => b.dia - a.dia).slice(0, diasTodos ? 14 : 4);
+let muroCerca = false;
 $("dias-mas").onclick = () => { diasTodos = true; verDias(); };
+if (window.IntersectionObserver) { const o = new IntersectionObserver((v) => { if (v.some((x) => x.isIntersecting)) { o.disconnect(); muroCerca = true; if (DIA) verDias(); } }, { rootMargin: "300px" }); o.observe($("dias")); } else muroCerca = true;
 // Top 3 de un día en el ranking del modo Renclot (combate rápido): menos intentos hasta ganar y, empatados, quien ganó antes. Igual que el ranking de «Hoy».
 function topDia(fecha, n = 3, NOM = nombresRanking()) {
   const t = new Map();
@@ -626,7 +725,9 @@ const colorChapa = (q) => { let h = 7; for (const c of String(q).split("|")[0]) 
 function verDias() {
   const dias = INDICE.filter((d) => d.dia <= DIA.dia).sort((a, b) => b.dia - a.dia).slice(0, 14);
   if (!dias.length) return;
-  const chiste = dias.find((d) => d.dia !== DIA.dia && !(RESULTADOS.get(d.fecha) || { ganadores: new Map() }).ganadores.size);
+  if (muroCerca && VIVO && !hayDias("muro")) traeDias("muro");
+  const esta = (d) => (RANKING.length > 0 && (!VIVO || PARTES.has(d.fecha) || !VIVO.dias.some(([f]) => f === d.fecha)));
+  const chiste = dias.find((d) => d.dia !== DIA.dia && esta(d) && !(RESULTADOS.get(d.fecha) || { ganadores: new Map() }).ganadores.size);
   $("dias-mas").hidden = diasTodos || dias.length <= 4;
   const NOM = nombresRanking();
   $("dias-lista").innerHTML = (diasTodos ? dias : dias.slice(0, 4)).map((d) => {
@@ -640,7 +741,7 @@ function verDias() {
       return `<div style="${banda(v.b)}"><em>${i + 1}.º</em>${ent(+v.s, 1)}<b class="${colorDe(v)}">${esc(x.nombre)}</b><small>${x.intentos === 1 ? "A la primera" : `${miles(x.intentos)} intentos`}</small></div>`; }).join("")}</div>` : "";
     const MAX = 8, chips = podio + (gan.length ? `<div class="chapas">${gan.slice(0, MAX).map(([q, g]) => `<span style="--c:${colorChapa(q)}">${esc(NOM.get(q.split("|")[0]) || g.nombre)}</span>`).join("")}${gan.length > MAX ? `<span class="mas">y ${miles(gan.length - MAX)} más</span>` : ""}</div>` : "");
     const datos = r ? `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}` : "";
-    const vacio = esHoy ? "Nadie todavía. A ver si cae hoy." : d === chiste ? "Nadie. Normal, con ese equipo." : "Nadie";
+    const vacio = !esta(d) ? (VIVO ? UN_MOMENTO() : "") : esHoy ? "Nadie todavía. A ver si cae hoy." : d === chiste ? "Nadie. Normal, con ese equipo." : "Nadie";
     return `<div class="dia-pasado${esHoy ? " hoy" : ""}"><b>Día ${d.dia}${esHoy ? "<small>hoy</small>" : ""}</b>
       <div class="dia-equipo">${equipo}</div>
       <div class="dia-gana">${chips || `<span class="vacio">${vacio}</span>`}${datos ? `<small>${datos}</small>` : ""}</div></div>`;

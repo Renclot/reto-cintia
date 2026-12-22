@@ -54,7 +54,7 @@ async function cartaVictoria({ modo, dia, intentos, veces = 0, nombre, equipo = 
 }
 // La del combate que se acaba de ganar
 function cartaDe(R, tumbados = 6) {
-  const v = comoVas(true, tumbados), filas = conSuEquipo() ? [] : tablaRanking(true, P.modo, true).todos, somos = filas.filter((r) => r.w).length, de = filas.length, pocos = somos && de >= NUM_MINIMO && somos / de <= .3;
+  const v = comoVas(true, tumbados), filas = conSuEquipo() || (SEMANAL(P.modo) && !hayDias("semana")) ? [] : tablaRanking(true, P.modo, true).todos, somos = filas.filter((r) => r.w).length, de = filas.length, pocos = somos && de >= NUM_MINIMO && somos / de <= .3;
   return cartaVictoria({ modo: P.modo, dia: DIA.dia, intentos: v.intentos, veces: cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, nombre: nombreGuardado(), equipo: R.b.sides[0].pokemon.map((p) => p.baseSpecies.num), secreto: !alAzar(P.modo), son: pocos ? [somos, de] : null, deQuien: conSuEquipo() ? P.reto.de : "", puesto: (miPuesto(true) || {}).pos || null }).catch((e) => { console.error(e); return null; });
 }
 // La de un combate perdido por poco: quién de los suyos ha caído, en el orden de abajo

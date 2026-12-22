@@ -32,7 +32,7 @@ const CATALOGO = {
     ["31", "Dúo ranger", { si: (c) => c.logros.has("cuenta"), como: "Crea tu cuenta" }],
     ["63", "El rival", { si: (c) => c.logros.size >= 20, como: "Consigue 20 logros" }],
     ["69", "Cintia", { si: (c) => c.ganados.tope >= 1, como: "Gánale en modo Renclot" }],
-    ["111", "Iris", { si: (c) => c.campeon >= 1, como: "Gana una semana el ranking de Aleatorio" }]],      // 19/12 (Pau): premio al campeón semanal
+    ["111", "Iris", { si: (c) => c.campeon >= 1, como: "Acaba 1.º la semana en Renclot o en Aleatorio" }]],      // 19/12 (Pau): premio al campeón semanal
   b: [["azul", "Azul", 0], ["verde", "Verde", 20], ["roja", "Roja", 20], ["amarilla", "Amarilla", 20], ["rosa", "Rosa", 20], ["morada", "Morada", 20], ["turquesa", "Turquesa", 20], ["marron", "Marrón", 20],
     ["pradera", "Pradera", 45], ["mar", "Mar abierto", 45], ["bosque", "Bosque", 45], ["montana", "Montaña", 45], ["nieve", "Nieve", 45], ["cueva", "Cueva", 45],
     ["am1", "Zigzag verde", 100], ["am2", "Zigzag azul", 100], ["am3", "Zigzag dorado", 100], ["am4", "Zigzag rojo", 100],
@@ -46,7 +46,7 @@ const CATALOGO = {
     ...[["20", "Nadie me juzga", "sinjuicio"], ["21", "Cabeza de Shuckle", "cabezon"], ["22", "A esto he venido", "cien"], ["23", "Vivo aquí", "quinientas"], ["24", "Casi", "cinco"], ["25", "A la primera", "primera"],
       ["26", "De milagro", "milagro"], ["27", "Ni un rasguño", "intocable"], ["28", "Toda la semana", "semana"], ["29", "Pesadilla de Cintia", "tresreyes"], ["30", "A estas horas", "noche"]]
       .map(([id, n, l]) => [id, n, { si: (c) => c.logros.has(l), como: () => `Logro «${(LOGRO.get(l) || {}).n}»` }]),
-    ["31", "Campeón de la semana", { si: (c) => c.campeon >= 1, como: "Gana una semana el ranking de Aleatorio" }], ["32", "En el podio", { si: (c) => c.podio >= 1, como: "Acaba una semana entre los 3 primeros de Aleatorio" }]],
+    ["31", "Campeón de la semana", { si: (c) => c.campeon >= 1, como: "Acaba 1.º la semana en Renclot o en Aleatorio" }], ["32", "En el podio", { si: (c) => c.podio >= 1, como: "Acaba una semana entre los 3 primeros de Renclot o Aleatorio" }]],
   n: [["0", "Blanco", 0], ...[["oro", "Oro"], ["naranja", "Naranja"], ["rojo", "Rojo"], ["rosa", "Rosa"], ["morado", "Morado"], ["azul", "Azul"], ["turquesa", "Turquesa"], ["verde", "Verde"]].map(([id, n]) => [id, n, { si: (c) => c.logros.has("cuenta"), como: "Con tu cuenta" }])],
 };
 // Colores del nombre: solo con cuenta. Los mismos, más oscuros sobre papel, en estilo.css (.nc-…)
@@ -150,6 +150,7 @@ function casillas(filas, suelto = () => {}) {          // el registro, día a d�
 // 19/12 (Pau): campeones de cada semana de Aleatorio que ya ha acabado: semana -> los 3 primeros (quién). Se calcula una vez por ranking leído.
 let CAMPEONES = null, CAMPEONES_DE = null;
 function campeonesSemanas() {
+  if (VIVO && VIVO.campeones) return new Map(Object.entries(VIVO.campeones));      // 22/12: foto fija del servidor, a las 19:15 del domingo
   if (CAMPEONES && CAMPEONES_DE === RANKING) return CAMPEONES;
   const sem = new Map();      // semana -> quién -> día -> trofeos
   for (const f of RANKING) {
@@ -162,6 +163,8 @@ function campeonesSemanas() {
   // con empate, el mismo orden que el ranking: más victorias, mejor intento y menos intentos
   CAMPEONES = new Map([...sem].map(([s, q]) => [s, [...q].map(([quien, x]) => ({ quien, p: porSemanas(x.d).get(s) ?? 1000, w: x.w, mejor: x.mejor, intentos: Math.max(x.w, x.intentos) }))
     .sort((a, b) => b.p - a.p || b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos).slice(0, 3).map((x) => [x.quien, x.p])]));
+  const acabada = (s) => { const fin = finSemana(s); return fin < hoy || (fin === hoy && Date.now() >= Date.parse(fin + "T18:15:00Z")); };
+  for (let s = PRIMERA_SEMANA; acabada(s); s = finSemana(s)) { const top = semanaTope(s).todos.filter((r) => r.w).slice(0, 3); if (top.length) CAMPEONES.set(s + "|tope", top.map((r) => [r.quien, r.w])); }      // 22/12 (Pau): y los de Renclot
   CAMPEONES_DE = RANKING; return CAMPEONES;
 }
 function clubDe(filas, mio, quien) {
@@ -221,8 +224,17 @@ let FILAS_DE = new Map(), OBJETIVO = ALMACEN.getItem("reto-cintia-objetivo") || 
 const loMio = () => { try { const m = JSON.parse(ALMACEN.getItem(MIO)); if (m && m.dias) return m; } catch (e) {} return { dias: {}, otros: [], lleva: "" }; };
 const guardaMio = (m) => { ALMACEN.setItem(MIO, JSON.stringify(m)); if (typeof cuentaSucia === "function") cuentaSucia(); };      // cuenta.js
 const ponObjetivo = (x) => { OBJETIVO = x; if (x) ALMACEN.setItem("reto-cintia-objetivo", x); else ALMACEN.removeItem("reto-cintia-objetivo"); guardaMio({ ...loMio(), ot: Date.now() }); };
-function miClub() { const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio(), idJugador()); if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
-function clubDeOtro(quien) { if (quien === idJugador()) return miClub(); const c = clubDe(FILAS_DE.get(quien) || [], null, quien); if (!c.lleva.s) c.lleva.s = deSerie(quien); return c; }
+function miClub() {
+  const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio(), idJugador());
+  if (ALMACEN.getItem(MIAS) === null || !RANKING.length) for (const x of (loMio().lleva || "").split(".")) if (COSA.has(x)) c.lleva[x[0]] = x.slice(1);      // 22/12: aún no han llegado tus primeros días y faltan PB: no se te quita la ropa
+  if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
+// 22/12: de los demás solo hace falta lo que llevan, y se enseña lo que dice el registro (que solo escribe su cuenta). Lo del campeón, solo a quien lo es.
+function clubDeOtro(quien) {
+  if (quien === idJugador()) return miClub();
+  const f = (FILAS_DE.get(quien) || []).filter((x) => x.modo === "club" && x.evento.startsWith("rapido-lleva-")).pop(), v = { b: "azul", p: "poke", t: "0", n: "0" };
+  if (f) for (const x of f.evento.slice(13).split(".")) if (COSA.has(x) && (!/^(s111|t31|t32)$/.test(x) || [...campeonesSemanas().values()].some((top) => top.slice(0, x === "t32" ? 3 : 1).some(([q]) => q === quien)))) v[x[0]] = x.slice(1);
+  if (!v.s) v.s = deSerie(quien); return { lleva: v };
+}
 // Cada cosa que se apunta en el registro desde rapido_ui.js pasa antes por aquí
 const enRegistro = (modo) => ((casillas(FILAS_DE.get(idJugador()) || []).get(hoy) || {})[modo] || {}).w || 0;      // lo que hayas ganado hoy en otro aparato
 function apuntaMio(evento, modo) {
@@ -266,6 +278,7 @@ function cartelPremio(p, oferta = "") {
 // ---------- dibujos ----------
 const ent = (s, z = 2, clase = "") => `<i class="ent ${clase}" style="--z:${z};--c:${s % 15};--f:${Math.floor(s / 15)};--a:${ALTO[s]}"></i>`;
 const banda = (b) => `background-image:url(img/club/${b}.png)`;
+addEventListener("error", (e) => { if (e.target.matches && e.target.matches("img.bola, .bolas img")) e.target.style.visibility = "hidden"; }, true);      // 22/12: si una Ball no carga, hueco y no el icono de imagen rota
 const ballDe = (p) => `<img class="bola" src="img/club/ball_${p}.webp" alt="">`;
 const tituloDe = (t) => (t && t !== "0" ? COSA.get("t" + t).n : ""), tituloHtml = (t) => (tituloDe(t) ? `<em class="ep${rareza(t)}">${tituloDe(t)}</em>` : "");
 const colorDe = (v) => (COLORES[v.n] ? "nc-" + v.n : "");
