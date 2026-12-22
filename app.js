@@ -436,8 +436,8 @@ function verRanking() {
   if (cuando === "ligas") return verRankingLigas();    // ligas.js
   // 21/12 (Pau): el premio de la semana a la vista en el ranking de Aleatorio, pequeño. Iris = club.js, «Gana una semana el ranking de Aleatorio».
   const premio = $("rk-premio"); premio.hidden = !((semana && deHoy) || (deTope && (deHoy || semTope)));
-  if (!premio.hidden && !premio.firstChild) premio.innerHTML = `<span class="cara">${ent(111, 2)}</span><span><b>Premio de la semana: Iris</b><small></small></span>`;
-  if (!premio.hidden) premio.querySelector("small").innerHTML = deTope && deHoy ? `Para el 1.º de la semana en Renclot y en Aleatorio. <button type="button" class="enlace" id="rk-ir-semana">Ver cómo va</button>` : "Skin exclusiva para el 1.º, con su título. No se puede comprar.";
+  if (!premio.hidden) { const [, s, n] = premioSemana(semanaDe(hoy)); premio.innerHTML = `<span class="cara">${ent(s, 2)}</span><span><b>Premio de la semana: ${n}</b><small></small></span>`; }
+  if (!premio.hidden) premio.querySelector("small").innerHTML = deTope && deHoy ? `Para el 1.º de la semana en Renclot y en Aleatorio. <button type="button" class="enlace" id="rk-ir-semana">Ver cómo va</button>` : "Skin exclusiva para el 1.º, con título y corona. No se puede comprar.";
   if ($("rk-ir-semana")) $("rk-ir-semana").onclick = () => { const x = document.querySelector("input[name=rk-cuando][value=semana]"); x.checked = true; x.onchange(); x.focus({ preventScroll: true }); };
   const necesita = semTope ? "semana" : !deHoy ? "todo" : semana ? "semana" : "";
   lloron.hidden = !rapido;                             // el Llorón solo existe en el combate rápido
@@ -448,14 +448,14 @@ function verRanking() {
   const m = RK("rk-modo"), varias = rapido && cuentanTodas(m), { todos, nombres } = semTope ? semanaTope(semanaDe(hoy), true) : tablaRanking(rapido, m, deHoy), mio = todos.findIndex((r) => r.quien === idJugador());
   // Quien ha ganado sale en su banda (la lleva de la tienda, club.js); el resto, en una línea con los que ha tumbado. La tuya, siempre en banda y siempre a la vista.
   const fila = (r, n) => {
-    const c = clubDeOtro(r.quien), v = c.lleva, gano = r.w, nombre = `<b class="${colorDe(v)}">${esc(nombres.get(r.quien))}</b>${tituloHtml(v.t)}`, racha = mejorRacha([...r.gan]);
+    const c = clubDeOtro(r.quien), v = c.lleva, gano = r.w, nombre = `<b class="${colorDe(v)}">${coronaDe(r.quien)}${esc(nombres.get(r.quien))}</b>${tituloHtml(v.t)}`, racha = mejorRacha([...r.gan]);
     const veces = `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}`, tumbo = r.mejor < 0 ? "" : `Ha tumbado a ${r.mejor} de 6`, son = `${miles(gano)} ${gano === 1 ? "victoria" : "victorias"}`;
     const que = semTope ? (gano ? `${gano} ${gano === 1 ? "día" : "días"}, ${veces}` : `0 días, ${r.caidos} ${r.caidos === 1 ? "tumbado" : "tumbados"}`) : PUNTOS[m] ? `${miles(puntos(r))} trofeos` : !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
     if (gano || n === mio) return `<li class="banda${n === 0 && gano ? " k1" : ""}${n === mio ? " yo" : ""}${n === mio && n > 10 && !rkTodos ? " aparte" : ""}" style="${banda(n === 0 && gano && v.b === "azul" ? "cintia" : v.b)}">
       <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 && !PUNTOS[m] && !semTope ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
     return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div>${nombre}<small>${que}</small></div>${r.mejor < 0 || PUNTOS[m] || semTope ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
   };
-  const falto = () => { const v = miClub().lleva; return `<li class="banda yo aparte" style="${banda(v.b)}"><span class="pos">?</span><div class="t"><b class="${colorDe(v)}">${esc(nombreGuardado() || "Tú")}</b>${tituloHtml(v.t)}<small>${semTope ? (tengoCuenta() ? "Sin jugar esta semana" : "Crea cuenta para salir") : deHoy ? (semana ? (tengoCuenta() ? "Sin jugar esta semana" : "Crea cuenta para salir") : "Hoy no has jugado aquí") : semana && !tengoCuenta() ? "Crea cuenta para salir" : "Aquí no has jugado nunca"}</small></div>${ent(+v.s, 2)}</li>`; };
+  const falto = () => { const v = miClub().lleva; return `<li class="banda yo aparte" style="${banda(v.b)}"><span class="pos">?</span><div class="t"><b class="${colorDe(v)}">${coronaDe(idJugador())}${esc(nombreGuardado() || "Tú")}</b>${tituloHtml(v.t)}<small>${semTope ? (tengoCuenta() ? "Sin jugar esta semana" : "Crea cuenta para salir") : deHoy ? (semana ? (tengoCuenta() ? "Sin jugar esta semana" : "Crea cuenta para salir") : "Hoy no has jugado aquí") : semana && !tengoCuenta() ? "Crea cuenta para salir" : "Aquí no has jugado nunca"}</small></div>${ent(+v.s, 2)}</li>`; };
   const salen = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < (rkTodos ? 200 : 10) || n === mio).map(({ r, n }) => fila(r, n)).join("");
   $("ranking-filas").innerHTML = (salen || `<li class="nadie">${deHoy ? (semana ? "Esta semana no ha jugado nadie en este modo. Te toca." : "Hoy no ha jugado nadie en este modo. Te toca.") : "Aquí no ha jugado nadie todavía. Te toca."}</li>`) + (salen && rapido && mio < 0 && DIA ? falto() : "");
   if (semTope) { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA ? campeonesSemanas().get(semanaDe(masDias(s, -1)) + "|tope") : null, gano = top && top[0] && (nombres.get(top[0][0]) || top[0][2]);
@@ -855,7 +855,7 @@ async function tarjeta({ gano, modo: m, dia, intentos, nombre, tumbados = 0, del
   const c = $("tarjeta"), g = c.getContext("2d"), W = c.width, H = c.height, { s, b, p, t, n: nc } = miClub().lleva;
   await document.fonts.load('40px "Platino"', "RENCLOT");
   await document.fonts.load('800 40px "Archivo"', "¿Le ganas?").catch(() => {});
-  const [banda, cintia, vs, mia, hoja, bola] = await Promise.all(["img/vs/banda_cintia.png", "img/vs/cintia_hd.webp", "img/vs/vs.png", `img/club/${b}.png`, "img/club/frente.webp?v=1232n", `img/club/ball_${p}.webp`].map(cargarImg));
+  const [banda, cintia, vs, mia, hoja, bola] = await Promise.all(["img/vs/banda_cintia.png", "img/vs/cintia_hd.webp", "img/vs/vs.png", `img/club/${b}.png`, "img/club/frente.webp?v=1235a", `img/club/ball_${p}.webp`].map(cargarImg));
   const escribe = (x0, x, y, tam, color, sombra) => { g.font = `400 ${tam}px "Platino", monospace`; if (sombra) { g.fillStyle = sombra; g.fillText(x0, x + tam / 16, y + tam / 16); } g.fillStyle = color; g.fillText(x0, x, y); };
   const lee = (x0, x, y, tam, color, ancho, peso = 800) => { if ("fontStretch" in g) g.fontStretch = peso > 700 ? "condensed" : "normal"; do g.font = `${peso} ${tam}px "Archivo", "Segoe UI", sans-serif`; while (ancho && g.measureText(x0).width > ancho && --tam > 20); g.fillStyle = color; g.fillText(x0, x, y); };
   g.textAlign = "left"; g.filter = "none"; g.fillStyle = "#211629"; g.fillRect(0, 0, W, H);
