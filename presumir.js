@@ -37,7 +37,7 @@ function textoPresumir(gano, tumbados, esteCombate) {
 }
 // Al acabar: en qué puesto vas hoy en ese modo y qué te hace falta para subir
 function miPuesto(gano) {
-  if (conSuEquipo() || !RANKING.length) return null;
+  if (conSuEquipo() || !RANKING.length || (SEMANAL(P.modo) && !hayDias("semana"))) return null;
   const { todos } = tablaRanking(true, P.modo, true), n = todos.findIndex((r) => r.quien === idJugador()); if (n < 0 || todos.length < NUM_MINIMO) return null;
   const yo = todos[n], con = (x) => todos.filter((r) => r !== yo && porPuesto(r, { ...yo, intentos: yo.intentos + 1, ...x }) < 0).length + 1, varias = cuentanTodas(P.modo); let sube = "";
   if ((varias && yo.w) || PUNTOS[P.modo]) { const p = con({ w: yo.w + 1, mejor: 6, p: PUNTOS[P.modo] ? puntos(yo) + PUNTOS_TABLA[P.modo][6] : yo.p }); if (p <= n) sube = `${yo.w ? "Otra victoria" : "Gánale"} y pasas al ${miles(p)}.º`; }      // con puntos (Aleatorio y Llorón) solo cuenta ganar
@@ -107,6 +107,7 @@ function contarPalizas() {
   const por = new Map(); let todas = 0;
   // 19/12 (Pau): suman los combates de Renclot y de Aleatorio, derrotas y victorias (Pau, 19/12 22:40); «todas» (premio de los primeros días) sigue solo con Renclot
   for (const f of RANKING) if ((f.modo === "tope" || f.modo === "aleatorio") && (f.evento === "derrota" || f.evento === "victoria")) { por.set(f.fecha, (por.get(f.fecha) || 0) + f.n); if (f.modo === "tope" && f.evento === "derrota") todas += f.n; }
+  if (VIVO) for (const [f, , p, d] of VIVO.dias) { por.set(f, p); if (!PARTES.has(f)) todas += d; }      // 22/12: los días cerrados vienen sumados del servidor
   if (todas >= 50000) ALMACEN.setItem("reto-cintia-meta-82", "1");      // los de la tele: se ganaron con las palizas de los primeros días
   PALIZAS_POR = por; META_DIA = metaDe(hoy);      // 18/12: la de hoy sale de las palizas de ayer
   for (const [f, n] of por) if (n >= metaDe(f)) ALMACEN.setItem("reto-cintia-meta-" + f, "1");

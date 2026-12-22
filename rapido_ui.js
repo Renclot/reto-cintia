@@ -761,6 +761,7 @@ async function empezarRapido(reto = null) {
   const vez = cargando(true, "Buscando a Cintia…"), modo = reto ? reto.modo : modoElegido();
   try {
     await Promise.all([cargarMotor(), diaAlDia()]);
+    if (modo === "aleatorio" && !reto) setTimeout(() => { if (!hayDias("semana")) traeDias("semana"); }, 3000);      // para enseñar tus trofeos de la semana al acabar
     let eq, equipo, sorteo = null;
     if (alAzar(modo) && (!reto || reto.sorteo.v === 4)) {      // 18/12 (Pau): sets de Showdown, los seis con objeto y nivel según lo fuerte que es cada uno
       const e = sorteo = reto ? reto.sorteo : sorteo4();

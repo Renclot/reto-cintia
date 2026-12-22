@@ -150,6 +150,7 @@ function casillas(filas, suelto = () => {}) {          // el registro, día a d�
 // 19/12 (Pau): campeones de cada semana de Aleatorio que ya ha acabado: semana -> los 3 primeros (quién). Se calcula una vez por ranking leído.
 let CAMPEONES = null, CAMPEONES_DE = null;
 function campeonesSemanas() {
+  if (VIVO && VIVO.campeones) return new Map(Object.entries(VIVO.campeones));      // 22/12: foto fija del servidor, a las 19:15 del domingo
   if (CAMPEONES && CAMPEONES_DE === RANKING) return CAMPEONES;
   const sem = new Map();      // semana -> quién -> día -> trofeos
   for (const f of RANKING) {
@@ -222,7 +223,13 @@ const loMio = () => { try { const m = JSON.parse(ALMACEN.getItem(MIO)); if (m &&
 const guardaMio = (m) => { ALMACEN.setItem(MIO, JSON.stringify(m)); if (typeof cuentaSucia === "function") cuentaSucia(); };      // cuenta.js
 const ponObjetivo = (x) => { OBJETIVO = x; if (x) ALMACEN.setItem("reto-cintia-objetivo", x); else ALMACEN.removeItem("reto-cintia-objetivo"); guardaMio({ ...loMio(), ot: Date.now() }); };
 function miClub() { const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio(), idJugador()); if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
-function clubDeOtro(quien) { if (quien === idJugador()) return miClub(); const c = clubDe(FILAS_DE.get(quien) || [], null, quien); if (!c.lleva.s) c.lleva.s = deSerie(quien); return c; }
+// 22/12: de los demás solo hace falta lo que llevan, y se enseña lo que dice el registro (que solo escribe su cuenta). Lo del campeón, solo a quien lo es.
+function clubDeOtro(quien) {
+  if (quien === idJugador()) return miClub();
+  const f = (FILAS_DE.get(quien) || []).filter((x) => x.modo === "club" && x.evento.startsWith("rapido-lleva-")).pop(), v = { b: "azul", p: "poke", t: "0", n: "0" };
+  if (f) for (const x of f.evento.slice(13).split(".")) if (COSA.has(x) && (!/^(s111|t31|t32)$/.test(x) || [...campeonesSemanas().values()].some((top) => top.slice(0, x === "t32" ? 3 : 1).some(([q]) => q === quien)))) v[x[0]] = x.slice(1);
+  if (!v.s) v.s = deSerie(quien); return { lleva: v };
+}
 // Cada cosa que se apunta en el registro desde rapido_ui.js pasa antes por aquí
 const enRegistro = (modo) => ((casillas(FILAS_DE.get(idJugador()) || []).get(hoy) || {})[modo] || {}).w || 0;      // lo que hayas ganado hoy en otro aparato
 function apuntaMio(evento, modo) {
