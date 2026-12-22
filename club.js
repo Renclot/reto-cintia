@@ -224,7 +224,7 @@ const guardaMio = (m) => { ALMACEN.setItem(MIO, JSON.stringify(m)); if (typeof c
 const ponObjetivo = (x) => { OBJETIVO = x; if (x) ALMACEN.setItem("reto-cintia-objetivo", x); else ALMACEN.removeItem("reto-cintia-objetivo"); guardaMio({ ...loMio(), ot: Date.now() }); };
 function miClub() {
   const c = clubDe(FILAS_DE.get(idJugador()) || [], loMio(), idJugador());
-  if (ALMACEN.getItem(MIAS) === null) for (const x of (loMio().lleva || "").split(".")) if (COSA.has(x)) c.lleva[x[0]] = x.slice(1);      // 22/12: aún no han llegado tus primeros días y faltan PB: no se te quita la ropa
+  if (ALMACEN.getItem(MIAS) === null || !RANKING.length) for (const x of (loMio().lleva || "").split(".")) if (COSA.has(x)) c.lleva[x[0]] = x.slice(1);      // 22/12: aún no han llegado tus primeros días y faltan PB: no se te quita la ropa
   if (!c.lleva.s) c.lleva.s = deSerie(idJugador()); return c; }
 // 22/12: de los demás solo hace falta lo que llevan, y se enseña lo que dice el registro (que solo escribe su cuenta). Lo del campeón, solo a quien lo es.
 function clubDeOtro(quien) {
