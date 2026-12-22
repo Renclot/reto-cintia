@@ -10,5 +10,8 @@ const CONFIG = {
   cuentas: "https://reto-cintia-cuentas.renclot.workers.dev",
   // Contador de visitas (GoatCounter, sin cookies). Vacío = no se cuenta nada. Ej.: "https://renclot.goatcounter.com/count"
   contador: "https://renclot.goatcounter.com/count",
+  // Servidor de los combates en directo contra un amigo (_claude/cintia/servidor_vs, en Fly.io). Con ?vs-local en tu ordenador, el de pruebas.
+  vs: "wss://reto-cintia-vs.fly.dev",
+  vs_local: "ws://127.0.0.1:8796",
   marcador_csv: "https://reto-cintia-cuentas.renclot.workers.dev/hoja.csv?v=1",      // solo para el lanzador
 };

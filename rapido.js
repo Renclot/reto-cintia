@@ -88,6 +88,7 @@ function conHabilidades(b) {
 }
 // Estadística de verdad en este momento: con subidas, bajadas, estado, clima, objeto y habilidad
 function statAhora(b, p, k) {
+  if (b.remoto) return k === "hp" ? p.maxhp : p.stats[k];      // combate contra un amigo: las calcula el servidor (vs_vista.js)
   if (k === "hp") return p.maxhp;
   if (!p.isActive || p.fainted) return p.storedStats[k];
   const { eventDepth, event, effect, effectState } = b;      // solo se mira: pase lo que pase, el motor se queda como estaba
