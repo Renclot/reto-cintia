@@ -1,90 +1,92 @@
 {
- "fecha": "2026-12-22",
- "dia": 12,
+ "fecha": "2026-12-23",
+ "dia": 13,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Magmortar",
-   "especie": 467,
-   "pid": 2171761017,
-   "t": [
-    "Fuego"
-   ],
-   "ataques": [
-    "Sofoco",
-    "Rayo",
-    "Psíquico",
-    "Fuego Fatuo"
-   ]
-  },
-  {
-   "n": "Uxie",
-   "especie": 480,
-   "pid": 1151156585,
-   "t": [
-    "Psíquico"
-   ],
-   "ataques": [
-    "Psíquico",
-    "Rayo",
-    "Energibola",
-    "Onda Trueno"
-   ]
-  },
-  {
-   "n": "Meganium",
-   "especie": 154,
-   "pid": 58902652,
-   "t": [
-    "Planta"
-   ],
-   "ataques": [
-    "Danza Pétalo",
-    "Terremoto",
-    "Fotosíntesis",
-    "Tóxico"
-   ]
-  },
-  {
-   "n": "Kangaskhan",
-   "especie": 115,
-   "pid": 573696522,
-   "t": [
-    "Normal"
-   ],
-   "ataques": [
-    "Imagen",
-    "Enfado",
-    "Terremoto",
-    "Tóxico"
-   ]
-  },
-  {
-   "n": "Golduck",
-   "especie": 55,
-   "pid": 2855887110,
+   "n": "Politoed",
+   "especie": 186,
+   "pid": 4149418813,
    "t": [
     "Agua"
    ],
    "ataques": [
-    "Hidrobomba",
-    "Rayo Hielo",
-    "Paz Mental",
+    "Rayo Burbuja",
+    "Onda Certera",
+    "Imagen",
+    "Rayo Hielo"
+   ]
+  },
+  {
+   "n": "Luxray",
+   "especie": 405,
+   "pid": 219479512,
+   "t": [
+    "Eléctrico"
+   ],
+   "ataques": [
+    "Chispazo",
+    "Triturar",
+    "Sustituto",
     "Tóxico"
    ]
   },
   {
-   "n": "Hitmonlee",
-   "especie": 106,
-   "pid": 2895996135,
+   "n": "Roserade",
+   "especie": 407,
+   "pid": 1484716401,
    "t": [
-    "Lucha"
+    "Planta",
+    "Veneno"
    ],
    "ataques": [
-    "A Bocajarro",
+    "Gigadrenado",
+    "Bomba Lodo",
+    "Bola Sombra",
+    "Sustituto"
+   ]
+  },
+  {
+   "n": "Glalie",
+   "especie": 362,
+   "pid": 1363272944,
+   "t": [
+    "Hielo"
+   ],
+   "ataques": [
+    "Ventisca",
     "Terremoto",
-    "Megapatada",
-    "Corpulencia"
+    "Golpe Cabeza",
+    "Mofa"
+   ]
+  },
+  {
+   "n": "Spiritomb",
+   "especie": 442,
+   "pid": 1990174317,
+   "t": [
+    "Fantasma",
+    "Siniestro"
+   ],
+   "ataques": [
+    "Pulso Umbrío",
+    "Sombra Vil",
+    "Hidropulso",
+    "Hipnosis"
+   ]
+  },
+  {
+   "n": "Glaceon",
+   "especie": 471,
+   "pid": 2781888055,
+   "t": [
+    "Hielo"
+   ],
+   "ataques": [
+    "Ventisca",
+    "Bola Sombra",
+    "Hidropulso",
+    "Tóxico"
    ]
   }
  ]

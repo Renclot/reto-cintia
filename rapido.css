@@ -341,4 +341,4 @@ button.hueco:focus-visible { outline: 2px solid #fff; outline-offset: 0; z-index
 /* 23/12: animaciones de los ataques (animaciones.js): el lienzo de partículas y el velo que tiñe el fondo, por detrás de los Pokémon */
 .r-escena > .r-anim { z-index: 2; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
 .r-escena > .r-velo { z-index: 1; inset: 0; pointer-events: none; } .r-velo > * { position: absolute; inset: 0; opacity: 0; }
-.r-velo > i { background: 0 0 / calc(256 * var(--p)) 100% repeat; image-rendering: pixelated; }
+.r-velo > i { inset: calc(-16 * var(--p)); padding: calc(16 * var(--p)); background: 0 0 / calc(256 * var(--p)) 100% repeat content-box border-box; image-rendering: pixelated; }

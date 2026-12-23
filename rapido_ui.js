@@ -166,8 +166,10 @@ const leerPS = (t) => {
   return { ps: x || 0, max: m || 0, estado: estado === "fnt" ? "" : estado || "" };
 };
 // Arriba, a cuántos le has tumbado, que es lo que cuenta en el ranking
-function ponerTanteoCombate() {
-  const n = P.R.b.sides[1].pokemon.filter((p) => p.fainted).length;
+// En plena animación, uno que aún no se ha visto caer no cuenta
+const caidosVistos = (aMedias) => P.R.b.sides[1].pokemon.filter((p) => { const q = aMedias && P.visto.fila && P.visto.fila.get(p.name); return p.fainted && !(q && !q.ko); }).length;
+function ponerTanteoCombate(aMedias) {
+  const n = caidosVistos(aMedias);
   if (P.repe) { $("r-num").innerHTML = `<b>${n}/6</b><span>Repetición<small>${esc(P.repe.nombre)}</small></span>`; return; }
   if (P.R.remoto) { $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados<small>contra ${esc(P.R.rival)}</small></span>`; return; }
   const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
@@ -191,7 +193,7 @@ function abrirMini(n) {
 }
 function cerrarMini() { P.mini = null; $("r-mini").hidden = true; }
 function ponerBolas(aMedias) {                         // aMedias: en plena animación; el motor ya sabe cómo acaba el turno y no se puede adelantar
-  const pk = P.R.b.sides[1].pokemon, vivos = pk.filter((p) => !p.fainted).length;
+  const pk = P.R.b.sides[1].pokemon, vivos = pk.length - caidosVistos(aMedias);
   const fila = [...(P.visto.fila || new Map())];      // 23/12 (Pau): el que ya has visto sale con su icono del juego, en el orden en que salieron, y en gris si ha caído
   if (!aMedias) for (const [n, q] of fila) { const p = pk.find((x) => x.name === n); if (p) Object.assign(q, { ko: p.fainted, v: p.maxhp ? p.hp / p.maxhp : 0, on: p.isActive && !p.fainted, st: p.status, nv: p.level, t: p.getTypes() }); }
   $("r-bolas-ella").innerHTML = pk.map((_, i) => {
@@ -201,7 +203,7 @@ function ponerBolas(aMedias) {                         // aMedias: en plena anim
   }).join("");
   if (P.mini) abrirMini(P.mini);                       // con la pestañita abierta, se pone al día
   $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}${fila.length ? ". Has visto a " + fila.map(([n, q]) => n + (q.ko ? " (debilitado)" : "")).join(", ") : ""}`);
-  ponerTanteoCombate();
+  ponerTanteoCombate(aMedias);
 }
 // Subidas, bajadas y estados que duran, siempre a la vista en la placa
 const CORTO = { atk: "Ataque", def: "Defensa", spa: "At. Esp.", spd: "Def. Esp.", spe: "Velocidad", accuracy: "Precisión", evasion: "Evasión" };
@@ -393,7 +395,7 @@ function apuntarRival([k, x, y, z]) {                     // 23/12: los suyos qu
 // 23/12 (Pau): el objeto del rival, en su ficha, si el combate lo ha enseñado («recupera PS con Restos», «pierde PS por Vidasfera»…)
 function apuntarObjeto(l) {
   const [k, x, y] = l, por = (l.find((q) => /^\[from\] item: /.test(q)) || "").slice(13), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
-  const id = por && of ? of : x, n = nom(id).replace(" enemigo", "");
+  const id = por && of && k !== "-heal" ? of : x, n = nom(id).replace(" enemigo", "");
   if (lado(id) !== "p2") return;
   const v = () => (P.visto["p2" + n] = P.visto["p2" + n] || { movs: new Set() });
   if (k === "-enditem") v().obj = { n: y, gastado: true }; else if (k === "-item") v().obj = { n: y }; else if (por && !(v().obj && v().obj.gastado && v().obj.n === por)) v().obj = { n: por };      // la baya cura después de gastarse
@@ -575,7 +577,7 @@ function pintarBotones() {
     aria-label="${esc(p.name)}, ${p.fainted ? "debilitado" : `${p.hp} de ${p.maxhp} PS`}"><img src="${sprite(p.baseSpecies.num)}" alt="">${barra(p)}</button>`).join("");
 }
 function bloquear() { $("r-juego").classList.add("mira"); document.querySelectorAll("#r-ataques button, #r-equipo button").forEach((x) => (x.disabled = true)); }
-const detras = (quieto) => { for (const x of $("r-juego").children) if (x.id !== "r-hoja") x.inert = quieto; };      // con un cartel abierto, el teclado no llega a los botones de detrás
+const detras = (quieto) => { if (quieto) cerrarMini(); for (const x of $("r-juego").children) if (x.id !== "r-hoja") x.inert = quieto; };      // con un cartel abierto, el teclado no llega a los botones de detrás
 const aparte = (si) => { for (const x of document.querySelectorAll("header.barra, #reto, section.portada, main > :not(dialog), footer")) x.inert = si; };      // y en el combate, ni a la portada
 function cerrarHoja() { $("r-hoja").hidden = true; P.hoja = 0; P.alCerrar = null; detras(false); }
 const STATS_FICHA = [["hp", "PS"], ["spe", "Velocidad"], ["atk", "Ataque"], ["def", "Defensa"], ["spa", "At. Esp."], ["spd", "Def. Esp."]];
@@ -873,6 +875,17 @@ async function empezarRapido(reto = null) {
   } finally { cargando(false); }
 }
 // La página puede llevar horas abierta: antes de empezar se mira si ya hay equipo nuevo
+// 23/12: quien la tenía abierta desde antes jugaba el Día 13 con las reglas viejas. Si al cambiar de día hay otra versión, se recarga (una vez por día)
+async function webVieja() {
+  const mia = [...document.scripts].map((s) => s.getAttribute("src")).filter((s) => /\?v=/.test(s || ""));
+  try {
+    if (!mia.length || document.querySelector("dialog[open]")) return false;
+    const [dia, html] = await Promise.all([fresco("hoy.json").then((r) => r.json()), fresco("index.html").then((r) => r.ok ? r.text() : "")]);
+    if (dia.fecha === hoy || !html.includes("rapido_ui.js?v=") || mia.every((s) => html.includes(s)) || sessionStorage.getItem("recargada") === dia.fecha) return false;
+    sessionStorage.setItem("recargada", dia.fecha);
+    return true;
+  } catch (e) { return false; }      // sin conexión o sin sitio para apuntarlo: se sigue como siempre
+}
 async function diaAlDia(obligado) {
   const visto = Date.now() - diaVisto;                 // pasada la hora del equipo nuevo se mira más a menudo
   if (!obligado && hoy && visto < (tocaNuevo() ? 20000 : 600000)) return;
@@ -881,6 +894,7 @@ async function diaAlDia(obligado) {
     if (!n || n.fecha === hoy) { diaVisto = Date.now(); return; }
   }
   const antes = hoy;
+  if (antes && await webVieja()) { location.reload(); return new Promise(() => {}); }      // equipo nuevo con el código de ayer: no se juega así
   await arrancar();
   if (!hoy) throw new Error("no se sabe qué día es");
   if (antes && antes !== hoy) pintarIntentos();      // los de ayer y el combate a medias de ayer ya no valen
