@@ -173,15 +173,33 @@ function ponerTanteoCombate() {
   const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
   $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${mejor > n ? `<small>Tu récord: ${mejor}</small>` : `<small>Intento ${intentosHoy(claveLocal())}</small>`}</span>`;
 }
+// 23/12 (Pau): la pestañita de un Pokémon del rival ya visto: al pasar el ratón o al mantenerlo pulsado en el móvil. Tocarlo abre su ficha entera
+function abrirMini(n) {
+  const q = P.visto.fila && P.visto.fila.get(n), h = [...$("r-bolas-ella").children].find((x) => x.dataset.rival === n);
+  if (!q || !h || !P.R || !$("r-hoja").hidden) return cerrarMini();
+  const d = P.R.b.dex, v = P.visto["p2" + n] || { movs: new Set() }, act = q.on && P.ver.p2 && P.ver.p2.max && P.ocupado ? P.ver.p2.ps / P.ver.p2.max : q.v ?? 1;
+  const pc = q.ko ? 0 : Math.max(1, Math.round(act * 100)), hab = v.hab && efecto(v.hab), obj = v.obj && (v.obj.gastado ? `<s>${efecto("item:" + v.obj.n)}</s> gastado` : efecto("item:" + v.obj.n));
+  const m = $("r-mini"); P.mini = n;
+  m.innerHTML = `<p class="m-cab"><b>${esc(n)}</b>${q.nv ? `<span>Nv ${q.nv}</span>` : ""}</p>
+    <p class="m-tipos">${(q.t || []).map(chipTipo).join("")}${q.st && !q.ko ? `<span class="estado-poke ${q.st}">${ESTADO_ES[q.st] || ""}</span>` : ""}</p>
+    <p class="m-ps">${q.ko ? "<b>Debilitado</b>" : `<span class="ps"><i class="${pc > 50 ? "" : pc > 20 ? "medio" : "poco"}" style="width:${pc}%"></i></span><b>${pc} %</b>`}</p>
+    <dl><dt>Habilidad</dt><dd>${hab || "<em>sin ver</em>"}</dd><dt>Objeto</dt><dd>${obj || "<em>sin ver</em>"}</dd></dl>
+    ${v.movs.size ? `<ul>${[...v.movs].map((x) => d.moves.get(x)).map((x) => `<li>${chipTipo(x.type)}<span>${nombreAtaque(x)}</span></li>`).join("")}</ul>` : "<p><em>Aún no le has visto ningún ataque</em></p>"}`;
+  m.hidden = false;
+  const e = $("r-escena").getBoundingClientRect(), r = h.getBoundingClientRect(), w = m.offsetWidth, x = r.left + r.width / 2;
+  const izq = Math.max(6, Math.min(innerWidth - w - 6, x - w / 2)); m.style.left = izq + "px"; m.style.top = Math.min(r.bottom + 7, innerHeight - m.offsetHeight - 6) + "px"; m.style.setProperty("--pico", x - izq + "px");
+}
+function cerrarMini() { P.mini = null; $("r-mini").hidden = true; }
 function ponerBolas(aMedias) {                         // aMedias: en plena animación; el motor ya sabe cómo acaba el turno y no se puede adelantar
   const pk = P.R.b.sides[1].pokemon, vivos = pk.filter((p) => !p.fainted).length;
   const fila = [...(P.visto.fila || new Map())];      // 23/12 (Pau): el que ya has visto sale con su icono del juego, en el orden en que salieron, y en gris si ha caído
-  if (!aMedias) for (const [n, q] of fila) { const p = pk.find((x) => x.name === n); if (p) Object.assign(q, { ko: p.fainted, v: p.maxhp ? p.hp / p.maxhp : 0, on: p.isActive && !p.fainted }); }
+  if (!aMedias) for (const [n, q] of fila) { const p = pk.find((x) => x.name === n); if (p) Object.assign(q, { ko: p.fainted, v: p.maxhp ? p.hp / p.maxhp : 0, on: p.isActive && !p.fainted, st: p.status, nv: p.level, t: p.getTypes() }); }
   $("r-bolas-ella").innerHTML = pk.map((_, i) => {
     if (!fila[i]) return '<span class="hueco"><img src="img/platino/ball.png" alt=""></span>';
     const [n, q] = fila[i], v = q.ko ? 0 : Math.max(1, Math.round((q.v ?? 1) * 100));
-    return `<button type="button" class="hueco${q.ko ? " fuera" : q.on ? " este" : ""}" data-rival="${esc(n)}" aria-label="${esc(n)}, ${q.ko ? "debilitado" : v + " % de PS"}. Ver ficha"><i class="ico" style="--cx:${q.num % 32};--cy:${q.num >> 5}"></i><i class="vida"><u class="${v > 50 ? "" : v > 20 ? "medio" : "poco"}" style="width:${v}%"></u></i></button>`;
+    return `<button type="button" class="hueco${q.ko ? " fuera" : q.on ? " este" : ""}" data-rival="${esc(n)}" aria-label="${esc(n)}, ${q.ko ? "debilitado" : v + " % de PS"}. Ver ficha"><i class="ico" style="--cx:${q.num % 32};--cy:${q.num >> 5}"></i></button>`;
   }).join("");
+  if (P.mini) abrirMini(P.mini);                       // con la pestañita abierta, se pone al día
   $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}${fila.length ? ". Has visto a " + fila.map(([n, q]) => n + (q.ko ? " (debilitado)" : "")).join(", ") : ""}`);
   ponerTanteoCombate();
 }
@@ -338,7 +356,7 @@ function tiempo(tipo) {
 function ponerClima() {
   tiempo(CLIMA_ES[P.clima] ? P.clima : "");          // 21/12: la lluvia, el sol, la arena o el granizo se ven en la escena
   const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c;
-  if (c) $("r-clima").innerHTML = `<img src="img/platino/clima_${CLIMA_IMG[P.clima]}.png" alt="${c[0]}" title="${c[0]}" width="40" height="40">`; }      // 23/12 (Pau): un dibujo en vez del letrero
+  if (c) $("r-clima").innerHTML = `<img src="img/platino/clima_${CLIMA_IMG[P.clima]}.png" alt="${c[0]}" title="${c[0]}" width="34" height="34">`; }      // 23/12 (Pau): un dibujo en vez del letrero
 const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
   const L = lado(x), v = P.ver[L];
@@ -369,6 +387,7 @@ function apuntarRival([k, x, y, z]) {                     // 23/12: los suyos qu
   if (k === "faint") { if (f.has(n)) Object.assign(f.get(n), { ko: true, on: false }); return; }
   for (const q of f.values()) q.on = false;
   if (!f.has(n)) f.set(n, { num: P.R.b.dex.species.get(y.split(", ")[0]).num, ko: false });
+  const e = P.R.b.dex.species.get(y.split(", ")[0]); Object.assign(f.get(n), { t: e.types, nv: +(/, L(\d+)/.exec(y) || [0, 100])[1], st: leerPS(z).estado });
   Object.assign(f.get(n), { on: true, v: leerPS(z).ps / (leerPS(z).max || 1) });
 }
 // 23/12 (Pau): el objeto del rival, en su ficha, si el combate lo ha enseñado («recupera PS con Restos», «pierde PS por Vidasfera»…)
@@ -558,6 +577,7 @@ const textoHab = (h) => `<b>${efecto("ability:" + h.name)}</b>${HAB_ES[h.num] ||
 const textoObj = (p) => (p.item ? `<b>${efecto("item:" + p.item)}</b>${OBJ_ES[p.item] || ""}` : p.set.item ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + p.set.item)}.` : "");
 const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, Object.keys(p.volatiles)) : "");
 function abrirHoja(html, botones) {
+  cerrarMini();
   $("r-hoja-dentro").className = "";
   $("r-hoja-dentro").innerHTML = html + '<div class="r-pie"></div>';
   const pie = $("r-hoja-dentro").querySelector(".r-pie");
@@ -875,6 +895,7 @@ async function abrirRapido() {
   if (P.R === R) { P.prisa = false; pedirJugada(); }
 }
 function cerrarRapido() {
+  cerrarMini();
   tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
   if (P.prueba) { P.prueba = false; ponModo("tope"); }
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
@@ -1166,7 +1187,26 @@ function mandarRecords() {
   [["r-yo", () => { const i = P.R.b.sides[0].pokemon.findIndex((p) => p.isActive && !p.fainted); if (i >= 0) verPoke(i + 1); }], ["r-ella", () => verRival()]].forEach(([id, f]) => {
     $(id).querySelector(".placa").onclick = (e) => { if (P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) f(); } };      // si venías tocando para ir rápido, no abre la ficha
   });
-  $("r-bolas-ella").onclick = (e) => { const x = e.target.closest("[data-rival]"); if (x && P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) verRival(x.dataset.rival); } };
+  const fila = $("r-bolas-ella"), deQuien = (e) => { const x = e && e.closest && e.closest("#r-bolas-ella [data-rival]"); return x ? x.dataset.rival : ""; };
+  let dedo = 0, desde = null, larga = 0;               // larga: cuándo se soltó una pulsación larga (ese clic no abre la ficha)
+  const soltar = () => { clearTimeout(dedo); if (desde && desde.abierta) { larga = performance.now(); cerrarMini(); } desde = null; };
+  fila.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse" && P.R) { const n = deQuien(e.target); if (n) abrirMini(n); } });
+  fila.addEventListener("pointerout", (e) => { if (e.pointerType === "mouse" && !deQuien(e.relatedTarget)) cerrarMini(); });
+  fila.addEventListener("pointerdown", (e) => {
+    const n = deQuien(e.target); if (e.pointerType === "mouse" || !n || !P.R) return;
+    if (fila.releasePointerCapture && e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+    desde = { x: e.clientX, y: e.clientY, abierta: false }; clearTimeout(dedo);
+    dedo = setTimeout(() => { if (desde) { desde.abierta = true; abrirMini(n); vibrar(12); } }, 320);
+  });
+  addEventListener("pointermove", (e) => {             // con la pestañita abierta, arrastrando el dedo se pasa de uno a otro
+    if (!desde || e.pointerType === "mouse") return;
+    if (desde.abierta) { const n = deQuien(document.elementFromPoint(e.clientX, e.clientY)); if (n && n !== P.mini) abrirMini(n); }
+    else if (Math.hypot(e.clientX - desde.x, e.clientY - desde.y) > 14) { clearTimeout(dedo); desde = null; }
+  });
+  addEventListener("pointerup", soltar); addEventListener("pointercancel", soltar);
+  fila.addEventListener("contextmenu", (e) => e.preventDefault());
+  fila.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) abrirMini(deQuien(e.target)); }); fila.addEventListener("focusout", cerrarMini);
+  $("r-bolas-ella").onclick = (e) => { const x = e.target.closest("[data-rival]"); if (performance.now() - larga < 500) { e.stopPropagation(); return; } if (x && P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) { cerrarMini(); verRival(x.dataset.rival); } } };
   $("r-escena").onclick = $("r-texto").onclick = () => { if (P.saltar) P.saltar(); };
   addEventListener("keydown", (e) => {
     if ($("r-juego").hidden) return;
