@@ -40,7 +40,7 @@ function frase(l) {
     case "switch": case "drag": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡${rivalDe()} saca a ${nom(x).replace(" enemigo", "")}!`;
     case "move": return `¡${El(x)} usó ${efecto(y)}!`;
     case "faint": return `¡${El(x)} se ha debilitado!`;
-    case "restaurar": return `¡${rivalDe()} usó Restaurar Todo!`;
+    case "restaurar": return `¡${rivalDe()} usó Restaurar Todo!${y ? (y === "0" ? " No le quedan más." : ` Le queda${y === "1" ? "" : "n"} ${y}.`) : ""}`;
     case "-supereffective": return "¡Es supereficaz!";
     case "-resisted": return "No es muy eficaz…";
     case "-crit": return "¡Un golpe crítico!";
@@ -918,7 +918,7 @@ function apuntarFinal(R) {
   if (!gano) apuntar("derrota-" + n);
   else if (ALMACEN.getItem(k) !== "1" || (cuentanTodas(P.modo) && !P.reto)) {      // en Aleatorio (17/12), Normal y Llorón (18/12) cuentan todas
     apuntar("victoria"); ALMACEN.setItem(k, "1");
-    if (P.modo === "tope" && R.reglas === 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
+    if (P.modo === "tope" && R.reglas >= 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
   }
   P.premio = premioDelCombate(antes, R, gano);
   if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(verMarcador, 4000);      // el ranking cambia cada minuto: no hace falta pedirlo en cada combate

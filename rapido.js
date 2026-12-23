@@ -41,7 +41,8 @@ const leerEquipo = (sav) => Array.from({ length: sav[OFF_N] }, (_, k) => leerPK4
 const NATURALEZAS = ["Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish", "Lax", "Timid", "Hasty", "Serious",
   "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful", "Rash", "Calm", "Gentle", "Sassy", "Careful", "Quirky"];
 const OBJETO = { 234: "leftovers", 281: "blacksludge", 270: "lifeorb", 158: "sitrusberry", 157: "lumberry", 275: "focussash", 268: "expertbelt", 285: "damprock", 284: "heatrock",
-  283: "smoothrock", 282: "icyrock", 272: "toxicorb", 273: "flameorb", 236: "lightball", 258: "thickclub", 259: "stick", 257: "metalpowder" };
+  283: "smoothrock", 282: "icyrock", 272: "toxicorb", 273: "flameorb", 236: "lightball", 258: "thickclub", 259: "stick", 257: "metalpowder",
+  217: "quickclaw", 232: "scopelens", 266: "muscleband", 267: "wiseglasses", 265: "widelens", 253: "shellbell", 155: "oranberry", 156: "persimberry", 222: "silverpowder", 233: "metalcoat", 237: "softsand", 238: "hardstone", 239: "miracleseed", 240: "blackglasses", 241: "blackbelt", 242: "magnet", 243: "mysticwater", 244: "sharpbeak", 245: "poisonbarb", 246: "nevermeltice", 247: "spelltag", 248: "twistedspoon", 249: "charcoal", 250: "dragonfang", 251: "silkscarf" };
 let MAPA = null;
 function mapas(dex) {
   if (MAPA) return MAPA;
@@ -60,11 +61,32 @@ function conRestaurar(b) {
   const orig = b.runEvent;                           // Cintia gasta el turno en un Restaurar Todo: entra como un «evento» antes de los ataques
   b.runEvent = function (id, objetivo, ...r) {
     if (id !== "RestaurarTodo") return orig.call(this, id, objetivo, ...r);
-    b.add("restaurar", objetivo);
+    if (b.quedanCuras === undefined) b.add("restaurar", objetivo); else b.add("restaurar", objetivo, String(b.quedanCuras));      // reglas 4: se dice cuántas le quedan
     objetivo.cureStatus(true); objetivo.removeVolatile("confusion");
     objetivo.sethp(objetivo.maxhp); b.add("-heal", objetivo, objetivo.getHealth, "[silent]");
     return true;
   };
+}
+// 23/12 (Pau): la mala suerte, con freno (reglas 4, modo Renclot). En cada combate Cintia te puede dar como mucho un crítico y un efecto
+// de rebote (retroceso, congelar, quemar, bajarte algo...), y tú no fallas dos ataques seguidos si aciertan el 70 % o más.
+function conSuerte(b) {
+  const orig = b.runEvent, gastado = { critico: 0, efecto: 0 };
+  b.runEvent = function (id, objetivo, ...r) {
+    let sale = orig.call(this, id, objetivo, ...r);
+    if (id === "CriticalHit" && sale && objetivo.side.id === "p1" && gastado.critico++) return false;
+    if (id === "ModifySecondaries" && sale && objetivo.side.id === "p1" && r[0] && r[0].side.id === "p2") {      // se sortea aquí: lo que toca, toca seguro
+      sale = sale.filter((s) => !(s.chance < 100) || (this.random(100) < s.chance && !(s.status && objetivo.status) && !gastado.efecto++)).map((s) => (s.chance < 100 ? { ...s, chance: 100 } : s));
+    }
+    if (id === "Accuracy" && sale !== true && r[0] && r[0].side.id === "p1" && r[1] && r[1].accuracy >= 70 && falloAntes(this.log)) return true;
+    return sale;
+  };
+}
+function falloAntes(log) {                           // ¿falló tu ataque anterior? (el de ahora ya está apuntado: es el primero que sale hacia atrás)
+  for (let i = log.length - 1, ataques = 0, fallo = false; i >= 0; i--) {
+    if (log[i].startsWith("|-miss|p1") && ataques) fallo = true;
+    else if (log[i].startsWith("|move|p1") && ++ataques === 2) return fallo;
+  }
+  return false;
 }
 // El motor aplica las habilidades que cambian el daño (Espesura, Potencia, Sebo…) sin decir nada. Aquí se apunta una línea
 // «habilidad|quién|cuál|más o menos» una vez por ataque, para que la pantalla lo enseñe. No cambia ningún cálculo.
@@ -103,15 +125,18 @@ const DIFICULTAD = {
   normal: { cintia: "normal", restaurar: 2, ruido: 0.1, nivel: 67 },
   lloron: { cintia: "normal", restaurar: 0, ruido: 0.6, nivel: 72 },
 };
-function crearCombate(equipo, modoC, semilla) {
+// 4 = desde el 23/12 en modo Renclot: 3 Restaurar Todo, uno por Pokémon, y la mala suerte con freno. Entra con el equipo del día, no antes.
+const reglasDe = (modoC) => (modoC === "tope" && typeof hoy === "string" && hoy >= "2026-12-23" ? 4 : 3);
+function crearCombate(equipo, modoC, semilla, reglas = reglasDe(modoC)) {
   const b = new SIM.Battle({ formatid: "gen4customgame", seed: semilla });
   b.setPlayer("p1", { name: "Tú", team: equipo.map((p) => aSet(p, b.dex)) });
   b.setPlayer("p2", { name: "Cintia", team: NOMBRES_ES.cintia[DIFICULTAD[modoC].cintia].map((p) => aSet(p, b.dex)) });
   if (b.requestState === "teampreview") b.makeChoices("default", "default");
   for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
   conRestaurar(b); conHabilidades(b);
+  if (reglas > 3) conSuerte(b);
   const { restaurar, ruido } = DIFICULTAD[modoC];
-  return { b, modo: modoC, reglas: 3, restaurar, ruido, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
+  return { b, modo: modoC, reglas, restaurar: reglas > 3 ? 3 : restaurar, curados: [], ruido, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
 }
 
 // ---------- guardar y rehacer un combate ----------
@@ -119,8 +144,8 @@ function crearCombate(equipo, modoC, semilla) {
 // La huella comprueba que ha quedado exactamente igual; si no (p. ej. he cambiado el motor entre medias), no se usa.
 const huella = (R) => R.b.getAllPokemon().map((p) => [p.name, p.hp, p.status, ...p.moveSlots.map((m) => m.pp)].join()).join("|") + "|" + R.b.turn + "|" + R.b.prng.getSeed() + "|" + R.restaurar;
 function rehacerCombate(g) {
-  const R = crearCombate(g.eq, g.modo, g.semilla);
-  R.reglas = g.reglas || 1; if (R.reglas < 3) R.restaurar = 4;      // los de antes de repartir la dificultad por modos (15/12)
+  const R = crearCombate(g.eq, g.modo, g.semilla, g.reglas || 1);
+  if (R.reglas < 3) R.restaurar = 4;      // los de antes de repartir la dificultad por modos (15/12)
   for (const [quien, que] of g.hechos) {
     if (!(que === "restaurar" ? restaurarTodo(R) : R.b.choose(quien, que))) throw new Error("el combate guardado no cuadra");
     R.hechos.push([quien, que]);
@@ -182,10 +207,10 @@ function decideCintia(R) {
   const remata = maximo * 0.92 >= yo.hp && (!lenta || ops.some((m) => m.d * 0.92 >= yo.hp && b.dex.moves.get(m.id).priority > 0));
   // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego. Si tira a matar (lista), no lo gasta cuando
   // ya te va a tumbar antes, ni cuando de un golpe la tumbarías igual con la vida llena.
-  const usados = D.restaurar - R.restaurar;
-  if (R.restaurar > 0 && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1) && !(D.lista && (remata || dan * 0.95 >= p.maxhp))) return "restaurar";
+  const usados = R.reglas > 3 ? R.curados.length : D.restaurar - R.restaurar, cura = R.restaurar > 0 && !(R.reglas > 3 && R.curados.includes(p));
+  if (cura && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1) && !(D.lista && (remata || dan * 0.95 >= p.maxhp))) return "restaurar";
   const subido = ["atk", "spa", "spe", "def", "spd"].reduce((t, k) => t + Math.max(0, yo.boosts[k]), 0), dormida = p.status === "slp" || p.status === "frz";
-  if (D.lista && R.restaurar > 0 && dormida && maximo > yo.hp * 0.3 && p.hp < p.maxhp * 0.8 && p.statusState.time !== 1 && dan < p.maxhp) return "restaurar";
+  if (D.lista && cura && dormida && maximo > yo.hp * 0.3 && p.hp < p.maxhp * 0.8 && p.statusState.time !== 1 && dan < p.maxhp) return "restaurar";
   for (const m of ops) {
     const mv = b.dex.moves.get(m.id), prec = mv.accuracy === true ? 1 : mv.accuracy / 100;
     let n = Math.min(1, m.d / yo.hp) * prec;
@@ -226,7 +251,9 @@ function restaurarTodo(R) {
   if (!R.b.choose("p2", "default")) return false;
   // Como en el juego (TrainerAI_ShouldUseItem): al curarse se gastan también los huecos que ya podía usar por los pocos que le quedan vivos.
   // Así no se cura cuatro veces seguidas con el último. Los combates guardados antes del cambio siguen con la cuenta vieja.
-  R.restaurar = R.reglas === 1 ? R.restaurar - 1 : Math.max(0, Math.min(R.restaurar - 1, ella.pokemonLeft - 2));
+  R.curados.push(ella.active[0]);
+  R.restaurar = R.reglas > 3 ? R.restaurar - 1 : R.reglas === 1 ? R.restaurar - 1 : Math.max(0, Math.min(R.restaurar - 1, ella.pokemonLeft - 2));
+  if (R.reglas > 3) R.b.quedanCuras = R.restaurar;
   ella.choice.actions = [{ choice: "event", event: "RestaurarTodo", pokemon: ella.active[0], order: 110, priority: 0, speed: 1 }];
   return true;
 }
