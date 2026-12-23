@@ -337,3 +337,8 @@ button.hueco:focus-visible { outline: 2px solid #fff; outline-offset: 0; z-index
 #r-juego.platino .r-hab, #r-juego.platino .r-cae { z-index: 4; }      /* 21/12 (Pau): al temblar con un golpe, el lado hacía capa propia (transform) y su caja de vida quedaba debajo del clima y de la peana rival; ahora el temblor mueve el margen (r-golpe), que no crea capa, y las cajas siguen encima de todo */
 @media (max-width: 400px) and (orientation: portrait) { .r-ataques .r-saca b { font-size: 16px; font-stretch: 78%; } }      /* 22/12: «Kangaskhan» se salía de su casilla en móviles de 360 */
 .r-juego .r-m-puesto .enlace { color: var(--oro); padding: 0; }      /* 22/12: «Entrar» y «Crear cuenta» iban en azul sobre fondo oscuro */
+
+/* 23/12: animaciones de los ataques (animaciones.js): el lienzo de partículas y el velo que tiñe el fondo, por detrás de los Pokémon */
+.r-escena > .r-anim { z-index: 2; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+.r-escena > .r-velo { z-index: 1; inset: 0; pointer-events: none; } .r-velo > * { position: absolute; inset: 0; opacity: 0; }
+.r-velo > i { background: 0 0 / calc(256 * var(--p)) 100% repeat-x; image-rendering: pixelated; }
