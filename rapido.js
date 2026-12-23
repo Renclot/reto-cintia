@@ -67,28 +67,6 @@ function conRestaurar(b) {
     return true;
   };
 }
-// 23/12 (Pau): la mala suerte, con freno (reglas 4, modo Renclot). En cada combate Cintia te puede dar como mucho un crítico y un efecto
-// de rebote (retroceso, congelar, quemar, bajarte algo...), y tú no fallas dos ataques seguidos si aciertan el 70 % o más.
-function conSuerte(b) {
-  const orig = b.runEvent, gastado = { critico: 0, efecto: 0 };
-  b.runEvent = function (id, objetivo, ...r) {
-    let sale = orig.call(this, id, objetivo, ...r);
-    if (!objetivo || !objetivo.side) return sale;      // ataques al campo o que se quedan sin objetivo
-    if (id === "CriticalHit" && sale && objetivo.side.id === "p1" && gastado.critico++) return false;
-    if (id === "ModifySecondaries" && sale && objetivo.side.id === "p1" && r[0] && r[0].side.id === "p2") {      // se sortea aquí: lo que toca, toca seguro
-      sale = sale.filter((s) => !(s.chance < 100) || (this.random(100) < s.chance && !(s.status && objetivo.status) && !gastado.efecto++)).map((s) => (s.chance < 100 ? { ...s, chance: 100 } : s));
-    }
-    if (id === "Accuracy" && sale !== true && r[0] && r[0].side.id === "p1" && r[1] && r[1].accuracy >= 70 && falloAntes(this.log)) return true;
-    return sale;
-  };
-}
-function falloAntes(log) {                           // ¿falló tu ataque anterior? (el de ahora ya está apuntado: es el primero que sale hacia atrás)
-  for (let i = log.length - 1, ataques = 0, fallo = false; i >= 0; i--) {
-    if (log[i].startsWith("|-miss|p1") && ataques) fallo = true;
-    else if (log[i].startsWith("|move|p1") && ++ataques === 2) return fallo;
-  }
-  return false;
-}
 // El motor aplica las habilidades que cambian el daño (Espesura, Potencia, Sebo…) sin decir nada. Aquí se apunta una línea
 // «habilidad|quién|cuál|más o menos» una vez por ataque, para que la pantalla lo enseñe. No cambia ningún cálculo.
 const EV_DANO = ["BasePower", "ModifyAtk", "ModifySpA", "ModifyDef", "ModifySpD", "ModifyDamage"];
@@ -126,7 +104,7 @@ const DIFICULTAD = {
   normal: { cintia: "normal", restaurar: 2, ruido: 0.1, nivel: 67 },
   lloron: { cintia: "normal", restaurar: 0, ruido: 0.6, nivel: 72 },
 };
-// 4 = desde el 23/12 en modo Renclot: 3 Restaurar Todo, uno por Pokémon, y la mala suerte con freno. Entra con el equipo del día, no antes.
+// 4 = desde el 23/12 en modo Renclot: 3 Restaurar Todo, uno por Pokémon. Entra con el equipo del día, no antes.
 const reglasDe = (modoC) => (modoC === "tope" && typeof hoy === "string" && hoy >= "2026-12-23" ? 4 : 3);
 function crearCombate(equipo, modoC, semilla, reglas = reglasDe(modoC)) {
   const b = new SIM.Battle({ formatid: "gen4customgame", seed: semilla });
@@ -135,7 +113,6 @@ function crearCombate(equipo, modoC, semilla, reglas = reglasDe(modoC)) {
   if (b.requestState === "teampreview") b.makeChoices("default", "default");
   for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
   conRestaurar(b); conHabilidades(b);
-  if (reglas > 3) conSuerte(b);
   const { restaurar, ruido } = DIFICULTAD[modoC];
   return { b, modo: modoC, reglas, restaurar: reglas > 3 ? 3 : restaurar, curados: [], ruido, pos: 0, semilla: b.prngSeed, hechos: [] };   // semilla + jugadas = combate entero
 }
