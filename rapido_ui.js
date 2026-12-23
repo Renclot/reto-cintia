@@ -495,9 +495,13 @@ async function decir(t, R = P.R) {
 }
 // ¿El ataque de la línea i llega a hacer algo? Los que fallan, no afectan o chocan con Protección no llevan animación, como en el juego
 function acierta(ls, i) {
-  if (typeof ANIM === "undefined" || P.alFinal || !ANIM.tiene(P.R.b.dex.moves.get(ls[i][2]).id)) return false;
-  for (let j = i + 1; j < ls.length && !["move", "switch", "turn", "upkeep", "faint", "cant"].includes(ls[j][0]); j++) {
-    if (["-miss", "-fail", "-immune", "-notarget", "-prepare"].includes(ls[j][0]) || (ls[j][0] === "-activate" && /Protect|Detect/.test(ls[j][2]))) return false;
+  const id = P.R.b.dex.moves.get(ls[i][2]).id;
+  if (typeof ANIM === "undefined" || P.alFinal || !ANIM.tiene(id)) return false;
+  for (let j = i + 1; j < ls.length && !["move", "switch", "turn", "upkeep", "faint"].includes(ls[j][0]); j++) {
+    const l = ls[j], k = l[0];
+    if (k === "cant") return !(P.R.b.dex.moves.get(l[3]).id === id && (l[1] === ls[i][1] || /^ability/.test(l[2])));      // Puño Certero sin concentración, Explosión con Humedad…
+    if (k === "-prepare" && ls[j + 1] && ls[j + 1][0] === "-anim") continue;      // con sol o Hierba Única carga y dispara en el mismo turno
+    if (["-miss", "-fail", "-immune", "-notarget", "-prepare"].includes(k) || (k === "-activate" && /Protect|Detect/.test(l[2]))) return false;
   }
   return true;
 }
