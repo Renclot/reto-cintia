@@ -51,7 +51,7 @@ const ANIM = (() => {
         let c, a = 31;
         if (fmt === 6) { c = u8(t + k) & 7; a = u8(t + k) >> 3; } else if (fmt === 1) { c = u8(t + k) & 31; a = u8(t + k) >> 5; a = (a << 2) + (a >> 1); }
         else { const bits = { 2: 2, 3: 4, 4: 8 }[fmt]; c = u8(t + (k * bits >> 3)) >> (k * bits & 7) & (1 << bits) - 1; if (!c && c0) a = 0; }
-        const [r, g, b] = rgb(u16(po + 2 * c)); px.set([r * 255 / 31, g * 255 / 31, b * 255 / 31, a * 255 / 31], k * 4);
+        const [r, g, b] = rgb(u16(po + 2 * c)); px.set([r * 8, g * 8, b * 8, a * 255 / 31], k * 4);      // colores de la consola: el blanco es 248, como en los dibujos de los Pokémon
       }
       tex.push({ w, h, px, rS: q >> 12 & 1, rT: q >> 13 & 1, fS: q >> 14 & 1, fT: q >> 15 & 1 });
       o += u32(o + 28);
@@ -60,7 +60,7 @@ const ANIM = (() => {
   }
 
   // ---------- 2) las partículas ----------
-  const EJES = [[0, 0, 1], [0, 1, 0], [1, 0, 0]], tramo = (v, a) => (v < a.i ? a.a + v * (a.m - a.a) / a.i : v < a.o ? a.m : a.z + (v - 255) * (a.z - a.m) / (255 - a.o || 1));
+  const EJES = [[0, 0, 1], [0, 1, 0], [1, 0, 0]], en = Math.trunc, tramo = (v, a, u) => (v < a.i ? a.a + en(v * (a.m - a.a) * u / a.i) / u : v < a.o ? a.m : a.z + en((v - 255) * (a.z - a.m) * u / (255 - a.o || 1)) / u);
   class Emisor {
     constructor(r, pos = [0, 0, 0], eje) { this.r = r; this.poner(pos[0], pos[1], pos[2]); this.eje = eje || r.eje; this.edad = 0; this.resto = 0; this.va = false; this.p = []; this.h = []; }
     poner(x, y, z) { const b = this.r.base; this.pos = [x + b[0], y + b[1], z === undefined ? this.pos[2] : z + b[2]]; }
@@ -106,13 +106,13 @@ const ANIM = (() => {
       if (!this.va && this.edad >= r.espera) { this.va = true; this.edad = 0; }
       if (this.va && !this.corta && (!r.vidaE || this.edad < r.vidaE) && this.edad % r.cada === 0) this.soltar();
       for (const q of this.p) {
-        const v0 = Math.min(255, Math.floor(q.t * 256 / q.vida)), v1 = (q.des + Math.floor(q.t * 256 / r.bucle)) & 255;
-        if (r.aS) q.s = tramo(r.aS.loop ? v1 : v0, r.aS);
+        const v0 = Math.floor(65535 / q.vida) * q.t >> 8 & 255, v1 = q.des + (Math.floor(65535 / r.bucle) * q.t >> 8) & 255;   // con enteros, como la consola: los cambios caen en el mismo paso
+        if (r.aS) q.s = tramo(r.aS.loop ? v1 : v0, r.aS, F);
         if (r.aC && !r.aC.azar) {
-          const A = r.aC, v = A.loop ? v1 : v0, mez = (x, y, t) => x.map((n, k) => n + (y[k] - n) * t);
+          const A = r.aC, v = A.loop ? v1 : v0, mez = (x, y, t) => x.map((n, k) => n + en((y[k] - n) * t + 1e-9 * Math.sign(y[k] - n)));
           q.c = v < A.i ? A.a : v < A.p ? (A.suave ? mez(A.a, r.color, (v - A.i) / (A.p - A.i)) : r.color) : v < A.o ? (A.suave ? mez(r.color, A.z, (v - A.p) / (A.o - A.p)) : A.z) : A.z;
         }
-        if (r.aA) q.a = baja(tramo(r.aA.loop ? v1 : v0, r.aA), r.aA.r);
+        if (r.aA) q.a = Math.floor(baja(tramo(r.aA.loop ? v1 : v0, r.aA, 1), r.aA.r));
         if (r.aT && !r.aT.azar) { const v = r.aT.loop ? v1 : v0; for (let k = 0; k < r.aT.n; k++) if (v < r.aT.paso * (k + 1)) { q.x = r.aT.t[k]; break; } }
         if (r.sigue) q.e = this.pos.slice();
         this.mover(q, r.fuerzas);
@@ -122,9 +122,9 @@ const ANIM = (() => {
       this.p = this.p.filter((q) => q.t <= q.vida);
       if (r.h) {
         for (const q of this.h) {
-          const v = Math.floor(q.t * 256 / q.vida);
+          const v = Math.floor(q.t * 256 / q.vida) & 255;
           if (r.h.esc) q.s = r.h.fin + (r.h.fin - 1) * (v - 255) / 255;
-          if (r.h.alfa) q.a = (255 - v) * 31 / 255;
+          if (r.h.alfa) q.a = Math.floor((255 - v) * 31 / 255);
           if (r.h.sigue) q.e = this.pos.slice();
           this.mover(q, r.h.fuerzas ? r.fuerzas : []); q.t++;
         }
@@ -134,7 +134,7 @@ const ANIM = (() => {
     }
     criar(q) {
       const h = this.r.h;
-      for (let i = 0; i < h.n; i++) this.h.unshift({ p: q.p.slice(), v: q.v.map((x) => x * h.vel + rango(h.vAzar)), e: q.e.slice(), esc: q.esc * q.s * (h.prop + 1) / 64, s: 1, c: h.suyo ? h.color : q.c, a0: q.a0 * (q.a + 1) / 32, a: 31,
+      for (let i = 0; i < h.n; i++) this.h.unshift({ p: q.p.slice(), v: q.v.map((x) => x * h.vel + rango(h.vAzar)), e: q.e.slice(), esc: q.esc * q.s * (h.prop + 1) / 64, s: 1, c: h.suyo ? h.color : q.c, a0: q.a0 * (q.a + 1) >> 5, a: 31,
         ang: h.rot ? q.ang : 0, giro: h.rot === 2 ? q.giro : 0, vida: h.vida, t: 0, x: h.tex, des: 0 });
     }
   }
@@ -208,7 +208,7 @@ const ANIM = (() => {
         M = por(M, [d1, u, d2]); X = M[0].map((x) => x * sx); Y = (d.plano ? M[2] : M[1]).map((x) => x * sy);
       } else { X = [M[0][0] * sx, M[0][1] * (d.plano ? sy : sy)]; Y = d.plano ? [M[2][0] * sx, M[2][1] * sy] : [M[1][0] * sx, M[1][1] * sy]; }
     }
-    const [cx, cy] = mapa(128 + PPU * (q.p[0] + q.e[0]), 96 - PPU * (q.p[1] + q.e[1]));
+    const [cx, cy] = mapa(129 + PPU * (q.p[0] + q.e[0]), 96.5 - PPU * (q.p[1] + q.e[1]));
     const esc = PPU * mapa.z, col = [...q.c.map((c) => c / 31), alfa / 31];
     cuadro(tex, esq.map(([a, b]) => [cx + (a * X[0] + b * Y[0]) * esc, cy - (a * X[1] + b * Y[1]) * esc]), d.tS, d.tT, col);
   }
@@ -216,18 +216,18 @@ const ANIM = (() => {
   // ---------- 3) los guiones ----------
   const SITIO = { yo: { normal: [-2.5, -1.5625, 0.0156], rayo: [-1.6035, -0.9766, 0.0156], rayo2: [-1.6406, -1.414, 0.0156], bomba: [-1.5254, -0.7188, 0] }, ella: { normal: [2.5, 0.75, -1.2812], rayo: [2.1484, 1.5781, -1.2812], rayo2: [3.5469, 1.961, -1.2812], bomba: [2.0215, 1.3262, 0] } };
   const EJE = { recto: { yo: [0.9219, 0.5156, 0.374], ella: [-1.0322, -0.666, 0.374] }, chorro: { yo: [0.7754, 0.4785, -0.0723], ella: [-0.7754, -0.4785, 0.0723] } };
-  const ROJO2 = "#631400", NEGRO = "#000", CELESTE = "#bddeff";
+  const ROJO2 = "#5c0c0c", NEGRO = "#000", CELESTE = "#b5d5f4", BLANCO = "#f8f8f8";
   const GUIONES = {
-    flamethrower: function* (e) { yield* e.velo(ROJO2, 12); e.sale(1, "yo", "rayo", "recto"); yield 50; e.sale(0, "rival"); e.sacude("yo", 2, 14); yield 3; e.tine("rival", [1, 0, 0], 10, 25); e.sacude("rival", 2, 14); yield e.fin; yield* e.velo(ROJO2, 0); },
-    thunderbolt: function* (e) { yield* e.velo(NEGRO, 12); e.sale(2, "rival"); yield 5; e.tine("rival", [0, 0, 0], 15, 0); e.sale(0, "rival"); e.sale(1, "rival"); e.sacude("rival", 1, 4); yield 5; e.sale(3, "rival"); e.sacude("rival", 1, 2); yield e.fin; yield* e.velo(NEGRO, 0); },
-    icebeam: function* (e) { yield* e.velo(CELESTE, 8); e.sale(1, "yo", "rayo", "recto"); yield 15; e.sale(2, "rival"); e.sale(0, "rival"); e.sacude("rival", 1, 2); yield e.fin; yield* e.velo(CELESTE, 0); },
-    hydropump: function* (e) { yield* e.fondo("hydro_pump", NEGRO, -32); e.sale(3, "yo", "bomba", "recto"); yield 2; e.sale(4, "yo", "rayo2", "chorro"); e.sale(1, "yo", "rayo2", "chorro"); yield 8; e.sacude("yo", 2, 14); e.sale(2, "rival"); e.sale(0, "rival"); e.tine("rival", [0.32, 0.52, 1], 10, 25); e.sacude("rival", 2, 14); yield e.fin; yield* e.quitaFondo(NEGRO); },
-    shadowball: function* (e) { e.sale(4); e.sale(0); e.sale(1); yield 55; const b = e.sale(2, "yo"); e.lleva(b, 8, 4); e.sale(3, "rival"); e.sacude("rival", 2, 2); e.tine("rival", [0.26, 0.1, 0.26], 14, 0); yield e.fin; },
-    energyball: function* (e) { yield* e.velo(NEGRO, 12); e.sale(1, "yo"); yield 30; const b = e.sale(0, "yo"); e.lleva(b, 17); yield 16; e.sale(2, "rival"); e.sacude("rival", 1, 2); e.tine("rival", [0.65, 1, 0.32], 14, 0); yield e.fin; yield* e.velo(NEGRO, 0); },
-    closecombat: function* (e) { yield* e.fondo("close_combat", "#fff", -32); e.sale(0, "rival"); e.sale(1, "rival"); e.sale(2, "rival"); e.sacude("rival", 2, 10); yield e.fin; yield* e.quitaFondo("#fff"); },
-    stoneedge: function* (e) { e.sale(2, "rival"); e.sale(3, "rival"); e.sale(1, "rival"); e.sale(0, "rival"); yield 25; e.sacude("rival", 2, 6); yield e.fin; },
-    earthquake: function* (e) { yield* e.velo(NEGRO, 10); yield* e.velo(NEGRO, 0); e.sale(0, "rival"); for (const x of [12, 10, 8, 6, 4, 2, 1]) { e.sacude("rival", x, 5, 0); if (x > 8) e.destello(x > 10 ? NEGRO : "#fff"); yield 11; } yield e.fin; yield* e.velo(NEGRO, 0); },
-    fireblast: function* (e) { e.sale(5, "yo"); yield 20; const b = e.sale(6, "yo"); e.lleva(b, 19); yield 25; for (const k of [0, 1, 2, 3, 4]) e.sale(k, "rival"); yield 5; e.hacer(e.fondo("fire_blast_" + e.quien, NEGRO, 0)); yield 10; e.tine("rival", [1, 0, 0], 10, 0, 2); e.sacude("rival", 2, 8); yield e.fin; yield* e.quitaFondo("#fff"); },
+    flamethrower: function* (e) { yield* e.velo(ROJO2, 12); e.sale(1, "yo", "rayo", "recto"); yield 52; e.sale(0, "rival"); e.sacude("yo", 2, 14); yield 5; e.tine("rival", [1, 0, 0], 10, 25); e.sacude("rival", 2, 14); yield e.fin; yield* e.velo(ROJO2, 0); },
+    thunderbolt: function* (e) { yield* e.velo(NEGRO, 12); e.sale(2, "rival"); yield 7; e.tine("rival", [0, 0, 0], 15, 0); e.sale(0, "rival"); e.sale(1, "rival"); e.sacude("rival", 1, 4); yield 7; e.sale(3, "rival"); e.sacude("rival", 1, 2); yield e.fin; yield* e.velo(NEGRO, 0); },
+    icebeam: function* (e) { yield* e.velo(CELESTE, 8); e.sale(1, "yo", "rayo", "recto"); yield 17; e.sale(2, "rival"); e.sale(0, "rival"); e.sacude("rival", 1, 2); yield e.fin; yield* e.velo(CELESTE, 0); },
+    hydropump: function* (e) { yield* e.fondo("hydro_pump", NEGRO, -32); e.tiemblaFondo(3, 20); e.sale(3, "yo", "bomba", "recto"); yield 4; e.sale(4, "yo", "rayo2", "chorro"); e.sale(1, "yo", "rayo2", "chorro"); yield 10; e.sacude("yo", 2, 14); e.sale(2, "rival"); e.sale(0, "rival"); e.tine("rival", [0.32, 0.77, 0.52], 10, 25); e.sacude("rival", 2, 14); yield e.fin; yield* e.quitaFondo(NEGRO); },
+    shadowball: function* (e) { e.sale(4); e.sale(0); e.sale(1); yield 57; const b = e.sale(2, "yo"); e.lleva(b, 8, 4); e.sale(3, "rival"); e.sacude("rival", 2, 2); e.tine("rival", [0.26, 0.1, 0.26], 14, 0); yield e.fin; },
+    energyball: function* (e) { yield* e.velo(NEGRO, 12); e.sale(1, "yo"); yield 32; const b = e.sale(0, "yo"); e.lleva(b, 17); yield 18; e.sale(2, "rival"); e.sacude("rival", 1, 2); e.tine("rival", [0.65, 1, 0.32], 14, 0); yield e.fin; yield* e.velo(NEGRO, 0); },
+    closecombat: function* (e) { yield* e.fondo("close_combat", NEGRO, -32, true); e.sale(0, "rival"); e.sale(1, "rival"); e.sale(2, "rival"); e.sacude("rival", 2, 10); yield e.fin; yield* e.quitaFondo(BLANCO); },
+    stoneedge: function* (e) { e.sale(2, "rival"); e.sale(3, "rival"); e.sale(1, "rival"); e.sale(0, "rival"); yield 27; e.sacude("rival", 2, 6); yield e.fin; },
+    earthquake: function* (e) { e.hacer((function* () { yield 5; e.sale(0, "rival"); })()); yield* e.velo(NEGRO, 10, 2, 0); for (const [n, x] of [12, 10, 8, 6, 4, 2, 1].entries()) { if (n === 5) e.pega(); e.destello(n % 2 ? BLANCO : NEGRO); yield* e.terremoto(x); } yield e.fin; },
+    fireblast: function* (e) { e.sale(5, "yo"); yield 22; const b = e.sale(6, "yo"); e.lleva(b, 19); yield 27; for (const k of [0, 1, 2, 3, 4]) e.sale(k, "rival"); yield 7; e.hacer(e.fondo("fire_blast_" + e.quien, NEGRO, 0)); yield 12; e.tine("rival", [1, 0, 0], 10, 0, 2); e.sacude("rival", 2, 8); yield e.quietos; yield e.fin; yield* e.quitaFondo(BLANCO); },
     swordsdance: function* (e) { e.sale(1, "yo"); e.sale(0, "yo"); yield e.fin; },
   };
   const ARCHIVO = { flamethrower: "flamethrower", thunderbolt: "thunderbolt", icebeam: "ice_beam", hydropump: "hydro_pump", shadowball: "shadow_ball", energyball: "energy_ball", closecombat: "close_combat", stoneedge: "stone_edge", earthquake: "earthquake", fireblast: "fire_blast", swordsdance: "swords_dance" };
@@ -251,27 +251,33 @@ const ANIM = (() => {
     escena.insertBefore(lienzo, escena.querySelector(".r-bolas"));
     // el lienzo va en píxeles del juego (los de los Pokémon), para que se vea con el mismo grano
     const R = escena.getBoundingClientRect(), k = yo.offsetWidth / 80 || 2, W = lienzo.width = Math.ceil(R.width / k), H = lienzo.height = Math.ceil(R.height / k);
-    lienzo.style.width = W * k + "px"; lienzo.style.height = H * k + "px"; gl.viewport(0, 0, W, H); gl.uniform2f(gl.getUniformLocation(prog, "z"), W, H);
-    const modo = gl.getUniformLocation(prog, "m"), sitio = (i, dy) => [(i.offsetLeft + i.offsetParent.offsetLeft * 0) / k + 40, i.offsetTop / k + 40 - dy], baja = (i) => parseFloat(getComputedStyle(i).getPropertyValue("--baja")) || 0;
+    const fx = (yo.offsetLeft / k) % 1; lienzo.style.left = fx * k + "px"; lienzo.style.width = W * k + "px";   // cuadrado con los píxeles de los Pokémon
+    lienzo.style.height = H * k + "px"; gl.viewport(0, 0, W, H); gl.uniform2f(gl.getUniformLocation(prog, "z"), W, H);
+    const modo = gl.getUniformLocation(prog, "m"), sitio = (i, dy) => [i.offsetLeft / k - fx + 40, i.offsetTop / k + 40 - dy], baja = (i) => parseFloat(getComputedStyle(i).getPropertyValue("--baja")) || 0;
     const A = sitio(yo, baja(yo)), B = sitio(ella, baja(ella)), a = [64, 112], b = [192, 48], L2 = 128 * 128 + 64 * 64;
     const mapa = (x, y) => { const t = Math.max(0, Math.min(1, ((x - a[0]) * 128 - (y - a[1]) * 64) / L2)); return [(A[0] + x - a[0]) * (1 - t) + (B[0] + x - b[0]) * t, (A[1] + y - a[1]) * (1 - t) + (B[1] + y - b[1]) * t]; }; mapa.z = 1;
-    const sil = {}; for (const n of ["yo", "ella"]) { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { sil[n] = { img: i }; }; i.src = im[n].src; }
+    const sil = {}, copia = {}; for (const n of ["yo", "ella"]) { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { sil[n] = { img: i }; }; i.src = im[n].src; const g = getComputedStyle(im[n]); copia[n] = +g.opacity === 1 && g.visibility === "visible" && g.filter === "none" && g.transform === "none" && (!g.scale || g.scale === "none"); }
+    const suelos = [...escena.querySelectorAll(".r-suelo-ella, .r-suelo-yo")], tierra = (dx) => { escena.style.backgroundPositionX = dx ? `calc(50% + ${dx * k}px)` : ""; for (const x of suelos) x.style.translate = dx ? `${dx * k}px 0` : ""; };
     let emisores = [], tareas = [], tinte = [], corta = false;
     const e = {
       quien,
       sale(i, x, s = "normal", eje) { const q = x && cual(x === "rival" ? "rival" : "yo"), m = new Emisor(spa.res[i], q ? SITIO[q][s] : [0, 0, 0], eje && EJE[eje][quien]); emisores.push(m); return m; },
-      *velo(c, hasta) { tapa.style.background = c; let v = +tapa.dataset.v || 0; while (v !== hasta) { v += Math.sign(hasta - v) * Math.min(2, Math.abs(hasta - v)); tapa.dataset.v = v; tapa.style.opacity = v / 16; yield 2; } },
-      destello(c) { tapa.style.background = c; tapa.style.opacity = 10 / 16; tapa.dataset.v = 0; e.hacer((function* () { yield 3; tapa.style.opacity = 0; })()); },
-      *fondo(f, c, paso) {
-        yield* e.velo(c, 16); cuadroF.style.backgroundImage = `url(img/anim/fondo_${f}.webp)`; cuadroF.style.opacity = 1; cuadroF.style.backgroundPositionX = "0px";
-        if (paso) e.hacer((function* () { let x = 0; const d = quien === "yo" ? 1 : -1; while (cuadroF.style.opacity === "1") { x -= paso * d; cuadroF.style.backgroundPositionX = `calc(${-x} * var(--p))`; yield 1; } })(), true);
-        yield* e.velo(c, 0);
+      *velo(c, hasta, cada = 2, cola = cada - 1) { tapa.style.background = c; let v = +tapa.dataset.v || 0; yield 1; while (v !== hasta) { v += Math.sign(hasta - v) * Math.min(2, Math.abs(hasta - v)); tapa.dataset.v = v; tapa.style.opacity = v / 16; yield cada; } if (cola) yield cola; },
+      destello(c) { tapa.style.background = c; tapa.style.opacity = 10 / 16; tapa.dataset.v = 0; e.hacer((function* () { yield 2; tapa.style.opacity = 0; })()); },
+      *fondo(f, c, paso, igual) {
+        yield* e.velo(c, 16, 1); cuadroF.style.backgroundImage = `url(img/anim/fondo_${f}.webp)`; cuadroF.style.opacity = 1; cuadroF.style.backgroundPositionX = "0px";
+        if (paso) e.hacer((function* () { let x = 0; const d = igual || quien === "yo" ? 1 : -1; while (cuadroF.style.opacity === "1") { x -= paso * d; cuadroF.style.backgroundPositionX = `calc(${x} * var(--p))`; yield 1; } })(), true);
+        yield* e.velo(c, 0, 1); yield 2;
       },
-      *quitaFondo(c) { yield* e.velo(c, 16); cuadroF.style.opacity = 0; yield* e.velo(c, 0); },
-      sacude(x, dx, veces, cada = 1) { e.hacer((function* () { const i = im[cual(x)]; for (let n = 0; n < veces; n++) for (const s of [1, 0, -1, 0]) { i.style.translate = `${s * dx * k}px 0`; yield cada || 1; } i.style.translate = ""; })()); },
-      tine(x, c, hasta, rato, veces = 1) { const t = { n: cual(x), c, v: 0 }; tinte.push(t); e.hacer((function* () { for (let n = 0; n < veces; n++) { while (t.v < hasta) { t.v++; yield 1; } if (rato) yield rato; while (t.v > 0) { t.v--; yield 1; } } })()); },
+      *quitaFondo(c) { yield* e.velo(c, 16, 1); cuadroF.style.opacity = 0; yield* e.velo(c, 0, 1); },
+      sacude(x, dx, veces, cada = 1) { e.hacer((function* () { const i = im[cual(x)]; yield 1; for (let n = 0; n < veces; n++) for (const s of [1, 0, -1, 0]) { i.style.translate = `${s * dx * k}px 0`; yield cada || 1; } i.style.translate = ""; })()); },
+      // tiembla el suelo: los dos Pokémon y, un paso por detrás, el fondo con las bases
+      *terremoto(dx) { for (let n = 0; n <= 20; n++) { const s = n < 20 ? [1, 0, -1, 0][n % 4] * dx : 0; for (const i of [yo, ella]) i.style.translate = s ? `${s * k}px 0` : ""; yield 1; tierra(s); } },
+      tiemblaFondo(dy, veces) { e.hacer((function* () { for (let n = 0; n < veces; n++) for (const s of [1, -1]) { cuadroF.style.backgroundPositionY = `${-s * dy * k}px`; yield 2; } cuadroF.style.backgroundPositionY = ""; })()); },
+      tine(x, c, hasta, rato, veces = 1) { const t = { n: cual(x), c, v: 0 }; tinte.push(t); e.hacer((function* () { for (let n = 0; n < veces; n++) { yield 2; while (t.v < hasta) { t.v++; yield 1; } yield 1 + rato; while (t.v > 0) { t.v--; yield 1; } yield 2; } })()); },
       lleva(m, n, salta = 0) { const S = SITIO[quien].normal, D = SITIO[otro].normal, u = 172 / F, p = (i) => [0, 1].map((q) => Math.trunc(Math.trunc(S[q] / u) + (Math.trunc(D[q] / u) - Math.trunc(S[q] / u)) * i / n) * u); m.poner(...p(salta)); e.hacer((function* () { for (let i = salta + 1; i <= n; i++) { yield 1; m.poner(...p(i)); } while (m.p.length || !m.va) yield 1; m.quitado = true; })()); },
       hacer(g, fondo) { tareas.push({ g, n: 0, fondo }); },
+      quietos: () => !tareas.some((x) => !x.fondo), pega() { golpeado = true; },
       fin: () => { const ya = !emisores.some((m) => !m.acabado); if (ya) golpeado = true; return ya; },
     };
     const avanza = (t) => { if (typeof t.n === "function") { if (!t.n()) return true; t.n = 0; } if (t.n > 1) { t.n--; return true; } const s = t.g.next(); t.n = s.value; return !s.done; };
@@ -279,7 +285,9 @@ const ANIM = (() => {
     const paso = () => { if (vivo) vivo = avanza(guion); tareas = tareas.filter(avanza); for (const m of emisores) m.paso(); emisores = emisores.filter((m) => !m.acabado); tope--; };
     const dibuja = () => {
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); de = null; grupo(0);
-      for (const t of tinte) if (t.v && sil[t.n]) { const i = im[t.n], x = i.offsetLeft / k + (parseFloat(i.style.translate) || 0) / k, y = i.offsetTop / k, o = sil[t.n]; volcar(); gl.uniform1f(modo, 1); cuadro(o, [[x, y], [x + 80, y], [x + 80, y + 80], [x, y + 80]], 1, 1, [...t.c, t.v / 16]); volcar(); gl.uniform1f(modo, 0); }
+      // los Pokémon van en la misma capa que los efectos, como en la consola: encima de ellos el humo se acumula; sobre el fondo, no
+      for (const n of ["ella", "yo"]) if (!golpeado && sil[n] && copia[n]) { const i = im[n], x = i.offsetLeft / k + (parseFloat(i.style.translate) || 0) / k - fx, y = i.offsetTop / k; cuadro(sil[n], [[x, y], [x + 80, y], [x + 80, y + 80], [x, y + 80]], 1, 1, [1, 1, 1, 1]); }
+      for (const t of tinte) if (t.v && sil[t.n]) { const i = im[t.n], x = i.offsetLeft / k + (parseFloat(i.style.translate) || 0) / k - fx, y = i.offsetTop / k, o = sil[t.n]; volcar(); gl.uniform1f(modo, 1); cuadro(o, [[x, y], [x + 80, y], [x + 80, y + 80], [x, y + 80]], 1, 1, [...t.c, t.v / 16]); volcar(); gl.uniform1f(modo, 0); }
       for (const m of emisores.slice().reverse()) { const r = m.r, padres = () => { grupo(r.junto); if (!r.sinPadre) for (const q of m.p) pintar(q, r, r, spa.tex[q.x], mapa); }, hijos = () => { grupo(r.juntoH); if (r.h) for (const q of m.h) pintar(q, r, r.h, spa.tex[q.x], mapa); }; if (r.hijosAntes) { hijos(); padres(); } else { padres(); hijos(); } }
       volcar();
     };
@@ -298,7 +306,7 @@ const ANIM = (() => {
         requestAnimationFrame(tic); setTimeout(ya, 9000);
       });
     } finally {
-      for (const i of [yo, ella]) i.style.translate = "";
+      for (const i of [yo, ella]) i.style.translate = ""; tierra(0); cuadroF.style.backgroundPositionY = "";
       tapa.style.opacity = 0; tapa.dataset.v = 0; cuadroF.style.opacity = 0; if (gl) { gl.clear(gl.COLOR_BUFFER_BIT); for (const s of [sil.yo, sil.ella]) if (s && s.gl) gl.deleteTexture(s.gl); }
       lienzo.remove(); velo.remove(); enCurso = null; hecho(true);
     } })();
