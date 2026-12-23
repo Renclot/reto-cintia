@@ -40,7 +40,7 @@ function frase(l) {
     case "switch": case "drag": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡${rivalDe()} saca a ${nom(x).replace(" enemigo", "")}!`;
     case "move": return `¡${El(x)} usó ${efecto(y)}!`;
     case "faint": return `¡${El(x)} se ha debilitado!`;
-    case "restaurar": return `¡${rivalDe()} usó Restaurar Todo!`;
+    case "restaurar": return `¡${rivalDe()} usó Restaurar Todo!${y ? (y === "0" ? " No le quedan más." : ` Le queda${y === "1" ? "" : "n"} ${y}.`) : ""}`;
     case "-supereffective": return "¡Es supereficaz!";
     case "-resisted": return "No es muy eficaz…";
     case "-crit": return "¡Un golpe crítico!";
@@ -173,19 +173,47 @@ function ponerTanteoCombate() {
   const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
   $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${mejor > n ? `<small>Tu récord: ${mejor}</small>` : `<small>Intento ${intentosHoy(claveLocal())}</small>`}</span>`;
 }
-function ponerBolas() {
+// 23/12 (Pau): la pestañita de un Pokémon del rival ya visto: al pasar el ratón o al mantenerlo pulsado en el móvil. Tocarlo abre su ficha entera
+function abrirMini(n) {
+  const q = P.visto.fila && P.visto.fila.get(n), h = [...$("r-bolas-ella").children].find((x) => x.dataset.rival === n);
+  if (!q || !h || !P.R || !$("r-hoja").hidden) return cerrarMini();
+  const d = P.R.b.dex, v = P.visto["p2" + n] || { movs: new Set() }, act = q.on && P.ver.p2 && P.ver.p2.max && P.ocupado ? P.ver.p2.ps / P.ver.p2.max : q.v ?? 1;
+  const pc = q.ko ? 0 : Math.max(1, Math.round(act * 100)), hab = v.hab && efecto(v.hab), obj = v.obj && (v.obj.gastado ? `<s>${efecto("item:" + v.obj.n)}</s> gastado` : efecto("item:" + v.obj.n));
+  const m = $("r-mini"); P.mini = n;
+  m.innerHTML = `<p class="m-cab"><b>${esc(n)}</b>${q.nv ? `<span>Nv ${q.nv}</span>` : ""}</p>
+    <p class="m-tipos">${(q.t || []).map(chipTipo).join("")}${q.st && !q.ko ? `<span class="estado-poke ${q.st}">${ESTADO_ES[q.st] || ""}</span>` : ""}</p>
+    <p class="m-ps">${q.ko ? "<b>Debilitado</b>" : `<span class="ps"><i class="${pc > 50 ? "" : pc > 20 ? "medio" : "poco"}" style="width:${pc}%"></i></span><b>${pc} %</b>`}</p>
+    <dl><dt>Habilidad</dt><dd>${hab || "<em>sin ver</em>"}</dd><dt>Objeto</dt><dd>${obj || "<em>sin ver</em>"}</dd></dl>
+    ${v.movs.size ? `<ul>${[...v.movs].map((x) => d.moves.get(x)).map((x) => `<li>${chipTipo(x.type)}<span>${nombreAtaque(x)}</span></li>`).join("")}</ul>` : "<p><em>Aún no le has visto ningún ataque</em></p>"}`;
+  m.hidden = false;
+  const e = $("r-escena").getBoundingClientRect(), r = h.getBoundingClientRect(), w = m.offsetWidth, x = r.left + r.width / 2;
+  const izq = Math.max(6, Math.min(innerWidth - w - 6, x - w / 2)); m.style.left = izq + "px"; m.style.top = Math.min(r.bottom + 7, innerHeight - m.offsetHeight - 6) + "px"; m.style.setProperty("--pico", x - izq + "px");
+}
+function cerrarMini() { P.mini = null; $("r-mini").hidden = true; }
+function ponerBolas(aMedias) {                         // aMedias: en plena animación; el motor ya sabe cómo acaba el turno y no se puede adelantar
   const pk = P.R.b.sides[1].pokemon, vivos = pk.filter((p) => !p.fainted).length;
-  $("r-bolas-ella").innerHTML = pk.map((_, i) => `<img src="img/platino/ball.png" alt="" class="${i < vivos ? "" : "fuera"}">`).join("");
-  $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}`);
+  const fila = [...(P.visto.fila || new Map())];      // 23/12 (Pau): el que ya has visto sale con su icono del juego, en el orden en que salieron, y en gris si ha caído
+  if (!aMedias) for (const [n, q] of fila) { const p = pk.find((x) => x.name === n); if (p) Object.assign(q, { ko: p.fainted, v: p.maxhp ? p.hp / p.maxhp : 0, on: p.isActive && !p.fainted, st: p.status, nv: p.level, t: p.getTypes() }); }
+  $("r-bolas-ella").innerHTML = pk.map((_, i) => {
+    if (!fila[i]) return '<span class="hueco"><img src="img/platino/ball.png" alt=""></span>';
+    const [n, q] = fila[i], v = q.ko ? 0 : Math.max(1, Math.round((q.v ?? 1) * 100));
+    return `<button type="button" class="hueco${q.ko ? " fuera" : q.on ? " este" : ""}" data-rival="${esc(n)}" aria-label="${esc(n)}, ${q.ko ? "debilitado" : v + " % de PS"}. Ver ficha"><i class="ico" style="--cx:${q.num % 32};--cy:${q.num >> 5}"></i></button>`;
+  }).join("");
+  if (P.mini) abrirMini(P.mini);                       // con la pestañita abierta, se pone al día
+  $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}${fila.length ? ". Has visto a " + fila.map(([n, q]) => n + (q.ko ? " (debilitado)" : "")).join(", ") : ""}`);
   ponerTanteoCombate();
 }
 // Subidas, bajadas y estados que duran, siempre a la vista en la placa
 const CORTO = { atk: "Ataque", def: "Defensa", spa: "At. Esp.", spd: "Def. Esp.", spe: "Velocidad", accuracy: "Precisión", evasion: "Evasión" };
-const DURAN = { confusion: "Confuso", attract: "Enamorado", leechseed: "Drenadoras", substitute: "Sustituto", encore: "Otra vez", disable: "Anulado", flashfire: "Fuego potenciado", uproar: "Alboroto", destinybond: "Mismo destino" };
+const DURAN = { confusion: ["Confuso", 0, 156, 48], attract: ["Enamorado", 49, 156, 30], leechseed: ["Drenadoras", 80, 156, 48], substitute: ["Sustituto", 129, 156, 58], encore: ["Otra vez", 188, 156, 51], disable: ["Anulado", 0, 169, 48], flashfire: ["Fuego potenciado", 49, 169, 36], uproar: ["Alboroto", 86, 169, 54], destinybond: ["Mismo destino", 141, 169, 46] };
 const CLIMA_ES = { RainDance: ["Lluvia", "water"], SunnyDay: ["Sol", "fire"], Sandstorm: ["Tormenta de arena", "ground"], Hail: ["Granizo", "ice"] };
+const CLIMA_IMG = { RainDance: "lluvia", SunnyDay: "sol", Sandstorm: "arena", Hail: "granizo" };
 const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
-const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => `<span class="${boosts[k] > 0 ? "sube" : "baja"}">${CORTO[k]} ${conSigno(boosts[k])}</span>`)
-  .concat([...duran].filter((v) => DURAN[v]).map((v) => `<span>${DURAN[v]}</span>`)).join("");
+// 23/12 (Pau: «más estilo Pokémon»): chapas como las del juego (ENV, PAR…), cortas y con flecha. La hoja la hace _claude/cintia/graficos_batalla.py
+const chapa = (t, x, y, w) => `<i class="chapa" role="img" aria-label="${t}" title="${t}" style="--cx:${x};--cy:${y};--w:${w}"></i>`;
+const chapaStat = (k, n) => { const i = Object.keys(CORTO).indexOf(k), a = Math.abs(n); return chapa(`${CORTO[k]} ${conSigno(n)}`, i * 40, ((n < 0 ? 6 : 0) + a - 1) * 13, (a === 1 ? [37, 37, 39, 39, 37, 37, 37] : [38, 38, 40, 40, 38, 38, 38])[i]); };
+const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => chapaStat(k, boosts[k]))
+  .concat([...duran].filter((v) => DURAN[v]).map((v) => chapa(...DURAN[v]))).join("");
 function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
 // 21/12 (Pau: «nuestras partículas no me acaban de convencer»): el clima tiene dos capas. Detrás de los Pokémon, el fondo de
 // Pokémon Showdown (img/clima, #r-cielo); delante, estas partículas, pintadas a la resolución real de la pantalla y con
@@ -327,7 +355,8 @@ function tiempo(tipo) {
 }
 function ponerClima() {
   tiempo(CLIMA_ES[P.clima] ? P.clima : "");          // 21/12: la lluvia, el sol, la arena o el granizo se ven en la escena
-  const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c; if (c) { $("r-clima").textContent = c[0]; $("r-clima").className = "r-clima t-" + c[1]; } }
+  const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c;
+  if (c) $("r-clima").innerHTML = `<img src="img/platino/clima_${CLIMA_IMG[P.clima]}.png" alt="${c[0]}" title="${c[0]}" width="34" height="34">`; }      // 23/12 (Pau): un dibujo en vez del letrero
 const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
   const L = lado(x), v = P.ver[L];
@@ -352,7 +381,25 @@ function cartelHabilidad(id, hab, extra = "") {
   c.classList.remove("sale"); void c.offsetWidth; c.classList.add("sale");
   clearTimeout(quitaCartel[L]); quitaCartel[L] = setTimeout(() => c.classList.remove("sale"), P.rapida ? 1300 : 2200);
 }
+function apuntarRival([k, x, y, z]) {                     // 23/12: los suyos que ya han salido, para la fila de arriba
+  if (!/^(switch|drag|faint)$/.test(k) || lado(x) !== "p2") return;
+  const n = nom(x).replace(" enemigo", ""), f = (P.visto.fila = P.visto.fila || new Map());
+  if (k === "faint") { if (f.has(n)) Object.assign(f.get(n), { ko: true, on: false }); return; }
+  for (const q of f.values()) q.on = false;
+  if (!f.has(n)) f.set(n, { num: P.R.b.dex.species.get(y.split(", ")[0]).num, ko: false });
+  const e = P.R.b.dex.species.get(y.split(", ")[0]); Object.assign(f.get(n), { t: e.types, nv: +(/, L(\d+)/.exec(y) || [0, 100])[1], st: leerPS(z).estado });
+  Object.assign(f.get(n), { on: true, v: leerPS(z).ps / (leerPS(z).max || 1) });
+}
+// 23/12 (Pau): el objeto del rival, en su ficha, si el combate lo ha enseñado («recupera PS con Restos», «pierde PS por Vidasfera»…)
+function apuntarObjeto(l) {
+  const [k, x, y] = l, por = (l.find((q) => /^\[from\] item: /.test(q)) || "").slice(13), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
+  const id = por && of ? of : x, n = nom(id).replace(" enemigo", "");
+  if (lado(id) !== "p2") return;
+  const v = () => (P.visto["p2" + n] = P.visto["p2" + n] || { movs: new Set() });
+  if (k === "-enditem") v().obj = { n: y, gastado: true }; else if (k === "-item") v().obj = { n: y }; else if (por && !(v().obj && v().obj.gastado && v().obj.n === por)) v().obj = { n: por };      // la baya cura después de gastarse
+}
 function mirarHabilidad(l) {
+  apuntarRival(l); apuntarObjeto(l);
   const [k, x, y, z] = l, desde = (l.find((q) => q.startsWith("[from] ability")) || "").slice(7), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
   if (k === "habilidad") return cartelHabilidad(x, y, z);
   if (k === "-ability") { const c0 = P.callado; P.callado = true; cartelHabilidad(x, "ability: " + y); P.callado = c0; return; }      // 21/12: la caja de texto ya la nombra; solo se apunta en la ficha
@@ -455,6 +502,7 @@ async function mostrar(lineas) {
       const [esp, ...mas] = y.split(", "), p = leerPS(z), e = R.b.dex.species.get(esp);
       if (!await decir(t, R)) return;
       if (!await ponerPoke(L, e.num, { nombre: nom(x).replace(" enemigo", ""), nivel: (mas.find((q) => /^L\d/.test(q)) || "L100").slice(1), sexo: mas.find((q) => /^[MF]$/.test(q)), ...p, tipos: e.types })) return;
+      if (!mia) ponerBolas(true);
       await espera(900); continue;
     }
     if (t && !await decir(t, R)) return;
@@ -478,7 +526,7 @@ async function mostrar(lineas) {
       if (!mia && R.b.sides[1].pokemonLeft) {
         const c = $("r-cae"), p = R.b.sides[1].pokemon.find((q) => q.name === nom(x).replace(" enemigo", ""));
         c.querySelector("img").src = sprite(p.species.num); c.querySelector("b").textContent = `${6 - R.b.sides[1].pokemonLeft} de 6`;
-        c.classList.add("sale"); ponerBolas(); await espera(1150); c.classList.remove("sale"); if (P.R !== R) return;
+        c.classList.add("sale"); ponerBolas(true); await espera(1150); c.classList.remove("sale"); if (P.R !== R) return;
       }
     } else {
       const enCampo = /^p\d\w:/.test(x || "") && P.ver[L] && P.ver[L].max;
@@ -529,6 +577,7 @@ const textoHab = (h) => `<b>${efecto("ability:" + h.name)}</b>${HAB_ES[h.num] ||
 const textoObj = (p) => (p.item ? `<b>${efecto("item:" + p.item)}</b>${OBJ_ES[p.item] || ""}` : p.set.item ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + p.set.item)}.` : "");
 const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, Object.keys(p.volatiles)) : "");
 function abrirHoja(html, botones) {
+  cerrarMini();
   $("r-hoja-dentro").className = "";
   $("r-hoja-dentro").innerHTML = html + '<div class="r-pie"></div>';
   const pie = $("r-hoja-dentro").querySelector(".r-pie");
@@ -550,10 +599,12 @@ function verPoke(i) {
     <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${p.fainted ? '<p class="r-ko">Está debilitado: no puede volver a salir en este combate.</p>' : otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
   [["Volver", "linea", cerrarHoja], ...(puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
 }
-function verRival() {                                  // de Cintia solo se enseña lo que ya se ha visto en el combate
-  const { b } = P.R, p = b.sides[1].active[0], v = P.visto["p2" + p.name] || { movs: new Set() };
+function verRival(cual) {                              // de Cintia solo se enseña lo que ya se ha visto en el combate. Con nombre, uno de los que ya sacó
+  const { b } = P.R, s = b.sides[1], p = s.pokemon.find((q) => q.name === cual && !q.oculto) || s.active[0]; if (!p || p.oculto) return;
+  const fila = [...(P.visto.fila || new Map()).keys()].map((n) => s.pokemon.find((q) => q.name === n)).filter(Boolean), v = P.visto["p2" + p.name] || { movs: new Set() };
   P.hoja = -1;
-  abrirHoja(`${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p))}
+  const o = v.obj && b.dex.items.get(v.obj.n), obj = !o ? "" : v.obj.gastado ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + v.obj.n)}.` : `<b>${efecto("item:" + v.obj.n)}</b>${OBJ_ES[o.id] || ""}`;
+  abrirHoja(`${fila.length > 1 ? `<div class="r-otros">${fila.map((q) => `<button data-rival="${esc(q.name)}" class="${[q === p ? "este" : "", q.fainted ? "caido" : ""].join(" ").trim()}" aria-label="Ver a ${esc(q.name)}${q.fainted ? ", debilitado" : ""}"><img src="${sprite(q.species.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p), obj)}
     <h3>Ataques que ya ha usado</h3>${v.movs.size ? `<ul class="r-movs">${CAB_MOVS}${[...v.movs].map((m) => filaAtaque(b.dex.moves.get(m), "?")).join("")}</ul>${palabras([...v.movs].map((m) => b.dex.moves.get(m)))}` : "<p>De momento, ninguno.</p>"}`, [["Volver", "linea", cerrarHoja]]);
 }
 function pedirJugada() {
@@ -844,6 +895,7 @@ async function abrirRapido() {
   if (P.R === R) { P.prisa = false; pedirJugada(); }
 }
 function cerrarRapido() {
+  cerrarMini();
   tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
   if (P.prueba) { P.prueba = false; ponModo("tope"); }
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
@@ -918,7 +970,7 @@ function apuntarFinal(R) {
   if (!gano) apuntar("derrota-" + n);
   else if (ALMACEN.getItem(k) !== "1" || (cuentanTodas(P.modo) && !P.reto)) {      // en Aleatorio (17/12), Normal y Llorón (18/12) cuentan todas
     apuntar("victoria"); ALMACEN.setItem(k, "1");
-    if (P.modo === "tope" && R.reglas === 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
+    if (P.modo === "tope" && R.reglas >= 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
   }
   P.premio = premioDelCombate(antes, R, gano);
   if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(verMarcador, 4000);      // el ranking cambia cada minuto: no hace falta pedirlo en cada combate
@@ -1128,13 +1180,33 @@ function mandarRecords() {
     else if (b) elegir("move " + b.dataset.mov);
   };
   $("r-hoja").onclick = (e) => {
-    const v = e.target.closest("[data-ver]");
-    if (v) verPoke(+v.dataset.ver); else if (e.target === $("r-hoja") && P.hoja) cerrarHoja();
+    const v = e.target.closest("[data-ver]"), r = e.target.closest("[data-rival]");
+    if (v) verPoke(+v.dataset.ver); else if (r) verRival(r.dataset.rival); else if (e.target === $("r-hoja") && P.hoja) cerrarHoja();
   };      // la ficha, también tocando fuera
   $("r-equipo").onclick = (e) => { const b = e.target.closest("[data-poke]"); if (b && !P.ocupado) verPoke(+b.dataset.n); };
-  [["r-yo", () => { const i = P.R.b.sides[0].pokemon.findIndex((p) => p.isActive && !p.fainted); if (i >= 0) verPoke(i + 1); }], ["r-ella", verRival]].forEach(([id, f]) => {
+  [["r-yo", () => { const i = P.R.b.sides[0].pokemon.findIndex((p) => p.isActive && !p.fainted); if (i >= 0) verPoke(i + 1); }], ["r-ella", () => verRival()]].forEach(([id, f]) => {
     $(id).querySelector(".placa").onclick = (e) => { if (P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) f(); } };      // si venías tocando para ir rápido, no abre la ficha
   });
+  const fila = $("r-bolas-ella"), deQuien = (e) => { const x = e && e.closest && e.closest("#r-bolas-ella [data-rival]"); return x ? x.dataset.rival : ""; };
+  let dedo = 0, desde = null, larga = 0;               // larga: cuándo se soltó una pulsación larga (ese clic no abre la ficha)
+  const soltar = () => { clearTimeout(dedo); if (desde && desde.abierta) { larga = performance.now(); cerrarMini(); } desde = null; };
+  fila.addEventListener("pointerover", (e) => { if (e.pointerType === "mouse" && P.R) { const n = deQuien(e.target); if (n) abrirMini(n); } });
+  fila.addEventListener("pointerout", (e) => { if (e.pointerType === "mouse" && !deQuien(e.relatedTarget)) cerrarMini(); });
+  fila.addEventListener("pointerdown", (e) => {
+    const n = deQuien(e.target); if (e.pointerType === "mouse" || !n || !P.R) return;
+    if (fila.releasePointerCapture && e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+    desde = { x: e.clientX, y: e.clientY, abierta: false }; clearTimeout(dedo);
+    dedo = setTimeout(() => { if (desde) { desde.abierta = true; abrirMini(n); vibrar(12); } }, 320);
+  });
+  addEventListener("pointermove", (e) => {             // con la pestañita abierta, arrastrando el dedo se pasa de uno a otro
+    if (!desde || e.pointerType === "mouse") return;
+    if (desde.abierta) { const n = deQuien(document.elementFromPoint(e.clientX, e.clientY)); if (n && n !== P.mini) abrirMini(n); }
+    else if (Math.hypot(e.clientX - desde.x, e.clientY - desde.y) > 14) { clearTimeout(dedo); desde = null; }
+  });
+  addEventListener("pointerup", soltar); addEventListener("pointercancel", soltar);
+  fila.addEventListener("contextmenu", (e) => e.preventDefault());
+  fila.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) abrirMini(deQuien(e.target)); }); fila.addEventListener("focusout", cerrarMini);
+  $("r-bolas-ella").onclick = (e) => { const x = e.target.closest("[data-rival]"); if (performance.now() - larga < 500) { e.stopPropagation(); return; } if (x && P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) { cerrarMini(); verRival(x.dataset.rival); } } };
   $("r-escena").onclick = $("r-texto").onclick = () => { if (P.saltar) P.saltar(); };
   addEventListener("keydown", (e) => {
     if ($("r-juego").hidden) return;

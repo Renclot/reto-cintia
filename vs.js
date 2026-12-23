@@ -314,7 +314,7 @@ function trasTurnoVs(m, t0) {
   if (m.rq !== null && m.rq !== undefined) { V.rq = m.rq; pedirJugada(); relojVs(m.plazo, t0); }
   else { V.rq = null; esperandoRivalVs(); }
 }
-function esperandoRivalVs() { P.ocupado = false; bloquear(); if (!V.cuenta) $("r-texto").textContent = `Esperando a ${V.rival}…`; }
+function esperandoRivalVs() { P.ocupado = false; ponerBolas(); bloquear(); if (!V.cuenta) $("r-texto").textContent = `Esperando a ${V.rival}…`; }
 // Al volver (recarga, cobertura, otra pestaña): todo el combate de golpe, sin repetir animaciones, como al seguir uno guardado
 async function rehacerVs(m, t0) {
   Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: false, estado: m.fin ? "final" : "jugando", rq: null, revMia: false, revSuya: false, revCaducada: false });      // la revancha que pediste se retiró al irte; la suya, si la hay, llega detrás
