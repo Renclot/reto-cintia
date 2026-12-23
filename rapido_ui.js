@@ -175,17 +175,22 @@ function ponerTanteoCombate() {
 }
 function ponerBolas() {
   const pk = P.R.b.sides[1].pokemon, vivos = pk.filter((p) => !p.fainted).length;
-  $("r-bolas-ella").innerHTML = pk.map((_, i) => `<img src="img/platino/ball.png" alt="" class="${i < vivos ? "" : "fuera"}">`).join("");
-  $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}`);
+  const fila = [...(P.visto.fila || new Map())];      // 23/12 (Pau): el que ya has visto sale con su icono del juego, en el orden en que salieron, y en gris si ha caído
+  $("r-bolas-ella").innerHTML = pk.map((_, i) => (fila[i] ? `<i class="ico${fila[i][1].ko ? " fuera" : ""}" style="--cx:${fila[i][1].num % 32};--cy:${fila[i][1].num >> 5}"></i>` : '<img src="img/platino/ball.png" alt="">')).join("");
+  $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}${fila.length ? ". Has visto a " + fila.map(([n, q]) => n + (q.ko ? " (debilitado)" : "")).join(", ") : ""}`);
   ponerTanteoCombate();
 }
 // Subidas, bajadas y estados que duran, siempre a la vista en la placa
 const CORTO = { atk: "Ataque", def: "Defensa", spa: "At. Esp.", spd: "Def. Esp.", spe: "Velocidad", accuracy: "Precisión", evasion: "Evasión" };
-const DURAN = { confusion: "Confuso", attract: "Enamorado", leechseed: "Drenadoras", substitute: "Sustituto", encore: "Otra vez", disable: "Anulado", flashfire: "Fuego potenciado", uproar: "Alboroto", destinybond: "Mismo destino" };
+const DURAN = { confusion: ["Confuso", 0, 156, 48], attract: ["Enamorado", 49, 156, 30], leechseed: ["Drenadoras", 80, 156, 48], substitute: ["Sustituto", 129, 156, 58], encore: ["Otra vez", 188, 156, 51], disable: ["Anulado", 0, 169, 48], flashfire: ["Fuego potenciado", 49, 169, 36], uproar: ["Alboroto", 86, 169, 54], destinybond: ["Mismo destino", 141, 169, 46] };
 const CLIMA_ES = { RainDance: ["Lluvia", "water"], SunnyDay: ["Sol", "fire"], Sandstorm: ["Tormenta de arena", "ground"], Hail: ["Granizo", "ice"] };
+const CLIMA_IMG = { RainDance: "lluvia", SunnyDay: "sol", Sandstorm: "arena", Hail: "granizo" };
 const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
-const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => `<span class="${boosts[k] > 0 ? "sube" : "baja"}">${CORTO[k]} ${conSigno(boosts[k])}</span>`)
-  .concat([...duran].filter((v) => DURAN[v]).map((v) => `<span>${DURAN[v]}</span>`)).join("");
+// 23/12 (Pau: «más estilo Pokémon»): chapas como las del juego (ENV, PAR…), cortas y con flecha. La hoja la hace _claude/cintia/graficos_batalla.py
+const chapa = (t, x, y, w) => `<i class="chapa" role="img" aria-label="${t}" title="${t}" style="--cx:${x};--cy:${y};--w:${w}"></i>`;
+const chapaStat = (k, n) => { const i = Object.keys(CORTO).indexOf(k), a = Math.abs(n); return chapa(`${CORTO[k]} ${conSigno(n)}`, i * 40, ((n < 0 ? 6 : 0) + a - 1) * 13, (a === 1 ? [37, 37, 39, 39, 37, 37, 37] : [38, 38, 40, 40, 38, 38, 38])[i]); };
+const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => chapaStat(k, boosts[k]))
+  .concat([...duran].filter((v) => DURAN[v]).map((v) => chapa(...DURAN[v]))).join("");
 function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
 // 21/12 (Pau: «nuestras partículas no me acaban de convencer»): el clima tiene dos capas. Detrás de los Pokémon, el fondo de
 // Pokémon Showdown (img/clima, #r-cielo); delante, estas partículas, pintadas a la resolución real de la pantalla y con
@@ -327,7 +332,8 @@ function tiempo(tipo) {
 }
 function ponerClima() {
   tiempo(CLIMA_ES[P.clima] ? P.clima : "");          // 21/12: la lluvia, el sol, la arena o el granizo se ven en la escena
-  const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c; if (c) { $("r-clima").textContent = c[0]; $("r-clima").className = "r-clima t-" + c[1]; } }
+  const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c;
+  if (c) $("r-clima").innerHTML = `<img src="img/platino/clima_${CLIMA_IMG[P.clima]}.png" alt="${c[0]}" title="${c[0]}" width="40" height="40">`; }      // 23/12 (Pau): un dibujo en vez del letrero
 const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
   const L = lado(x), v = P.ver[L];
@@ -352,7 +358,14 @@ function cartelHabilidad(id, hab, extra = "") {
   c.classList.remove("sale"); void c.offsetWidth; c.classList.add("sale");
   clearTimeout(quitaCartel[L]); quitaCartel[L] = setTimeout(() => c.classList.remove("sale"), P.rapida ? 1300 : 2200);
 }
+function apuntarRival([k, x, y]) {                     // 23/12: los suyos que ya han salido, para la fila de arriba
+  if (!/^(switch|drag|faint)$/.test(k) || lado(x) !== "p2") return;
+  const n = nom(x).replace(" enemigo", ""), f = (P.visto.fila = P.visto.fila || new Map());
+  if (k === "faint") { if (f.has(n)) f.get(n).ko = true; }
+  else if (!f.has(n)) f.set(n, { num: P.R.b.dex.species.get(y.split(", ")[0]).num, ko: false });
+}
 function mirarHabilidad(l) {
+  apuntarRival(l);
   const [k, x, y, z] = l, desde = (l.find((q) => q.startsWith("[from] ability")) || "").slice(7), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
   if (k === "habilidad") return cartelHabilidad(x, y, z);
   if (k === "-ability") { const c0 = P.callado; P.callado = true; cartelHabilidad(x, "ability: " + y); P.callado = c0; return; }      // 21/12: la caja de texto ya la nombra; solo se apunta en la ficha
@@ -455,6 +468,7 @@ async function mostrar(lineas) {
       const [esp, ...mas] = y.split(", "), p = leerPS(z), e = R.b.dex.species.get(esp);
       if (!await decir(t, R)) return;
       if (!await ponerPoke(L, e.num, { nombre: nom(x).replace(" enemigo", ""), nivel: (mas.find((q) => /^L\d/.test(q)) || "L100").slice(1), sexo: mas.find((q) => /^[MF]$/.test(q)), ...p, tipos: e.types })) return;
+      if (!mia) ponerBolas();
       await espera(900); continue;
     }
     if (t && !await decir(t, R)) return;
