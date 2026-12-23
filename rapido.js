@@ -73,6 +73,7 @@ function conSuerte(b) {
   const orig = b.runEvent, gastado = { critico: 0, efecto: 0 };
   b.runEvent = function (id, objetivo, ...r) {
     let sale = orig.call(this, id, objetivo, ...r);
+    if (!objetivo || !objetivo.side) return sale;      // ataques al campo o que se quedan sin objetivo
     if (id === "CriticalHit" && sale && objetivo.side.id === "p1" && gastado.critico++) return false;
     if (id === "ModifySecondaries" && sale && objetivo.side.id === "p1" && r[0] && r[0].side.id === "p2") {      // se sortea aquí: lo que toca, toca seguro
       sale = sale.filter((s) => !(s.chance < 100) || (this.random(100) < s.chance && !(s.status && objetivo.status) && !gastado.efecto++)).map((s) => (s.chance < 100 ? { ...s, chance: 100 } : s));
