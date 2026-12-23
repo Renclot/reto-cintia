@@ -28,7 +28,7 @@ function ofertaCampeon() {
   if (!VIVO) return "";      // solo con la foto fija del servidor: con la copia de reserva se podría felicitar a otro
   const c = miClub(), n = c.campeon * 1000 + c.podio, visto = +(ALMACEN.getItem("reto-cintia-campeon-visto") || 0); if (!n || n <= visto) return "";
   ALMACEN.setItem("reto-cintia-campeon-visto", String(n));
-  return c.campeon && n - visto >= 1000 ? `<div class="r-oferta">${ent(111, 1)}<p><b>¡Campeón de la semana!</b> Te llevas a Iris y el título «Campeón de la semana».</p><button type="button" class="enlace" data-viste="s111">Ponérmelo</button></div>`
+  return c.campeon && n - visto >= 1000 ? (([, s, quien]) => `<div class="r-oferta">${ent(s, 1)}<p><b>¡Campeón de la semana!</b> Te llevas a ${quien}${conCorona(idJugador()) ? ", el título «Campeón de la semana» y la corona junto a tu nombre hasta el domingo" : " y el título «Campeón de la semana»"}.</p><button type="button" class="enlace" data-viste="s${s}">Ponérmelo</button></div>`)(premioSemana(ganadas1(idJugador()).sort().pop()))
     : `<div class="r-oferta sin"><p><b>Acabaste la semana en el podio.</b> Te llevas el título «En el podio».</p><button type="button" class="enlace" data-viste="t32">Ponérmelo</button></div>`;
 }
 function ofertaMeta() {

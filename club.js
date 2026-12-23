@@ -2,7 +2,7 @@
 // No hay nada guardado aparte: los puntos salen del registro de partidas, así que el ranking puede comprobar lo que lleva cada uno.
 // Lo que no sale de ahí se apunta en el mismo registro con modo «club»: rapido-compra-s14, rapido-lleva-s14.bazul.psuper.t3 y rapido-logro-barrida.
 "use strict";
-const ALTO = [66,66,55,65,56,54,66,72,48,76,69,77,71,73,68,74,72,69,66,73,51,52,49,73,75,73,67,73,44,78,73,75,71,76,75,70,72,52,74,75,70,67,62,69,55,41,73,62,53,76,77,75,74,72,70,67,73,71,77,53,56,54,75,64,79,51,64,76,79,80,76,76,78,73,74,79,73,75,60,57,76,71,71,70,68,68,80,78,78,68,80,80,77,74,63,66,65,80,67,80,71,80,80,66,65,65,65,71,74,70,67,74];      // lo que mide cada entrenador en la hoja (graficos/sacar_club.py)
+const ALTO = [66,66,55,65,56,54,66,72,48,76,69,77,71,73,68,74,72,69,66,73,51,52,49,73,75,73,67,73,44,78,73,75,71,76,75,70,72,52,74,75,70,67,62,69,55,41,73,62,53,76,77,75,74,72,70,67,73,71,77,53,56,54,75,64,79,51,64,76,79,80,76,76,78,73,74,79,73,75,60,57,76,71,71,70,68,68,80,78,78,68,80,80,77,74,63,66,65,80,67,80,71,80,80,66,65,65,65,71,74,70,67,74,74];      // lo que mide cada entrenador en la hoja (graficos/sacar_club.py)
 
 // ---------- cuánto se gana ----------
 const PREMIO_RACHA = [5, 6, 8, 10, 12, 15, 25];        // por acabar un combate cada día; al séptimo se vuelve a empezar
@@ -32,7 +32,8 @@ const CATALOGO = {
     ["31", "Dúo ranger", { si: (c) => c.logros.has("cuenta"), como: "Crea tu cuenta" }],
     ["63", "El rival", { si: (c) => c.logros.size >= 20, como: "Consigue 20 logros" }],
     ["69", "Cintia", { si: (c) => c.ganados.tope >= 1, como: "Gánale en modo Renclot" }],
-    ["111", "Iris", { si: (c) => c.campeon >= 1, como: "Acaba 1.º la semana en Renclot o en Aleatorio" }]],      // 19/12 (Pau): premio al campeón semanal
+    ["111", "Iris", { si: (c) => c.premios.has("111"), como: "Premio al 1.º de la semana del 18 al 27 de diciembre" }],
+    ["112", "Lance", { si: (c) => c.premios.has("112"), como: "Acaba 1.º la semana en Renclot o en Aleatorio" }]],      // 19/12 (Pau): premio al campeón semanal
   b: [["azul", "Azul", 0], ["verde", "Verde", 20], ["roja", "Roja", 20], ["amarilla", "Amarilla", 20], ["rosa", "Rosa", 20], ["morada", "Morada", 20], ["turquesa", "Turquesa", 20], ["marron", "Marrón", 20],
     ["pradera", "Pradera", 45], ["mar", "Mar abierto", 45], ["bosque", "Bosque", 45], ["montana", "Montaña", 45], ["nieve", "Nieve", 45], ["cueva", "Cueva", 45],
     ["am1", "Zigzag verde", 100], ["am2", "Zigzag azul", 100], ["am3", "Zigzag dorado", 100], ["am4", "Zigzag rojo", 100],
@@ -147,6 +148,20 @@ function casillas(filas, suelto = () => {}) {          // el registro, día a d�
   }
   return dias;
 }
+// 22/12 (Pau): un premio distinto cada semana, que no se compra ni se repite. Semana que empieza -> [skin, nombre]. Al preparar la siguiente, se añade aquí
+// (y en «si» de su skin); mientras no haya otro, sigue el último.
+const PREMIOS_SEMANA = [["2026-12-18", 111, "Iris"], ["2026-12-27", 112, "Lance"]];
+const porEstrenar = (id) => PREMIOS_SEMANA.some(([d, s]) => String(s) === String(id) && (!hoy || hoy < d));      // 22/12 (Pau): el premio que viene no se ve en la tienda hasta que empieza su semana
+const premioSemana = (s) => PREMIOS_SEMANA.filter(([d]) => d <= s.slice(0, 10)).pop() || PREMIOS_SEMANA[0];
+const ganadas1 = (quien) => [...campeonesSemanas()].filter(([, top]) => top[0] && top[0][0] === quien).map(([s]) => s);      // semanas en que quedó 1.º
+// La corona junto al nombre: el 1.º de la semana pasada en Renclot y en Aleatorio, hasta el domingo siguiente
+let CORONAS = null, CORONAS_DE = null, CORONAS_HOY = "";
+function conCorona(quien) {
+  if (!VIVO || !VIVO.campeones || !hoy || semanaDe(hoy) === PRIMERA_SEMANA) return false; const de = VIVO;      // solo con la foto fija del servidor
+  if (CORONAS_DE !== de || CORONAS_HOY !== hoy) { const s = semanaDe(masDias(semanaDe(hoy), -1)), c = campeonesSemanas(); CORONAS = new Set([s, s + "|tope"].map((k) => c.get(k)).filter((t) => t && t[0]).map((t) => t[0][0])); CORONAS_DE = de; CORONAS_HOY = hoy; }
+  return CORONAS.has(quien);
+}
+const coronaDe = (quien) => (conCorona(quien) ? '<img class="corona" src="img/club/corona.png" width="21" height="22" alt="Campeón de la semana pasada" title="Campeón de la semana pasada">' : "");
 // 19/12 (Pau): campeones de cada semana de Aleatorio que ya ha acabado: semana -> los 3 primeros (quién). Se calcula una vez por ranking leído.
 let CAMPEONES = null, CAMPEONES_DE = null;
 function campeonesSemanas() {
@@ -181,7 +196,7 @@ function clubDe(filas, mio, quien) {
   }
   const c = { derrotas: 0, mejorTope: 0, ganados: { tope: 0, normal: 0, aleatorio: 0, lloron: 0 }, modos: new Set(), dias: 0, semanas: 0, compradas: 0, logros: new Set(), metas: new Set(), puntos: 0, gastado: 0 };
   const jugados = [];
-  c.campeon = 0; c.podio = 0;
+  c.campeon = 0; c.podio = 0; c.premios = new Set(quien && typeof RANKING !== "undefined" ? ganadas1(quien).map((s) => String(premioSemana(s)[1])) : []);
   if (quien && typeof RANKING !== "undefined") for (const top of campeonesSemanas().values()) { const k = top.findIndex(([q]) => q === quien); if (k === 0) c.campeon++; if (k >= 0) c.podio++; }
   for (const [f, d] of dias) {
     let hoyD = 0, acabado = false;
@@ -232,7 +247,7 @@ function miClub() {
 function clubDeOtro(quien) {
   if (quien === idJugador()) return miClub();
   const f = (FILAS_DE.get(quien) || []).filter((x) => x.modo === "club" && x.evento.startsWith("rapido-lleva-")).pop(), v = { b: "azul", p: "poke", t: "0", n: "0" };
-  if (f) for (const x of f.evento.slice(13).split(".")) if (COSA.has(x) && (!/^(s111|t31|t32)$/.test(x) || [...campeonesSemanas().values()].some((top) => top.slice(0, x === "t32" ? 3 : 1).some(([q]) => q === quien)))) v[x[0]] = x.slice(1);
+  if (f) for (const x of f.evento.slice(13).split(".")) if (COSA.has(x) && (!/^(s111|s112|t31|t32)$/.test(x) || (x[0] === "s" ? ganadas1(quien).some((s) => "s" + premioSemana(s)[1] === x) : [...campeonesSemanas().values()].some((top) => top.slice(0, x === "t32" ? 3 : 1).some(([q]) => q === quien))))) v[x[0]] = x.slice(1);
   if (!v.s) v.s = deSerie(quien); return { lleva: v };
 }
 // Cada cosa que se apunta en el registro desde rapido_ui.js pasa antes por aquí
@@ -278,7 +293,7 @@ function cartelPremio(p, oferta = "") {
 // ---------- dibujos ----------
 const ent = (s, z = 2, clase = "") => `<i class="ent ${clase}" style="--z:${z};--c:${s % 15};--f:${Math.floor(s / 15)};--a:${ALTO[s]}"></i>`;
 const banda = (b) => `background-image:url(img/club/${b}.png)`;
-addEventListener("error", (e) => { if (e.target.matches && e.target.matches("img.bola, .bolas img")) e.target.style.visibility = "hidden"; }, true);      // 22/12: si una Ball no carga, hueco y no el icono de imagen rota
+addEventListener("error", (e) => { if (e.target.matches && e.target.matches("img.bola, .bolas img, .corona")) e.target.style.visibility = "hidden"; }, true);      // 22/12: si una Ball no carga, hueco y no el icono de imagen rota
 const ballDe = (p) => `<img class="bola" src="img/club/ball_${p}.webp" alt="">`;
 const tituloDe = (t) => (t && t !== "0" ? COSA.get("t" + t).n : ""), tituloHtml = (t) => (tituloDe(t) ? `<em class="ep${rareza(t)}">${tituloDe(t)}</em>` : "");
 const colorDe = (v) => (COLORES[v.n] ? "nc-" + v.n : "");
@@ -291,7 +306,7 @@ function verModos(c) {
   }
 }
 const vestirBoton = () => { const v = miClub().lleva; $("rk-viste").innerHTML = `<span class="cara" aria-hidden="true">${ent(+v.s, 2)}</span><span>Personalizar mi entrenador</span>`; };      // junto al ranking (Pau, 17/12)
-const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.webp?v=1232n"; }));
+const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.webp?v=1235a"; }));
 async function recorte(s, alto) {                      // un entrenador suelto, para la pantalla de combate
   const i = await hojaEnt(), c = document.createElement("canvas"), h = alto ? Math.min(alto, ALTO[s]) : 80; c.width = 80; c.height = h;
   c.getContext("2d").drawImage(i, s % 15 * 80, Math.floor(s / 15) * 80 + (alto ? 80 - ALTO[s] : 0), 80, h, 0, 0, 80, h);
@@ -323,7 +338,7 @@ function verClub() {
   if (!DIA) return;
   const c = miClub(), v = c.lleva, nombre = nombreGuardado(), x = COSA.get(queMiro), meta = COSA.get(OBJETIVO);
   $("club-ficha").style.cssText = banda(v.b);
-  $("club-ficha").innerHTML = `${ent(+v.s, 2)}<div><b class="${colorDe(v)}">${esc(nombre || "Sin nombre")}</b>${tituloHtml(v.t)}</div>${ballDe(v.p)}`;
+  $("club-ficha").innerHTML = `${ent(+v.s, 2)}<div><b class="${colorDe(v)}">${coronaDe(idJugador())}${esc(nombre || "Sin nombre")}</b>${tituloHtml(v.t)}</div>${ballDe(v.p)}`;
   $("club-saldo").innerHTML = `<strong>${miles(c.saldo)}</strong> PB`;
   document.querySelectorAll("#club-vistas button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === vistaClub));
   document.querySelectorAll("#club [data-vista]").forEach((d) => { d.hidden = d.dataset.vista !== vistaClub; });
@@ -337,7 +352,7 @@ function verClub() {
     $("club-logros").innerHTML = `<p class="nota">Llevas ${c.logros.size} de ${LOGROS.length} logros. Cada uno da PB.</p>` + GRUPOS.map(([g, l]) => `<h3>${g}</h3><ul>${l.map(([id]) => LOGRO.get(id)).map((q) => { const si = c.logros.has(q.id), oculto = q.x && !si;
       return `<li class="${si ? "si" : ""}"><img src="${sprite(q.e)}" alt="" loading="lazy" width="80" height="80"><div><b>${oculto ? "???" : q.n}</b><small>${oculto ? "Ya lo descubrirás" : q.que}</small></div><span>${si ? "Hecho" : `+${q.pb} PB`}</span></li>`; }).join("")}</ul>`).join("");
   } else if (vistaClub === "tienda") {
-    const l = CATALOGO[pestana].map(([id]) => COSA.get(pestana + id)), corto = pestana === "s" && !todoAbierto ? l.filter((o, k) => k < 15 || o.k + o.id === OBJETIVO || v.s === o.id || typeof o.p === "object") : l;
+    const l = CATALOGO[pestana].filter(([id]) => pestana !== "s" || !porEstrenar(id)).map(([id]) => COSA.get(pestana + id)), corto = pestana === "s" && !todoAbierto ? l.filter((o, k) => k < 15 || o.k + o.id === OBJETIVO || v.s === o.id || typeof o.p === "object") : l;
     $("club-cosas").className = "tienda t-" + pestana; $("club-cosas").innerHTML = corto.map((o) => fichaCosa(o, c)).join("");
     $("club-mas").hidden = corto.length === l.length; $("club-mas").textContent = `Ver los ${l.length} entrenadores`;
   }
