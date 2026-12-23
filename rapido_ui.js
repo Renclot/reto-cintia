@@ -858,6 +858,17 @@ async function empezarRapido(reto = null) {
   } finally { cargando(false); }
 }
 // La página puede llevar horas abierta: antes de empezar se mira si ya hay equipo nuevo
+// 23/12: quien la tenía abierta desde antes jugaba el Día 13 con las reglas viejas. Si al cambiar de día hay otra versión, se recarga (una vez por día)
+async function webVieja() {
+  const mia = [...document.scripts].map((s) => s.getAttribute("src")).filter((s) => /\?v=/.test(s || ""));
+  try {
+    if (!mia.length || document.querySelector("dialog[open]")) return false;
+    const [dia, html] = await Promise.all([fresco("hoy.json").then((r) => r.json()), fresco("index.html").then((r) => r.ok ? r.text() : "")]);
+    if (dia.fecha === hoy || !html.includes("rapido_ui.js?v=") || mia.every((s) => html.includes(s)) || sessionStorage.getItem("recargada") === dia.fecha) return false;
+    sessionStorage.setItem("recargada", dia.fecha);
+    return true;
+  } catch (e) { return false; }      // sin conexión o sin sitio para apuntarlo: se sigue como siempre
+}
 async function diaAlDia(obligado) {
   const visto = Date.now() - diaVisto;                 // pasada la hora del equipo nuevo se mira más a menudo
   if (!obligado && hoy && visto < (tocaNuevo() ? 20000 : 600000)) return;
@@ -866,6 +877,7 @@ async function diaAlDia(obligado) {
     if (!n || n.fecha === hoy) { diaVisto = Date.now(); return; }
   }
   const antes = hoy;
+  if (antes && await webVieja()) { location.reload(); return new Promise(() => {}); }      // equipo nuevo con el código de ayer: no se juega así
   await arrancar();
   if (!hoy) throw new Error("no se sabe qué día es");
   if (antes && antes !== hoy) pintarIntentos();      // los de ayer y el combate a medias de ayer ya no valen
