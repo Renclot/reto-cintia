@@ -463,7 +463,7 @@ async function ponerPoke(L, e, { nombre, nivel, sexo, ps, max, estado, tipos }) 
   im.classList.add("fuera"); c.querySelector(".r-hab").classList.remove("sale");
   await traerImg(src);
   if (P.R !== R) return false;
-  vestir(L, e); im.alt = nombre; SON.toca("ball"); setTimeout(() => { if (P.R === R) SON.grito(e); }, 260);
+  im.style.visibility = ""; vestir(L, e); im.alt = nombre; SON.toca("ball"); setTimeout(() => { if (P.R === R) SON.grito(e); }, 260);
   c.querySelector(".nombre").textContent = nombre; c.querySelector(".nivel").textContent = "Nv" + nivel;
   const s = c.querySelector(".sexo"); s.textContent = { F: "♀", M: "♂" }[sexo] || ""; s.className = "sexo " + (sexo || "").toLowerCase();
   P.ver[L] = { ...P.ver[L], ps: undefined }; ponerPS(L, ps, max, estado); if (L === "p2") ponerTipos(tipos);      // 21/12: el que entra no anima desde los PS del anterior

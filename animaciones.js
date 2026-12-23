@@ -62,7 +62,7 @@ const ANIM = (() => {
   // ---------- 2) las partículas ----------
   const EJES = [[0, 0, 1], [0, 1, 0], [1, 0, 0]], en = Math.trunc, tramo = (v, a, u) => (v < a.i ? a.a + en(v * (a.m - a.a) * u / a.i) / u : v < a.o ? a.m : a.z + en((v - 255) * (a.z - a.m) * u / (255 - a.o || 1)) / u);
   class Emisor {
-    constructor(r, pos = [0, 0, 0], eje) { this.r = r; this.poner(pos[0], pos[1], pos[2]); this.eje = eje || r.eje; this.edad = 0; this.resto = 0; this.va = false; this.p = []; this.h = []; this.fz = r.fuerzas; }
+    constructor(r, pos = [0, 0, 0], eje) { this.r = r; this.poner(pos[0], pos[1], pos[2]); this.eje = eje || r.eje; this.edad = 0; this.resto = 0; this.va = false; this.p = []; this.h = []; this.fz = r.fuerzas; this.libre = 200; }
     poner(x, y, z) { const b = this.r.base; this.pos = [x + b[0], y + b[1], z === undefined ? this.pos[2] : z + b[2]]; }
     get acabado() { const r = this.r; return this.quitado || (r.solo && this.va && r.vidaE && this.edad > r.vidaE && !this.p.length && !this.h.length); }
     soltar() {
@@ -73,6 +73,7 @@ const ANIM = (() => {
       }
       const echar = (v) => [0, 1, 2].map((k) => v[0] * a[k] + v[1] * b[k] + v[2] * c[k]);
       for (let i = 0; i < n; i++) {
+        if (this.libre-- <= 0) return;
         let p = [0, 0, 0], u = null;
         if (r.emi === 1) p = azar3().map((x) => x * r.radio);
         else if (r.emi === 2) { u = azar2(); p = echar([u[0] * r.radio, u[1] * r.radio, 0]); }
@@ -134,20 +135,21 @@ const ANIM = (() => {
     }
     criar(q) {
       const h = this.r.h;
-      for (let i = 0; i < h.n; i++) this.h.unshift({ p: q.p.slice(), v: q.v.map((x) => x * h.vel + rango(h.vAzar)), e: q.e.slice(), esc: q.esc * q.s * (h.prop + 1) / 64, s: 1, c: h.suyo ? h.color : q.c, a0: q.a0 * (q.a + 1) >> 5, a: 31,
+      for (let i = 0; i < h.n && this.libre-- > 0; i++) this.h.unshift({ p: q.p.slice(), v: q.v.map((x) => x * h.vel + rango(h.vAzar)), e: q.e.slice(), esc: q.esc * q.s * (h.prop + 1) / 64, s: 1, c: h.suyo ? h.color : q.c, a0: q.a0 * (q.a + 1) >> 5, a: 31,
         ang: h.rot ? q.ang : 0, giro: h.rot === 2 ? q.giro : 0, vida: h.vida, t: 0, x: h.tex, des: 0 });
     }
   }
 
   // ---------- el dibujo (WebGL) ----------
-  let gl = null, lienzo = null, prog, buf, roto = false;
+  const VER = "?v=1243a";                               // sube a la vez para guiones, partículas, fondos y dibujos: así nadie mezcla versiones
+  let gl = null, lienzo = null, prog, buf, perdidas = 0, roto = !(window.CSS && CSS.supports && CSS.supports("translate", "1px"));      // sin translate suelto (Android de antes de 2022) saldría doble: sin animación
   function abrirGL() {
     if (gl || roto) return !!gl;
     try {
       lienzo = document.createElement("canvas"); lienzo.className = "r-anim"; lienzo.setAttribute("aria-hidden", "true");
       gl = lienzo.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: false, depth: false, stencil: true });
       if (!gl) { roto = true; return false; }
-      lienzo.addEventListener("webglcontextlost", () => { roto = true; gl = null; });
+      const este = gl; lienzo.addEventListener("webglcontextlost", () => { if (gl === este) { gl = null; if (++perdidas > 3) roto = true; } });      // el iPhone lo tira en segundo plano: el siguiente ataque hace otro
       const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
       prog = gl.createProgram();
       gl.attachShader(prog, sh(gl.VERTEX_SHADER, "attribute vec2 p,t;attribute vec4 c;uniform vec2 z;varying vec2 u;varying vec4 k;void main(){gl_Position=vec4(p.x/z.x*2.-1.,1.-p.y/z.y*2.,0.,1.);u=t;k=c;}"));
@@ -160,8 +162,8 @@ const ANIM = (() => {
     } catch (e) { roto = true; gl = null; return false; }
   }
   function textura(t) {
-    if (t.gl) return t.gl;
-    const x = t.gl = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
+    if (t.gl && t.con === gl) return t.gl;
+    t.con = gl; const x = t.gl = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
     if (t.img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.img); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, t.w, t.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, t.px);
     const env = (r, f) => (r ? (f ? gl.MIRRORED_REPEAT : gl.REPEAT) : gl.CLAMP_TO_EDGE);
     [[gl.TEXTURE_WRAP_S, env(t.rS, t.fS)], [gl.TEXTURE_WRAP_T, env(t.rT, t.fT)], [gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
@@ -338,11 +340,13 @@ const ANIM = (() => {
         case "BlinkAttacker": e.hacer((function* () { const s = st[yo]; for (let n = 0; n < a * 2; n++) { yield b + 1; s.h = !s.h; } yield b + 1; s.h = false; })()); break;
         case "MegahornAttacker": e.hacer((function* () { const s = st[yo]; yield 1; for (let n = 0; n < 4; n++) for (const x of [4, 0, -4, 0]) { s.dx = x; yield 1; } s.dx = 0; yield 1; for (const [p, q] of [[0, 1], [1, 0]]) { for (let t = 1; t <= 4; t++) { const z = p + (q - p) * t / 4; s.x = en(40 * z) * lado(yo); s.y = en(-7 * z) * lado(yo); yield 1; } yield p ? 1 : 10; } s.x = s.y = 0; })()); break;
         case "MegahornDefender": e.hacer((function* () { const s = st[otro]; yield 1; for (let t = 1; t <= 4; t++) { s.x = -10 * t * lado(otro); s.y = 4 * t * lado(otro); yield 1; } yield 1; for (let n = 0; n < 4; n++) for (const x of [4, 0, -4, 0]) { s.dx = x; yield 1; } s.dx = 0; yield 1; for (let t = 3; t >= 0; t--) { s.x = -10 * t * lado(otro); s.y = 4 * t * lado(otro); yield 1; } yield 1; })()); break;
-        case "DrillPeck": e.hacer((function* () { const s = st[yo]; for (let t = 1; t <= 3; t++) { s.x = Math.floor(-32 * t / 3) * lado(yo); yield 1; } yield 1; for (let t = 1; t <= 8; t++) { s.r = 20 * t / 8 * lado(yo); yield 1; } yield 4; for (let t = 1; t >= 0; t--) { s.x = -16 * t * lado(yo); yield 1; } yield 34; for (let t = 3; t >= 0; t--) { s.r = 5 * t * lado(yo); yield 1; } yield 1; })()); break;
+        case "DrillPeck": e.hacer((function* () { const s = st[yo], gira = (g) => { const a = g * lado(yo) * Math.PI / 180, p = -40 * lado(yo); s.r = g * lado(yo); s.dx = p - (p * C(a) - 40 * S(a)); s.dy = 40 - (p * S(a) + 40 * C(a)); };      // gira apoyado en su esquina de atrás
+          for (let t = 1; t <= 3; t++) { s.x = Math.floor(-32 * t / 3) * lado(yo); yield 1; } yield 1; for (let t = 1; t <= 8; t++) { gira(20 * t / 8); yield 1; } yield 4; for (let t = 1; t >= 0; t--) { s.x = -16 * t * lado(yo); yield 1; } yield 34; for (let t = 3; t >= 0; t--) { gira(5 * t); yield 1; } yield 1; })()); break;
         case "Confusion": e.hacer((function* () { const s = st[otro], K = cop[0]; if (K) { K.brillo = 31 / 16; K.x = 0; } for (const [n, x1, x2, y1, y2] of [[7, 1, 1.2, 1, 1.5], [4, 1.2, 1, 1.5, 1]]) for (let t = 1; t <= n + 1; t++) { const z = Math.min(1, t / n); s.dx = [2, 0, -2, 0][(t + (n === 4 ? 8 : 0) - 1) % 4]; if (K) { K.x = s.dx; K.sx = x1 + (x2 - x1) * z + (t % 2 ? 0.1 : -0.1); K.sy = y1 + (y2 - y1) * z; } yield 1; } s.dx = 0; yield 1; })()); break;
         case "Superpower": espera(1); break;
         case "FakeOutCurtain": e.hacer(e.telon()); break;
         case "FakeOut": e.sacudeJ([otro], 2, 0, 1, 2); e.hacer((function* () { const s = st[otro], B = e.baja(otro); yield 1; yield* escala(s, 1, 0.7, 1, 3, 4, B); yield 1; yield* escala(s, 0.7, 1, 3, 1, 3, B); s.sx = s.sy = 1; s.oy = 0; yield 1; })()); break;
+        case "Grito": break;
         case "Muneco": e.muneco = yo; break;
         case "Dibujo": dibujo(a, b); break;
         case "Surf": e.hacer((function* () {               // la ola: en el juego se suma a lo de detrás, por eso sale casi blanca
@@ -377,28 +381,32 @@ const ANIM = (() => {
     }
   }
   const cache = {}; let LIBRO = null, pidiendo = null;
-  const libro = () => pidiendo || (pidiendo = fetch("img/anim/guiones.json?v=1242a" + (window.__v || "")).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((x) => { LIBRO = x; return x; }).catch(() => { pidiendo = null; return null; }));
-  const tiene = (id) => !!GUIONES[id] || !!(LIBRO && LIBRO.m[id]), bajaSpa = (n) => fetch(`img/anim/${n}.spa?v=1`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(leerSpa), foto = (f) => new Promise((si) => { const i = new Image(); i.onload = i.onerror = si; i.src = `img/anim/fondo_${f}.webp`; });
-  let pidiendoD = null, hoja = null, laminaImg = null; const imagen = (u) => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = `img/anim/${u}?v=1`; });
-  const dibujos = () => pidiendoD || (pidiendoD = Promise.all([fetch("img/anim/dibujos.json?v=1").then((r) => r.json()), imagen("dibujos.webp"), imagen("metal.webp"), imagen("ola_yo.webp"), imagen("ola_ella.webp")]).then(([d, h, m]) => { LIBRO.d = d; hoja = h; laminaImg = m; }).catch((x) => { pidiendoD = null; throw x; }));
+  const libro = () => pidiendo || (pidiendo = fetch("img/anim/guiones.json" + VER).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((x) => { LIBRO = x; return x; }).catch(() => { pidiendo = null; return null; }));
+  const tiene = (id) => !roto && !quieto() && (!!GUIONES[id] || !!(LIBRO && LIBRO.m[id])), bajaSpa = (n) => fetch(`img/anim/${n}.spa${VER}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(leerSpa), foto = (f) => new Promise((si) => { const i = new Image(); i.onload = i.onerror = si; i.src = `img/anim/fondo_${f}.webp${VER}`; });
+  let pidiendoD = null, hoja = null, laminaImg = null; const imagen = (u) => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = no; i.src = `img/anim/${u}${VER}`; });
+  const dibujos = () => pidiendoD || (pidiendoD = Promise.all([fetch("img/anim/dibujos.json" + VER).then((r) => r.json()), imagen("dibujos.webp"), imagen("metal.webp"), imagen("ola_yo.webp"), imagen("ola_ella.webp")]).then(([d, h, m]) => { LIBRO.d = d; hoja = h; laminaImg = m; }).catch((x) => { pidiendoD = null; throw x; }));
   const recorte = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; f(x); return { img: c }; };
   const celda = (c) => { const z = c.join(); if (celda.de !== gl) { celda.de = gl; celda.m = {}; } return celda.m[z] = celda.m[z] || recorte(c[2], c[3], (x) => x.drawImage(hoja, c[0], c[1], c[2], c[3], 0, 0, c[2], c[3])); };
   const mosaico = (s, n) => { s.mos = s.mos || {}; return s.mos[n] = s.mos[n] || recorte(80, 80, (x) => { const g = document.createElement("canvas"); g.width = g.height = 80; const y = g.getContext("2d", { willReadFrequently: true }); y.drawImage(s.img, 0, 0, 80, 80); const d = y.getImageData(0, 0, 80, 80).data, m = n + 1; for (let j = 0; j < 80; j += m) for (let i = 0; i < 80; i += m) { const o = (j * 80 + i) * 4; if (d[o + 3] > 127) { x.fillStyle = `rgb(${d[o]},${d[o + 1]},${d[o + 2]})`; x.fillRect(i, j, m, m); } } }); };
   const lamina = (i, y) => recorte(80, 80, (x) => { const o = ((-y % 256) + 256) % 256; x.drawImage(laminaImg, 0, 0, 80, 256, 0, o - 256, 80, 256); x.drawImage(laminaImg, 0, 0, 80, 256, 0, o, 80, 256); x.globalCompositeOperation = "destination-in"; x.drawImage(i, 0, 0, 80, 80); });
   const traerG = async (id) => { const L = await libro(), g = L && L.m[id]; if (!g) return null; if (g.d) await dibujos(); const ks = Object.keys(g.s), xs = await Promise.all([...ks.map((k) => bajaSpa(g.s[k])), ...g.f.flatMap((f) => (L.f[f][1] ? ["_yo", "_ella"] : [""]).map((q) => foto(L.f[f][0] + q)))]); return Object.fromEntries(ks.map((k, i) => [k, xs[i]])); };
   const traer = (id) => (!ANIM_MANO[id] ? cache[id] = cache[id] || traerG(id).catch(() => { delete cache[id]; return null; }) : traerM(id));
-  const ANIM_MANO = GUIONES, traerM = (id) => (cache[id] = cache[id] || Promise.all([fetch(`img/anim/${ARCHIVO[id]}.spa?v=1`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(leerSpa),
-    ...(FONDO[id] || []).map((f) => new Promise((si) => { const i = new Image(); i.onload = i.onerror = si; i.src = `img/anim/fondo_${f}.webp`; }))]).then((x) => ({ 0: x[0] })).catch(() => { delete cache[id]; return null; }));
+  const ANIM_MANO = GUIONES, traerM = (id) => (cache[id] = cache[id] || Promise.all([fetch(`img/anim/${ARCHIVO[id]}.spa${VER}`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(leerSpa),
+    ...(FONDO[id] || []).map((f) => new Promise((si) => { const i = new Image(); i.onload = i.onerror = si; i.src = `img/anim/fondo_${f}.webp${VER}`; }))]).then((x) => ({ 0: x[0] })).catch(() => { delete cache[id]; return null; }));
   const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // El dibujo de cada Pokémon, para teñirlo y copiarlo: se espera antes de empezar y se guarda, que si llega tarde el golpe sale sin color
+  const SIL = new Map(), silueta = (u) => { if (!SIL.has(u)) SIL.set(u, new Promise((ok) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => { SIL.delete(u); ok(null); }; i.src = u; })); return SIL.get(u); };
   let enCurso = null;
   // Se resuelve al acabar el golpe; el fondo termina de aclararse solo mientras ya baja la vida.
   // quien: "yo" (ataca el de abajo) o "ella". rapidez: 1 normal, 2 en ×2. sigo(): false si el combate ha cambiado
   async function jugar(id, quien, { escena, yo, ella, rapidez = () => 1, sigo = () => true, saltador } = {}) {
     if (enCurso) await enCurso;                       // la salida del ataque anterior aún se está fundiendo
     if (!tiene(id) || quieto() || document.hidden || !abrirGL()) return false;
-    const spa = await Promise.race([traer(id), new Promise((s) => setTimeout(s, 900, null))]);
-    if (!spa || !sigo()) return false;
+    const plazo = new Promise((s) => setTimeout(s, 900, null)), pide = traer(id), spa = await Promise.race([pide, plazo]);
+    if (!spa) { const p = cache[id]; setTimeout(() => { let ya = false; pide.then(() => { ya = true; }); setTimeout(() => { if (!ya && cache[id] === p) delete cache[id]; }, 0); }, 5000); return false; }      // descarga atascada: que se pueda volver a pedir
+    const fotos = await Promise.race([Promise.all([silueta(yo.src), silueta(ella.src)]), plazo]);
+    if (!sigo() || document.hidden || !abrirGL()) return false;
     const otro = quien === "yo" ? "ella" : "yo", cual = (x) => (x === "yo" ? quien : otro), im = { yo, ella };
     let velo = escena.querySelector(".r-velo"); if (!velo) { velo = document.createElement("div"); velo.className = "r-velo"; velo.setAttribute("aria-hidden", "true"); velo.innerHTML = "<i></i><b></b>"; }
     escena.insertBefore(velo, escena.querySelector(".r-cintia")); const [cuadroF, tapa] = velo.children;
@@ -410,7 +418,7 @@ const ANIM = (() => {
     const modo = gl.getUniformLocation(prog, "m"), sitio = (i, dy) => [i.offsetLeft / k - fx + 40, i.offsetTop / k + 40 - dy], baja = (i) => parseFloat(getComputedStyle(i).getPropertyValue("--baja")) || 0;
     const A = sitio(yo, baja(yo)), B = sitio(ella, baja(ella)), a = [64, 112], b = [192, 48], L2 = 128 * 128 + 64 * 64;
     const mapa = (x, y) => { const t = Math.max(0, Math.min(1, ((x - a[0]) * 128 - (y - a[1]) * 64) / L2)); return [(A[0] + x - a[0]) * (1 - t) + (B[0] + x - b[0]) * t, (A[1] + y - a[1]) * (1 - t) + (B[1] + y - b[1]) * t]; }; mapa.z = 1;
-    const sil = {}, copia = {}; for (const n of ["yo", "ella"]) { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { sil[n] = { img: i }; }; i.src = im[n].src; const g = getComputedStyle(im[n]); copia[n] = +g.opacity === 1 && g.visibility === "visible" && g.filter === "none" && g.transform === "none" && (!g.scale || g.scale === "none"); }
+    const sil = {}, copia = {}; for (const n of ["yo", "ella"]) { const i = fotos && fotos[n === "yo" ? 0 : 1]; if (i) sil[n] = { img: i }; const g = getComputedStyle(im[n]); copia[n] = +g.opacity === 1 && g.visibility === "visible" && g.filter === "none" && g.transform === "none" && (!g.scale || g.scale === "none"); }
     const suelos = [...escena.querySelectorAll(".r-suelo-ella, .r-suelo-yo")], tierra = (dx) => { escena.style.backgroundPositionX = dx ? `calc(50% + ${dx * k}px)` : ""; for (const x of suelos) x.style.translate = dx ? `${dx * k}px 0` : ""; };
     const capas = []; let emisores = [], tareas = [], tinte = [], corta = false;
     const veloz = !GUIONES[id], st = {}; for (const n of ["yo", "ella"]) st[n] = { x: 0, y: 0, dx: 0, dy: 0, sx: 1, sy: 1, oy: 0, r: 0, h: false };
@@ -418,7 +426,7 @@ const ANIM = (() => {
     let fondoVivo = null, cambiando = 0; const reves = quien === "ella";
     const e = {
       quien, st, cop: {}, dib: [], metal: null, muneco: null,
-      capa(img, w, h) { const x = document.createElement("i"); x.className = "r-capa"; x.style.cssText = `position:absolute;z-index:1;left:0;top:0;pointer-events:none;image-rendering:pixelated;width:${w * k}px;height:${h * k}px;background-image:url(img/anim/${img}?v=1)`; escena.insertBefore(x, velo.nextSibling); capas.push(x); return x; },
+      capa(img, w, h) { const x = document.createElement("i"); x.className = "r-capa"; x.style.cssText = `position:absolute;z-index:1;left:0;top:0;pointer-events:none;image-rendering:pixelated;width:${w * k}px;height:${h * k}px;background-image:url(img/anim/${img}${VER})`; escena.insertBefore(x, velo.nextSibling); capas.push(x); return x; },
       ola(n) { const c = LIBRO.d.surf.c[n], x = e.capa("dibujos.webp", c[2], c[3]); x.style.backgroundSize = `${512 * k}px auto`; x.style.backgroundPosition = `${-c[0] * k}px ${-c[1] * k}px`; x.style.mixBlendMode = "plus-lighter"; x.style.transformOrigin = `${-c[4] * k}px ${-c[5] * k}px`; x.style.opacity = 0;
         return { pon(X, Y, sx, sy, a) { const p = mapa(X, Y); x.style.transform = `translate(${(p[0] + fx + c[4]) * k}px,${(p[1] + c[5]) * k}px) scale(${sx},${sy})`; x.style.opacity = a; }, fuera: () => x.remove() }; },
       marea() { const L = ["brightness(0)", ""].map((f) => { const x = e.capa(`ola_${quien}.webp`, W, H); x.style.width = "100%"; x.style.height = "100%"; x.style.backgroundSize = `${256 * k}px ${512 * k}px`; x.style.filter = f; x.style.opacity = 0; return x; }); L[1].style.mixBlendMode = "plus-lighter"; escena.insertBefore(L[0], L[1]);
@@ -429,7 +437,7 @@ const ANIM = (() => {
       *veloJ(c, cada, de, hasta, mudo) { if (!mudo) tapa.style.background = c; let n = de; const pon = () => { if (mudo) return; tapa.dataset.v = n; tapa.style.opacity = n / 16; }, p = cada < 0 ? 2 - cada : 2, w = cada < 0 ? 1 : cada + 1; yield 1; pon(); while (n !== hasta) { n += Math.sign(hasta - n) * Math.min(p, Math.abs(hasta - n)); pon(); yield w; } if (w > 2) yield w - 2; },
       *fondoJ(f, v, marcas) {
         cambiando++; const c = v[4] ? BLANCO : NEGRO, [n, dos, alto] = LIBRO.f[f]; yield* e.velo(c, 16, 1);
-        cuadroF.style.backgroundImage = `url(img/anim/fondo_${n}${dos ? (v[7] && reves ? "_ella" : "_yo") : ""}.webp)`; cuadroF.style.backgroundSize = alto ? "calc(256 * var(--p)) calc(256 * var(--p))" : ""; cuadroF.style.opacity = 1; cuadroF.style.backgroundPosition = "0 0";
+        cuadroF.style.backgroundImage = `url(img/anim/fondo_${n}${dos ? (v[7] && reves ? "_ella" : "_yo") : ""}.webp${VER})`; cuadroF.style.backgroundSize = alto ? "calc(512 * var(--p)) calc(256 * var(--p))" : ""; cuadroF.style.opacity = 1; cuadroF.style.backgroundPosition = "0 0";
         if (marcas & 2) { const s = v[6] && reves ? -1 : 1, B = fondoVivo = { x: v[2] * s, y: v[3] * s, dx: v[0] * s, dy: v[1] * s }; e.hacer((function* () { while (fondoVivo === B) { B.x += B.dx; B.y += B.dy; cuadroF.style.backgroundPosition = `calc(${-B.x} * var(--p)) calc(${-B.y} * var(--p))`; yield 1; } })(), true); }
         yield* e.velo(c, 0, 1); yield 1; cambiando--;
       },
@@ -443,7 +451,7 @@ const ANIM = (() => {
       *velo(c, hasta, cada = 2, cola = cada - 1) { tapa.style.background = c; let v = +tapa.dataset.v || 0; yield 1; while (v !== hasta) { v += Math.sign(hasta - v) * Math.min(2, Math.abs(hasta - v)); tapa.dataset.v = v; tapa.style.opacity = v / 16; yield cada; } if (cola) yield cola; },
       destello(c) { tapa.style.background = c; tapa.style.opacity = 10 / 16; tapa.dataset.v = 0; e.hacer((function* () { yield 2; tapa.style.opacity = 0; })()); },
       *fondo(f, c, paso, igual) {
-        yield* e.velo(c, 16, 1); cuadroF.style.backgroundImage = `url(img/anim/fondo_${f}.webp)`; cuadroF.style.opacity = 1; cuadroF.style.backgroundPositionX = "0px";
+        yield* e.velo(c, 16, 1); cuadroF.style.backgroundImage = `url(img/anim/fondo_${f}.webp${VER})`; cuadroF.style.opacity = 1; cuadroF.style.backgroundPositionX = "0px";
         if (paso) e.hacer((function* () { let x = 0; const d = igual || quien === "yo" ? 1 : -1; while (cuadroF.style.opacity === "1") { x -= paso * d; cuadroF.style.backgroundPositionX = `calc(${x} * var(--p))`; yield 1; } })(), true);
         yield* e.velo(c, 0, 1); yield 2;
       },
@@ -452,7 +460,7 @@ const ANIM = (() => {
       // tiembla el suelo: los dos Pokémon y, un paso por detrás, el fondo con las bases
       *terremoto(dx) { for (let n = 0; n <= 20; n++) { const s = n < 20 ? [1, 0, -1, 0][n % 4] * dx : 0; for (const i of [st.yo, st.ella]) i.dx = s; yield 1; tierra(s); } },
       tiemblaFondo(dy, veces) { e.hacer((function* () { for (let n = 0; n < veces; n++) for (const s of [1, -1]) { cuadroF.style.backgroundPositionY = `${-s * dy * k}px`; yield 2; } cuadroF.style.backgroundPositionY = ""; })()); },
-      tine(x, c, hasta, rato, veces = 1, cada = 0) { const t = { n: x === "ella" ? x : x === "yo" && veloz ? x : cual(x), c, v: 0 }; tinte.push(t); e.hacer((function* () { for (let n = 0; n < veces; n++) { yield 2; while (t.v < hasta) { t.v++; yield 1 + cada; } yield 1 + rato; while (t.v > 0) { t.v--; yield 1 + cada; } yield 2; } })()); },
+      tine(x, c, hasta, rato, veces = 1, cada = 0) { const t = { n: x === "ella" ? x : x === "yo" && veloz ? x : cual(x), c, v: 0 }; tinte.push(t); e.hacer((function* () { for (let n = 0; n < veces; n++) { yield 2; while (t.v < hasta) { t.v++; yield 1 + cada; } yield 1 + (n ? 0 : rato); while (t.v > 0) { t.v--; yield 1 + cada; } yield 2; } })()); },
       lleva(m, n, salta = 0) { const S = SITIO[quien].normal, D = SITIO[otro].normal, u = 172 / F, p = (i) => [0, 1].map((q) => Math.trunc(Math.trunc(S[q] / u) + (Math.trunc(D[q] / u) - Math.trunc(S[q] / u)) * i / n) * u); m.poner(...p(salta)); e.hacer((function* () { for (let i = salta + 1; i <= n; i++) { yield 1; m.poner(...p(i)); } while (m.p.length || !m.va) yield 1; m.quitado = true; })()); },
       hacer(g, fondo) { tareas.push({ g, n: 0, fondo }); },
       quietos: () => !tareas.some((x) => !x.fondo), pega() { golpeado = true; },
@@ -462,7 +470,8 @@ const ANIM = (() => {
     const avanza = (t) => { if (typeof t.n === "function") { if (!t.n()) return true; t.n = 0; } if (t.n > 1) { t.n--; return true; } const s = t.g.next(); t.n = s.value; return !s.done; };
     const ritmo = Math.max(RITMO, veloz ? (LIBRO.m[id].t || 0) / 2.3 : 0);      // los larguísimos van algo más rápidos: ninguno pasa de unos 2,3 s
     let golpeado = false; const guion = { g: GUIONES[id] ? GUIONES[id](e) : leerGuion(e, LIBRO.m[id]), n: 0 }; let vivo = true, tope = veloz ? 700 : 420, pasos = 0;
-    const paso = () => { if (vivo) vivo = avanza(guion); tareas = tareas.filter(avanza); for (const d of e.dib) d.t += d.cada; for (const m of emisores) m.paso(); emisores = emisores.filter((m) => !m.acabado); aplica(); tope--; pasos++; };
+    // la consola no pasa de 200 partículas a la vez por ataque
+    const paso = () => { if (vivo) vivo = avanza(guion); { const L = tareas; tareas = []; const siguen = L.filter(avanza); tareas = siguen.concat(tareas); } for (const d of e.dib) d.t += d.cada; for (const m of emisores) { m.libre = 200; for (const o of emisores) if (o.spa === m.spa) m.libre -= o.p.length + o.h.length; m.paso(); } emisores = emisores.filter((m) => !m.acabado); aplica(); tope--; pasos++; };
     const dibuja = () => {
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); de = null; grupo(0);
       // los Pokémon van en la misma capa que los efectos, como en la consola: encima de ellos el humo se acumula; sobre el fondo, no
@@ -482,23 +491,26 @@ const ANIM = (() => {
     if (saltador) saltador(() => { corta = true; });
     enCurso = (async () => { try {
       await new Promise((ya) => {
-        let antes = 0, cuenta = 0;
-        const tic = (t) => {
-          if (!gl || !sigo() || document.hidden || (!vivo && !tareas.some((x) => !x.fondo)) || tope <= 0 || corta) return ya();
+        let antes = 0, cuenta = 0, fuera = false; const acaba = () => { fuera = true; clearTimeout(seguro); ya(); }, seguro = setTimeout(acaba, 9000);
+        const tic = (t) => { if (fuera) return; try {
+          if (!gl || !sigo() || document.hidden || (!vivo && !tareas.some((x) => !x.fondo)) || tope <= 0 || corta) return acaba();
           if (ANIM.aMano) { ANIM.aMano = { paso, dibuja, seguir: () => requestAnimationFrame(tic), acabado: () => !vivo && !tareas.some((x) => !x.fondo), emisores: () => emisores, pasos: () => pasos }; return ANIM.listo && ANIM.listo(); }
           cuenta += antes ? Math.min(150, t - antes) * ritmo * rapidez() / 1000 : 1; antes = t;
           while (cuenta >= 1) { paso(); cuenta--; }
           dibuja(); if (golpeado) hecho(true); requestAnimationFrame(tic);
-        };
-        requestAnimationFrame(tic); setTimeout(ya, 9000);
+        } catch (e) { console.error(e); acaba(); } };
+        requestAnimationFrame(tic);
       });
     } finally {
-      for (const i of [yo, ella]) i.style.translate = i.style.scale = i.style.rotate = i.style.visibility = ""; tierra(0); escena.style.backgroundPosition = ""; cuadroF.style.translate = ""; cuadroF.style.backgroundPositionY = "";
-      tapa.style.opacity = 0; tapa.dataset.v = 0; cuadroF.style.opacity = 0; if (gl) { gl.clear(gl.COLOR_BUFFER_BIT); for (const s of [sil.yo, sil.ella]) if (s && s.gl) gl.deleteTexture(s.gl); }
+      for (const i of [yo, ella]) i.style.translate = i.style.scale = i.style.rotate = i.style.visibility = ""; if (/^(roar|whirlwind)$/.test(id) && st[otro].h && !corta && sigo()) im[otro].style.visibility = "hidden"; tierra(0);      // el echado no vuelve a asomar: ponerPoke enseña al siguiente
+      escena.style.backgroundPosition = ""; cuadroF.style.translate = ""; cuadroF.style.backgroundPositionY = "";
+      tapa.style.opacity = 0; tapa.dataset.v = 0; cuadroF.style.opacity = 0; if (gl) { gl.clear(gl.COLOR_BUFFER_BIT); for (const s of [sil.yo, sil.ella]) if (s) for (const x of [s, ...Object.values(s.mos || {})]) if (x.gl) gl.deleteTexture(x.gl); }
       for (const x of capas) x.remove(); lienzo.remove(); velo.remove(); enCurso = null; hecho(true);
     } })();
     if (ANIM.aMano) await enCurso;
     return golpe;
   }
-  return { jugar, GUIONES, tiene, libro: () => LIBRO, traer: (ids) => { if (!quieto()) libro().then(() => { for (const id of ids) if (tiene(id)) traer(id); }); }, leerSpa, leerGuion };
+  // Pase lo que pase aquí, el combate sigue: si algo falla, sin animación y limpio
+  const seguro = (...a) => jugar(...a).catch((x) => { console.error(x); for (const n of document.querySelectorAll(".r-velo, .r-anim, .r-capa")) n.remove(); enCurso = null; return false; });
+  return { jugar: seguro, GUIONES, tiene, libro: () => LIBRO, traer: (ids) => { if (!quieto()) libro().then(() => { for (const id of ids) if (tiene(id)) traer(id); }); }, leerSpa, leerGuion };
 })();
