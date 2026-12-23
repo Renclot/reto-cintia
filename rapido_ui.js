@@ -173,10 +173,15 @@ function ponerTanteoCombate() {
   const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
   $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${mejor > n ? `<small>Tu récord: ${mejor}</small>` : `<small>Intento ${intentosHoy(claveLocal())}</small>`}</span>`;
 }
-function ponerBolas() {
+function ponerBolas(aMedias) {                         // aMedias: en plena animación; el motor ya sabe cómo acaba el turno y no se puede adelantar
   const pk = P.R.b.sides[1].pokemon, vivos = pk.filter((p) => !p.fainted).length;
   const fila = [...(P.visto.fila || new Map())];      // 23/12 (Pau): el que ya has visto sale con su icono del juego, en el orden en que salieron, y en gris si ha caído
-  $("r-bolas-ella").innerHTML = pk.map((_, i) => (fila[i] ? `<i class="ico${fila[i][1].ko ? " fuera" : ""}" style="--cx:${fila[i][1].num % 32};--cy:${fila[i][1].num >> 5}"></i>` : '<img src="img/platino/ball.png" alt="">')).join("");
+  if (!aMedias) for (const [n, q] of fila) { const p = pk.find((x) => x.name === n); if (p) Object.assign(q, { ko: p.fainted, v: p.maxhp ? p.hp / p.maxhp : 0, on: p.isActive && !p.fainted }); }
+  $("r-bolas-ella").innerHTML = pk.map((_, i) => {
+    if (!fila[i]) return '<span class="hueco"><img src="img/platino/ball.png" alt=""></span>';
+    const [n, q] = fila[i], v = q.ko ? 0 : Math.max(1, Math.round((q.v ?? 1) * 100));
+    return `<button type="button" class="hueco${q.ko ? " fuera" : q.on ? " este" : ""}" data-rival="${esc(n)}" aria-label="${esc(n)}, ${q.ko ? "debilitado" : v + " % de PS"}. Ver ficha"><i class="ico" style="--cx:${q.num % 32};--cy:${q.num >> 5}"></i><i class="vida"><u class="${v > 50 ? "" : v > 20 ? "medio" : "poco"}" style="width:${v}%"></u></i></button>`;
+  }).join("");
   $("r-bolas-ella").setAttribute("aria-label", `A ${rivalDe()} le quedan ${vivos}${fila.length ? ". Has visto a " + fila.map(([n, q]) => n + (q.ko ? " (debilitado)" : "")).join(", ") : ""}`);
   ponerTanteoCombate();
 }
@@ -358,14 +363,24 @@ function cartelHabilidad(id, hab, extra = "") {
   c.classList.remove("sale"); void c.offsetWidth; c.classList.add("sale");
   clearTimeout(quitaCartel[L]); quitaCartel[L] = setTimeout(() => c.classList.remove("sale"), P.rapida ? 1300 : 2200);
 }
-function apuntarRival([k, x, y]) {                     // 23/12: los suyos que ya han salido, para la fila de arriba
+function apuntarRival([k, x, y, z]) {                     // 23/12: los suyos que ya han salido, para la fila de arriba
   if (!/^(switch|drag|faint)$/.test(k) || lado(x) !== "p2") return;
   const n = nom(x).replace(" enemigo", ""), f = (P.visto.fila = P.visto.fila || new Map());
-  if (k === "faint") { if (f.has(n)) f.get(n).ko = true; }
-  else if (!f.has(n)) f.set(n, { num: P.R.b.dex.species.get(y.split(", ")[0]).num, ko: false });
+  if (k === "faint") { if (f.has(n)) Object.assign(f.get(n), { ko: true, on: false }); return; }
+  for (const q of f.values()) q.on = false;
+  if (!f.has(n)) f.set(n, { num: P.R.b.dex.species.get(y.split(", ")[0]).num, ko: false });
+  Object.assign(f.get(n), { on: true, v: leerPS(z).ps / (leerPS(z).max || 1) });
+}
+// 23/12 (Pau): el objeto del rival, en su ficha, si el combate lo ha enseñado («recupera PS con Restos», «pierde PS por Vidasfera»…)
+function apuntarObjeto(l) {
+  const [k, x, y] = l, por = (l.find((q) => /^\[from\] item: /.test(q)) || "").slice(13), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
+  const id = por && of ? of : x, n = nom(id).replace(" enemigo", "");
+  if (lado(id) !== "p2") return;
+  const v = () => (P.visto["p2" + n] = P.visto["p2" + n] || { movs: new Set() });
+  if (k === "-enditem") v().obj = { n: y, gastado: true }; else if (k === "-item") v().obj = { n: y }; else if (por && !(v().obj && v().obj.gastado && v().obj.n === por)) v().obj = { n: por };      // la baya cura después de gastarse
 }
 function mirarHabilidad(l) {
-  apuntarRival(l);
+  apuntarRival(l); apuntarObjeto(l);
   const [k, x, y, z] = l, desde = (l.find((q) => q.startsWith("[from] ability")) || "").slice(7), of = (l.find((q) => q.startsWith("[of]")) || "").slice(5);
   if (k === "habilidad") return cartelHabilidad(x, y, z);
   if (k === "-ability") { const c0 = P.callado; P.callado = true; cartelHabilidad(x, "ability: " + y); P.callado = c0; return; }      // 21/12: la caja de texto ya la nombra; solo se apunta en la ficha
@@ -468,7 +483,7 @@ async function mostrar(lineas) {
       const [esp, ...mas] = y.split(", "), p = leerPS(z), e = R.b.dex.species.get(esp);
       if (!await decir(t, R)) return;
       if (!await ponerPoke(L, e.num, { nombre: nom(x).replace(" enemigo", ""), nivel: (mas.find((q) => /^L\d/.test(q)) || "L100").slice(1), sexo: mas.find((q) => /^[MF]$/.test(q)), ...p, tipos: e.types })) return;
-      if (!mia) ponerBolas();
+      if (!mia) ponerBolas(true);
       await espera(900); continue;
     }
     if (t && !await decir(t, R)) return;
@@ -492,7 +507,7 @@ async function mostrar(lineas) {
       if (!mia && R.b.sides[1].pokemonLeft) {
         const c = $("r-cae"), p = R.b.sides[1].pokemon.find((q) => q.name === nom(x).replace(" enemigo", ""));
         c.querySelector("img").src = sprite(p.species.num); c.querySelector("b").textContent = `${6 - R.b.sides[1].pokemonLeft} de 6`;
-        c.classList.add("sale"); ponerBolas(); await espera(1150); c.classList.remove("sale"); if (P.R !== R) return;
+        c.classList.add("sale"); ponerBolas(true); await espera(1150); c.classList.remove("sale"); if (P.R !== R) return;
       }
     } else {
       const enCampo = /^p\d\w:/.test(x || "") && P.ver[L] && P.ver[L].max;
@@ -564,10 +579,12 @@ function verPoke(i) {
     <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${p.fainted ? '<p class="r-ko">Está debilitado: no puede volver a salir en este combate.</p>' : otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
   [["Volver", "linea", cerrarHoja], ...(puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
 }
-function verRival() {                                  // de Cintia solo se enseña lo que ya se ha visto en el combate
-  const { b } = P.R, p = b.sides[1].active[0], v = P.visto["p2" + p.name] || { movs: new Set() };
+function verRival(cual) {                              // de Cintia solo se enseña lo que ya se ha visto en el combate. Con nombre, uno de los que ya sacó
+  const { b } = P.R, s = b.sides[1], p = s.pokemon.find((q) => q.name === cual && !q.oculto) || s.active[0]; if (!p || p.oculto) return;
+  const fila = [...(P.visto.fila || new Map()).keys()].map((n) => s.pokemon.find((q) => q.name === n)).filter(Boolean), v = P.visto["p2" + p.name] || { movs: new Set() };
   P.hoja = -1;
-  abrirHoja(`${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p))}
+  const o = v.obj && b.dex.items.get(v.obj.n), obj = !o ? "" : v.obj.gastado ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + v.obj.n)}.` : `<b>${efecto("item:" + v.obj.n)}</b>${OBJ_ES[o.id] || ""}`;
+  abrirHoja(`${fila.length > 1 ? `<div class="r-otros">${fila.map((q) => `<button data-rival="${esc(q.name)}" class="${[q === p ? "este" : "", q.fainted ? "caido" : ""].join(" ").trim()}" aria-label="Ver a ${esc(q.name)}${q.fainted ? ", debilitado" : ""}"><img src="${sprite(q.species.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p), obj)}
     <h3>Ataques que ya ha usado</h3>${v.movs.size ? `<ul class="r-movs">${CAB_MOVS}${[...v.movs].map((m) => filaAtaque(b.dex.moves.get(m), "?")).join("")}</ul>${palabras([...v.movs].map((m) => b.dex.moves.get(m)))}` : "<p>De momento, ninguno.</p>"}`, [["Volver", "linea", cerrarHoja]]);
 }
 function pedirJugada() {
@@ -1142,13 +1159,14 @@ function mandarRecords() {
     else if (b) elegir("move " + b.dataset.mov);
   };
   $("r-hoja").onclick = (e) => {
-    const v = e.target.closest("[data-ver]");
-    if (v) verPoke(+v.dataset.ver); else if (e.target === $("r-hoja") && P.hoja) cerrarHoja();
+    const v = e.target.closest("[data-ver]"), r = e.target.closest("[data-rival]");
+    if (v) verPoke(+v.dataset.ver); else if (r) verRival(r.dataset.rival); else if (e.target === $("r-hoja") && P.hoja) cerrarHoja();
   };      // la ficha, también tocando fuera
   $("r-equipo").onclick = (e) => { const b = e.target.closest("[data-poke]"); if (b && !P.ocupado) verPoke(+b.dataset.n); };
-  [["r-yo", () => { const i = P.R.b.sides[0].pokemon.findIndex((p) => p.isActive && !p.fainted); if (i >= 0) verPoke(i + 1); }], ["r-ella", verRival]].forEach(([id, f]) => {
+  [["r-yo", () => { const i = P.R.b.sides[0].pokemon.findIndex((p) => p.isActive && !p.fainted); if (i >= 0) verPoke(i + 1); }], ["r-ella", () => verRival()]].forEach(([id, f]) => {
     $(id).querySelector(".placa").onclick = (e) => { if (P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) f(); } };      // si venías tocando para ir rápido, no abre la ficha
   });
+  $("r-bolas-ella").onclick = (e) => { const x = e.target.closest("[data-rival]"); if (x && P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) verRival(x.dataset.rival); } };
   $("r-escena").onclick = $("r-texto").onclick = () => { if (P.saltar) P.saltar(); };
   addEventListener("keydown", (e) => {
     if ($("r-juego").hidden) return;
