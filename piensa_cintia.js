@@ -84,7 +84,8 @@ if (typeof importScripts === "function") {             // dentro del hilo
       if (!listo) listo = (async () => { importScripts(...x.guiones); SIM = await import(x.motor); })();
       await listo; if (mio !== turno) return;
       const R = rehacerCombate(x.g);
-      for (const que of pensar(R)) { if (que) self.postMessage({ id: x.id, que }); await respira(); if (mio !== turno) return; }
+      const t0 = performance.now();                    // como mucho 2,5 s por turno: que no caliente el móvil
+      for (const que of pensar(R)) { if (que) self.postMessage({ id: x.id, que }); await respira(); if (mio !== turno || performance.now() - t0 > 2500) return; }
     } catch (e) { self.postMessage({ id: x.id, mal: String(e && e.message) }); }
   };
 }

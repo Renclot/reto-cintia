@@ -645,7 +645,7 @@ function pedirJugada() {
 // 24/12 (Pau): Cintia piensa en un hilo aparte desde que se juega un turno hasta que eliges el siguiente. Nunca se la espera
 let PENSADOR = null, piensaEn = "";
 function quePiense(R) {
-  if (PENSADOR === false || !R || R.reglas < 5 || R.remoto || R.muestra || R.b.ended || R.b.sides[1].requestState !== "move") return;
+  if (PENSADOR === false || navigator.deviceMemory <= 2 || !R || R.reglas < 5 || R.remoto || R.muestra || R.b.ended || R.b.sides[1].requestState !== "move") return;
   const n = R.hechos.length, id = R.semilla + "/" + n; if (id === piensaEn) return;
   try {
     if (!PENSADOR) {
@@ -705,7 +705,7 @@ function enOtraPestana(R) {
   if (P.guardado !== R) return false;
   const g = combateGuardado();
   if (g && String(g.semilla) === String(R.semilla) && g.hechos.length === R.hechos.length) return false;
-  cerrarRapido(); avisar("Ese combate lo has seguido en otra pestaña. Aquí tienes cómo está ahora.", true);
+  cerrarRapido(); avisar("Ese combate lo has seguido en otra pestaña. Aquí tienes cómo está ahora.", true); $("rapido").scrollIntoView({ block: "start" });
   return true;
 }
 const borrarCombate = () => ALMACEN.removeItem(GUARDADO);
@@ -713,7 +713,9 @@ function combateGuardado() {
   try { const g = JSON.parse(ALMACEN.getItem(GUARDADO)); if (g && g.v === 1 && g.hoy === hoy && NOMBRE_CORTO[g.modo]) return g; } catch (e) {}
   return null;
 }
+const deOtroDia = () => { try { const g = JSON.parse(ALMACEN.getItem(GUARDADO)); return !!(g && g.hoy && g.hoy !== hoy); } catch (e) { return false; } };
 const rendirse = (g) => { if (g.hechos.length) { const { modo, reto } = P, n = 6 - g.quedan[1]; Object.assign(P, { modo: g.modo, reto: g.reto || null }); apuntar("derrota-" + n); mejorDeHoy(n); Object.assign(P, { modo, reto }); } borrarCombate(); };      // si no habías atacado, solo cuenta el intento
+const motorConTope = () => Promise.race([cargarMotor(), new Promise((_, no) => setTimeout(() => no(new Error("el motor tarda")), 45000))]);      // sigue bajando por detrás: al reintentar, ya está o le falta menos
 async function seguirCombate() {
   P.puntosAntes = null;
   const g = combateGuardado();
@@ -722,7 +724,7 @@ async function seguirCombate() {
   nombreSiFalta();
   const vez = cargando(true, "Volviendo a tu combate…");
   try {
-    await cargarMotor();
+    await motorConTope();
     if (P.vez !== vez) return;
     Object.assign(P, { modo: g.modo, eq: g.eq, equipo: g.equipo, sorteo: g.sorteo || null, reto: g.reto || null, R: null });
     const R = rehacerCombate(g);
@@ -745,7 +747,7 @@ async function seguirCombate() {
     console.error(e); P.callado = false; cerrarRapido();
     if (/guardado/.test(e.message)) { borrarCombate(); avisar("Ese combate ya no se puede recuperar. Empieza otro.", true); }
     else avisar("No se ha podido cargar. Mira tu conexión y prueba otra vez: tu combate sigue guardado.", true);
-    pintarIntentos();
+    pintarIntentos(); $("rapido").scrollIntoView({ block: "start" });
   } finally { cargando(false); }
 }
 // Un solo combate a la vez: mientras carga uno no se puede pedir otro, y si sales antes de que llegue, se queda en nada (P.vez)
@@ -880,7 +882,7 @@ async function empezarRapido(reto = null) {
   nombreSiFalta();
   const vez = cargando(true, "Buscando a Cintia…"), modo = reto ? reto.modo : modoElegido();
   try {
-    await Promise.all([cargarMotor(), diaAlDia()]);
+    await Promise.all([motorConTope(), diaAlDia()]);
     if (modo === "aleatorio" && !reto) setTimeout(() => { if (!hayDias("semana")) traeDias("semana"); }, 3000);      // para enseñar tus trofeos de la semana al acabar
     let eq, equipo, sorteo = null;
     if (alAzar(modo) && (!reto || reto.sorteo.v === 4)) {      // 18/12 (Pau): sets de Showdown, los seis con objeto y nivel según lo fuerte que es cada uno
@@ -983,10 +985,11 @@ function cerrarRapido() {
   tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
   if (P.prueba) { P.prueba = false; ponModo("tope"); }
   if (P.eligiendo) P.eligiendo.ok(-1);
-  if (PENSADOR) { PENSADOR.postMessage(null); piensaEn = ""; }
+  if (PENSADOR) { PENSADOR.terminate(); PENSADOR = null; piensaEn = ""; }      // al salir se cierra: su copia del motor ocupa memoria
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
   if (P.saltar) P.saltar();
   if ($("r-juego").hidden) return;
+  if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(() => { if ($("r-juego").hidden) verMarcador(); }, 600);
   $("r-juego").hidden = true; document.documentElement.classList.remove("jugando"); aparte(false); if ($("comparte") && $("comparte").open) $("comparte").close();
   if (RANKING.length) verRanking(); if (typeof verLigas === "function") verLigas();      // lo que acabas de hacer ya sale en el ranking y en tu liga
   if (history.state && history.state.rapido) history.back();
@@ -1060,7 +1063,8 @@ function apuntarFinal(R) {
     if (P.modo === "tope" && R.reglas >= 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
   }
   P.premio = premioDelCombate(antes, R, gano);
-  if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(verMarcador, 4000);      // el ranking cambia cada minuto: no hace falta pedirlo en cada combate
+  if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(() => { if ($("r-juego").hidden || !P.R || P.R.b.ended) verMarcador(); }, 4000);      // nunca a mitad del siguiente combate: daba tirones. Al salir se pone al día (cerrarRapido)
+       // el ranking cambia cada minuto: no hace falta pedirlo en cada combate
 }
 // Las frases del final van rotando: no se repite ninguna hasta que han salido todas las de su montón
 function rota(monton, lista) {
@@ -1205,7 +1209,7 @@ function mandarRecords() {
     if (n !== nombreGuardado()) {                       // los nombres con cuenta son de su dueño (cuenta.js)
       si.disabled = true; const de = await nombreOcupado(n); si.disabled = false;
       if (!$("r-pide").open) return;
-      if (de) { $("r-pide-mal").textContent = "Ese nombre ya tiene dueño. Si eres tú, dale a «Entrar», arriba del todo."; $("r-pide-nombre").focus(); return; }
+      if (de) { $("r-pide-mal").textContent = "Ese nombre ya tiene dueño. Si eres tú, entra en tu cuenta desde la portada, arriba del todo."; $("r-pide-nombre").focus(); return; }
     }
     ponerNombre(n); cerrarNombre(); if (trasNombre) trasNombre();
   };
@@ -1228,7 +1232,7 @@ function mandarRecords() {
     pintarIntentos(); mandarRecords();
     RETO = leerReto(new URLSearchParams(location.search));
     if (RETO) { pintarReto(); contar("reto-abierto"); }
-    if (jugando && !(typeof VS !== "undefined" && VS.aMedias())) { if (combateGuardado()) seguirCombate(); else history.replaceState(null, ""); }      // remoto: al recargar a mitad de un combate contra un amigo, lo recupera vs.js
+    if (jugando && !(typeof VS !== "undefined" && VS.aMedias())) { if (combateGuardado()) seguirCombate(); else { history.replaceState(null, ""); if (deOtroDia()) { borrarCombate(); $("ir-rapido-aviso").textContent = "Ha salido el equipo nuevo. El combate que tenías a medias era del anterior."; } } }      // remoto: al recargar a mitad de un combate contra un amigo, lo recupera vs.js
   })();
   const cerca = new IntersectionObserver((v) => { if (v.some((q) => q.isIntersecting)) { cerca.disconnect(); porAdelantado(); } }, { rootMargin: "900px" });
   cerca.observe($("rapido")); cerca.observe($("ir-rapido"));      // revisión 18/12: el motor empieza a bajar en cuanto se ve «Jugar ya»
