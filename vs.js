@@ -4,7 +4,7 @@
 // No cuenta para nada: aquí no se llama a apuntar(), registrar(), apuntaMio() ni a nada del ranking o las palizas.
 "use strict";
 
-// Hasta publicarlo (tarea 11), solo se ve con ?vs-pruebas, o si alguien abre un enlace de reto o ya tenía uno a medias
+// Publicado para todos (24/12)
 const VS_Q = new URLSearchParams(location.search);
 const VS_CLAVE = "reto-cintia-vs";
 const VS_CANCELAR = "reto-cintia-vs-cancelar";       // retos tuyos por cancelar que aún no han llegado al servidor
@@ -589,9 +589,8 @@ const VS = {
 // ---------- arranque ----------
 (() => {
   const guardada = leerSalaVs(), porCancelar = porCancelarVs().length > 0;
-  if (!(VS_Q.has("vs-pruebas") || VS_CODIGO || guardada || porCancelar)) return;      // la web de siempre, tal cual
   if (porCancelar) cancelarAparteVs(null);
-  if (VS_Q.has("vs-pruebas")) $("vs-ir").hidden = false;
+  $("vs-ir").hidden = false;
   $("vs-ir").onclick = () => VS.retar();
   $("vs-cara").onclick = (e) => { e.stopPropagation(); abrirReacVs($("vs-reac").hidden); };
   $("vs-reac").onclick = (e) => {
