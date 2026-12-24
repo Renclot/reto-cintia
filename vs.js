@@ -558,6 +558,8 @@ const VS = {
     cerrarMenu(); abrirReacVs(false);
     if (!mandarVs({ t: "elige", rq: V.rq, que })) { $("r-texto").textContent = "Sin conexión. Volviendo a conectar…"; VS.volverSiHay(true); return; }
     V.agotados = 0; P.ocupado = true; bloquear(); ocultarRelojVs();
+    // El servidor contesta siempre al momento: si en 6 s no llega nada, esa conexión está muerta (cambio de wifi a datos) y se abre otra
+    const ws = V.ws; clearTimeout(V.tope); V.tope = setTimeout(() => { if (V.ws !== ws || V.estado !== "jugando") return; V.ws = null; try { ws.close(); } catch (e) {} V.intentos = 0; conectarVs(); }, 6000);
     const suyo = /^move (\d)/.exec(que); if (suyo) { const x = $("r-ataques").querySelector(`[data-mov="${suyo[1]}"]`); if (x) x.classList.add("elegido"); }
     $("r-texto").textContent = `Esperando a ${V.rival}…`;
   },
