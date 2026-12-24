@@ -4,7 +4,8 @@
 // No cuenta para nada: aquí no se llama a apuntar(), registrar(), apuntaMio() ni a nada del ranking o las palizas.
 "use strict";
 
-// Publicado para todos (24/12)
+// Para todos desde el 24/12 a las 19:00 (hora de España), a la vez que el vídeo. Antes, solo con ?vs-pruebas
+const VS_ABRE = Date.parse("2026-12-24T18:00:00Z");
 const VS_Q = new URLSearchParams(location.search);
 const VS_CLAVE = "reto-cintia-vs";
 const VS_CANCELAR = "reto-cintia-vs-cancelar";       // retos tuyos por cancelar que aún no han llegado al servidor
@@ -590,7 +591,8 @@ const VS = {
 (() => {
   const guardada = leerSalaVs(), porCancelar = porCancelarVs().length > 0;
   if (porCancelar) cancelarAparteVs(null);
-  $("vs-ir").hidden = false;
+  const falta = VS_Q.has("vs-pruebas") ? 0 : VS_ABRE - Date.now();
+  if (falta <= 0) $("vs-ir").hidden = false; else setTimeout(() => { $("vs-ir").hidden = false; }, falta);
   $("vs-ir").onclick = () => VS.retar();
   $("vs-cara").onclick = (e) => { e.stopPropagation(); abrirReacVs($("vs-reac").hidden); };
   $("vs-reac").onclick = (e) => {
