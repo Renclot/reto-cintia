@@ -902,7 +902,7 @@ async function empezarRapido(reto = null) {
     }
     if (P.vez !== vez) return;                         // se ha ido mientras cargaba
     eq = eq.map((p) => (p.set ? p : { ...p, nivel: DIFICULTAD[modo].nivel }));      // los de Showdown traen su nivel
-    if (modo === "tope") {                             // 24/12 (Pau): en modo Renclot, antes de cada combate, con quién abres
+    if (modo === "tope" && reglasDe(modo) >= 5) {      // 24/12 (Pau): en modo Renclot, antes de cada combate, con quién abres; desde el equipo del 25/12
       const dia = hoy, t0 = Date.now(), medias = () => String((combateGuardado() || {}).semilla), antes = medias(), k = await elegirPrimero(eq, equipo);
       if (k < 0 || P.vez !== vez) return;
       if (medias() !== antes) return cerrarRapido();      // ha empezado otro en otra pestaña: no se le quita
