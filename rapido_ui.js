@@ -713,7 +713,7 @@ function combateGuardado() {
   try { const g = JSON.parse(ALMACEN.getItem(GUARDADO)); if (g && g.v === 1 && g.hoy === hoy && NOMBRE_CORTO[g.modo]) return g; } catch (e) {}
   return null;
 }
-const deOtroDia = () => { try { const g = JSON.parse(ALMACEN.getItem(GUARDADO)); return !!(g && g.hoy && g.hoy !== hoy); } catch (e) { return false; } };
+const deOtroDia = () => { try { const g = JSON.parse(ALMACEN.getItem(GUARDADO)); return !!(g && g.hoy && g.hoy < hoy); } catch (e) { return false; } };
 const rendirse = (g) => { if (g.hechos.length) { const { modo, reto } = P, n = 6 - g.quedan[1]; Object.assign(P, { modo: g.modo, reto: g.reto || null }); apuntar("derrota-" + n); mejorDeHoy(n); Object.assign(P, { modo, reto }); } borrarCombate(); };      // si no habías atacado, solo cuenta el intento
 const motorConTope = () => Promise.race([cargarMotor(), new Promise((_, no) => setTimeout(() => no(new Error("el motor tarda")), 45000))]);      // sigue bajando por detrás: al reintentar, ya está o le falta menos
 async function seguirCombate() {
