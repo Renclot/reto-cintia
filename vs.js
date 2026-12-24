@@ -79,7 +79,8 @@ function conectarVs() {
 }
 // Si falla al pintar un turno, se vuelve a entrar y el servidor manda el combate entero. El reloj no se reinicia: lo lleva él
 function arreglarVs() {
-  if (V.estado !== "jugando" || !V.sala || V.fuera || ++V.arreglos > 2) return;
+  if (V.estado !== "jugando" || !V.sala || V.fuera) return;
+  if (++V.arreglos > 2) { if ($("r-juego").hidden) errorVs("No se ha podido cargar el combate. Mira tu conexión"); return; }
   const ws = V.ws; V.ws = null; if (ws) try { ws.close(); } catch (e) {}
   V.intentos = 0; conectarVs();
 }
@@ -87,7 +88,7 @@ function arreglarVs() {
 function volverAlMioVs(aviso) {
   const s = V.mia; if (!s) return false;
   cerrarConexionVs(); V.mia = null; V.sala = s; guardarSalaVs(); V.estado = "esperando"; V.aviso = aviso; V.intentos = 0;
-  cajaVs("Volviendo a tu reto…"); conectarVs(); return true;
+  cajaVs("Volviendo a tu reto…"); conectarVs(); V.tope = setTimeout(sinServidorVs, SIN_SERVIDOR); return true;
 }
 // A mitad de un combate y la conexión se cae: se dice hasta que vuelve (al volver, «todo» lo pinta de nuevo)
 function sinConexionVs() {
@@ -168,6 +169,7 @@ function errorVs(texto, botones = [botonRetarVs]) {
   cajaVs(esc(texto), botones);
   $("vs-caja").classList.add("vs-error");
 }
+const botonCancelarVs = ["Cancelar", "enlace", () => { const s = V.sala; mandarVs({ t: "cancelar" }); olvidarSalaVs(); cerrarConexionVs(); V.estado = "nada"; ocultarCajaVs(); if (s) cancelarAparteVs(s); }];
 function pantallaEsperaVs() {
   V.estado = "esperando";
   const enlace = enlaceVs(V.sala.codigo);
@@ -179,7 +181,7 @@ function pantallaEsperaVs() {
     }],
     ["Copiar el enlace", "", async (b) => { const bien = await alPortapapeles(enlace, b); b.textContent = bien ? "Copiado" : "Cópialo de aquí"; }],
     // Con la conexión abierta, se cancela por ella; además, por otra aparte y sin asiento, que se reintenta si no hay red
-    ["Cancelar", "enlace", () => { const s = V.sala; mandarVs({ t: "cancelar" }); olvidarSalaVs(); cerrarConexionVs(); V.estado = "nada"; ocultarCajaVs(); if (s) cancelarAparteVs(s); }],
+    botonCancelarVs,
   ], `<span class="vs-codigo">${esc(enlace.replace(/^https?:\/\//, ""))}</span><br>Mándalo y vuelve a esta misma página: el combate empieza aquí.`);
   V.aviso = "";
   $("vs-caja").classList.remove("vs-error");
@@ -199,12 +201,12 @@ async function tratarVs(m, t0) {
       return;
     }
     case "espera":
-      if (m.rival) { V.estado = "esperaVuelta"; V.rival = m.rival; cajaVs(`Esperando a que ${esc(m.rival)} vuelva…`, [], "Avísale: en cuanto entre en la página, empieza el combate."); $("vs-caja").classList.remove("vs-error"); }
+      if (m.rival) { V.estado = "esperaVuelta"; V.rival = m.rival; cajaVs(`Esperando a que ${esc(m.rival)} vuelva…`, [botonCancelarVs], "Avísale: en cuanto entre en la página, empieza el combate."); $("vs-caja").classList.remove("vs-error"); }
       else if (V.sala) pantallaEsperaVs();
       return;
     case "reto":
       V.pendiente = null; V.estado = "mirando"; V.de = m.de;
-      cajaVs(`<b>${esc(m.de)}</b> te reta a un combate`, [["Aceptar", "oro", () => VS.aceptar(VS_CODIGO)]]);
+      cajaVs(`<b>${esc(m.de)}</b> te reta a un combate`, [["Aceptar", "oro", () => VS.aceptar(VS_CODIGO)], ...(V.mia ? [["Volver a mi reto", "", () => volverAlMioVs("")]] : [])]);
       $("vs-caja").classList.remove("vs-error");
       return;
     case "empieza": {
@@ -299,7 +301,7 @@ function ponerEqVs(vista) {
 async function motorVs() {
   P.vez = (P.vez || 0) + 1; if (P.eligiendo) P.eligiendo.ok(-1);      // estaba eligiendo con quién abrir contra Cintia
   for (let i = 0; P.cargando && i < 100; i++) await new Promise((ok) => setTimeout(ok, 100));
-  await cargarMotor();
+  await Promise.race([cargarMotor(), new Promise((_, no) => setTimeout(() => no(new Error("el motor tarda")), 20000))]);
   return SIM.Dex.forGen(4);
 }
 function abrirEscenaVs() {
@@ -331,10 +333,10 @@ async function turnoVs(m, t0) {
   trasTurnoVs(m, t0);
 }
 function trasTurnoVs(m, t0) {
-  V.arreglos = 0;
-  if (P.R.b.ended) { V.rq = null; ponerBolas(); bloquear(); return; }      // el final llega ahora con {t:"fin"}
+  if (P.R.b.ended) { V.arreglos = 0; V.rq = null; ponerBolas(); bloquear(); return; }      // el final llega ahora con {t:"fin"}
   if (m.rq !== null && m.rq !== undefined) { V.rq = m.rq; pedirJugada(); relojVs(m.plazo, t0); }
   else { V.rq = null; esperandoRivalVs(); }
+  V.arreglos = 0;
 }
 function esperandoRivalVs() { P.ocupado = false; ponerBolas(); bloquear(); if (!V.cuenta) $("r-texto").textContent = `Esperando a ${V.rival}…`; }
 // Al volver (recarga, cobertura, otra pestaña): todo el combate de golpe, sin repetir animaciones, como al seguir uno guardado
@@ -417,7 +419,7 @@ function reaccionarVs(n) {
 const quedanVs = (n) => (n === 1 ? "queda 1" : `quedan ${n}`);
 async function finalVs(gano, motivo, sinPausa, empateServidor) {
   V.estado = "final"; V.rq = null; ocultarRelojVs(); pararCuentaVs(); abrirReacVs(false);
-  const R = P.R; if (!R || !R.remoto) return;
+  const R = P.R; if (!R || !R.remoto) { if ($("r-juego").hidden) errorVs("El combate ha acabado y no se ha podido cargar. Mira tu conexión"); return; }
   // Empate: el servidor manda «empate: true» (por KO o porque a los dos se les acaba el tiempo a la vez por 2.ª vez). Si no
   // lo trajera, el de KO se ve igual en la escena: «|tie» o nadie en pie (vs_vista.js deja winner en null).
   const empate = !gano && (empateServidor || (motivo === "ko" && R.b.ended && R.b.winner === null));
@@ -549,7 +551,7 @@ async function compartirVs(boton) {
 }
 // Fuera del combate y del cartel: la sala se olvida y se cierra la conexión (si había revancha pedida, el servidor la retira)
 function limpiarVs() {
-  olvidarSalaVs(); cerrarConexionVs(); ocultarRelojVs(); pararCuentaVs(); abrirReacVs(false);
+  V.aviso = ""; V.arreglos = 0; olvidarSalaVs(); cerrarConexionVs(); ocultarRelojVs(); pararCuentaVs(); abrirReacVs(false);
   Object.assign(V, { estado: "nada", rq: null, fin: null, revMia: false, revSuya: false, revCaducada: false });
   quitarRemotoVs();
 }
