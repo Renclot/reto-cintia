@@ -618,8 +618,8 @@ function verPoke(i) {
       const v = statAhora(b, p, k), base = k === "hp" ? v : p.storedStats[k];
       return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;
     }).join("")}</dl>
-    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${p.fainted ? '<p class="r-ko">Está debilitado: no puede volver a salir en este combate.</p>' : otro && !puede ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
-  [["Volver", "linea", cerrarHoja], ...(puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
+    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${p.fainted ? '<p class="r-ko">Está debilitado: no puede volver a salir en este combate.</p>' : otro && !puede && !P.eligiendo ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
+  [["Volver", "linea", cerrarHoja], ...(P.eligiendo ? [[`Abrir con ${p.name}`, "oro", () => P.eligiendo && P.eligiendo.ok(i - 1)]] : puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
 }
 function verRival(cual) {                              // de Cintia solo se enseña lo que ya se ha visto en el combate. Con nombre, uno de los que ya sacó
   const { b } = P.R, s = b.sides[1], p = s.pokemon.find((q) => q.name === cual && !q.oculto) || s.active[0]; if (!p || p.oculto) return;
@@ -832,6 +832,29 @@ function pokeDe4(i, v, baja = 0) {
 const fichaDe4 = (p) => ({ n: p.set.name, especie: p.especie, t: SIM.Dex.forGen(4).species.get(p.set.species).types.map((t) => TIPO_ES[t] || t), ataques: p.ataques.map((a) => NOMBRES_ES.ataques[a] || "") });
 const numDe = (s, k) => (s.v === 4 ? ALEA4[s.ids[k]][0] : s.ids[k] + 1);
 const revancha = () => empezarRapido(P.reto);           // con el equipo de un colega, siempre ese mismo equipo
+// Con quién abres: el equipo en el sitio de los ataques y el elegido, ya en la escena. Viene puesto el último con el que abriste hoy,
+// así repetir es un toque. Tocar al que ya está elegido enseña su ficha. Devuelve su puesto en el equipo, o -1 si se va
+const ABRE = () => "reto-cintia-abre-" + hoy;
+async function elegirPrimero(eq, equipo) {
+  const R = crearCombate(eq, "tope"), j = $("r-juego");      // de muestra: solo para enseñar las fichas
+  Object.assign(P, { modo: "tope", eq, equipo, R, ver: {}, visto: {}, clima: null, roto: false }); ponerClima();
+  await Promise.all(eq.map((p) => traerImg(spriteEspalda(p.especie))));
+  if (P.R !== R) return -1;
+  let cual = Math.max(0, eq.findIndex((p) => String(p.especie) === ALMACEN.getItem(ABRE())));
+  avisar(""); abrirPantalla();
+  j.classList.remove("mira"); j.classList.add("cambia", "abre"); $("r-texto").textContent = "¿Con quién abres?"; { const x = $("r-num").querySelector("small"); if (/^Intento/.test(x.textContent)) x.textContent = `Intento ${intentosHoy(claveLocal()) + 1}`; }
+  const pintar = (foco) => {
+    const im = $("r-yo").querySelector(".sprite"); vestir("p1", eq[cual].especie); im.style.visibility = ""; im.alt = ""; im.classList.remove("fuera", "ko");
+    $("r-ataques").innerHTML = R.b.sides[0].pokemon.map((p, i) => `<button class="r-saca${i === cual ? " este" : ""}" data-abre="${i}" aria-pressed="${i === cual}"><img src="${sprite(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b><span class="tipos">${p.getTypes().map(chipTipo).join("")}</span><small>${i === cual ? "Ver ficha" : ""}</small></span></button>`).join("")
+      + `<button class="r-va" data-va="1">Abrir con ${esc(R.b.sides[0].pokemon[cual].name)}</button>`;
+    $("r-ataques").querySelector(foco ? ".este" : ".r-va").focus({ preventScroll: true });
+  };
+  pintar();
+  const k = await new Promise((ok) => { P.eligiendo = { ok, toca: (i) => { if (i === cual) return verPoke(i + 1); cual = i; SON.toca("ball"); pintar(true); }, va: () => ok(cual) }; });
+  P.eligiendo = null; j.classList.remove("cambia", "abre"); cerrarHoja();
+  if (k >= 0) { ALMACEN.setItem(ABRE(), String(eq[k].especie)); if (k) contar("abre-otro"); bloquear(); }
+  return k;
+}
 async function empezarRapido(reto = null) {
   if (P.cargando) return;
   SON.abrir();
@@ -860,6 +883,12 @@ async function empezarRapido(reto = null) {
     }
     if (P.vez !== vez) return;                         // se ha ido mientras cargaba
     eq = eq.map((p) => (p.set ? p : { ...p, nivel: DIFICULTAD[modo].nivel }));      // los de Showdown traen su nivel
+    if (modo === "tope") {                             // 24/12 (Pau): en modo Renclot, antes de cada combate, con quién abres
+      const dia = hoy, t0 = Date.now(), k = await elegirPrimero(eq, equipo);
+      if (k < 0 || P.vez !== vez) return;
+      if (Date.now() - t0 > 60000) { await diaAlDia(); if (P.vez !== vez) return; if (hoy !== dia) { cargando(false); return empezarRapido(reto); } }      // se lo ha pensado tanto que ya hay equipo nuevo
+      eq = [eq[k], ...eq.filter((p, i) => i !== k)];
+    }
     const viejo = combateGuardado(); if (viejo) rendirse(viejo);
     Object.assign(P, { modo, reto, sorteo });
     const R = crearCombate(eq, modo);
@@ -933,6 +962,7 @@ function cerrarRapido() {
   cerrarMini();
   tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
   if (P.prueba) { P.prueba = false; ponModo("tope"); }
+  if (P.eligiendo) P.eligiendo.ok(-1);
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
   if (P.saltar) P.saltar();
   if ($("r-juego").hidden) return;
@@ -941,6 +971,7 @@ function cerrarRapido() {
   if (history.state && history.state.rapido) history.back();
 }
 function salirRapido() {
+  if (P.eligiendo) return cerrarRapido();              // aún no ha empezado: no hay nada que rendir
   if (P.R && P.R.remoto) return VS.salir();           // contra un amigo: rendirse o volver, en vs.js
   if (P.repe) return cerrarRapido();
   if (P.cargando && P.R && P.R.b.ended) return cerrarRapido();      // con mala red, entre un combate y otro
@@ -1210,6 +1241,7 @@ function mandarRecords() {
   $("r-vel").onclick = () => { P.rapida = !P.rapida; ALMACEN.setItem("reto-cintia-rapida", P.rapida ? "1" : "0"); vel(); };
   $("r-ataques").onclick = (e) => {
     const b = e.target.closest("button");
+    if (P.eligiendo) { if (b && b.dataset.va) P.eligiendo.va(); else if (b) P.eligiendo.toca(+b.dataset.abre); return; }
     if (b && b.dataset.explica) { if (!P.ocupado) verPoke(P.R.b.sides[0].pokemon.findIndex((p) => p.isActive) + 1); return; }
     if (b && b.dataset.saca) { if (!P.ocupado) verPoke(+b.dataset.saca); }      // primero la ficha (estadísticas y ataques) y desde ahí se saca
     else if (b) elegir("move " + b.dataset.mov);
