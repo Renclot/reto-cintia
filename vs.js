@@ -62,7 +62,7 @@ function conectarVs() {
     clearTimeout(V.tope); V.deFondo = 0;
     if (m.t === "reaccion") return bocadilloVs(m.lado, m.n);      // las reacciones no esperan a las animaciones
     const t0 = performance.now();
-    V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => console.error(x));
+    V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => { console.error(x); contar("vs-fallo-" + m.t); });      // cuántos y en qué mensaje, sin nombres
   };
   ws.onclose = () => {
     if (V.ws !== ws) return;
@@ -130,6 +130,7 @@ function pedirVs(m) {
 }
 const botonCintiaVs = ["Jugar contra Cintia", "oro", () => { ocultarCajaVs(); if (combateGuardado()) seguirCombate(); else empezarRapido(); }];
 function sinServidorVs() {
+  contar("vs-sin-servidor");
   const antes = V.estado;
   cerrarConexionVs(); V.estado = "nada";
   if (antes === "jugando" || antes === "final") return;
@@ -230,7 +231,7 @@ async function tratarVs(m, t0) {
       if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
       cajaVs("Este combate sigue en otra pestaña"); $("vs-caja").classList.add("vs-error");
       return;
-    case "error": return errorDelServidorVs(m.e);
+    case "error": if (m.e === "cortado") contar("vs-cortado"); return errorDelServidorVs(m.e);
   }
 }
 function errorDelServidorVs(e) {
