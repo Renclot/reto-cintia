@@ -10,7 +10,7 @@ const PULSA = [
   ["#r-pide-no", () => $("r-pide-si").textContent !== "Guardar" && "nombre-no"],
   // dentro del combate
   ["[data-explica]", () => "ayuda-ataques"],
-  ["#r-salir", () => P.R && !P.R.b.ended && !P.repe && "salir-pregunta-" + tramo()],
+  ["#r-salir", () => P.R && !P.R.muestra && !P.R.b.ended && !P.repe && "salir-pregunta-" + tramo()],
   ["#r-hoja-dentro button", (b) => ({ "Guardar y salir": "salir-guardando-" + tramo(), "Rendirme y salir": "salir-rindiendose-" + tramo(), "Rendirme y empezar otra": "salir-otra-" + tramo(), "Seguir jugando": "salir-no", "Revancha": "revancha", "Otra vez": "revancha", "A por otra": "revancha" })[b.textContent.trim()]],
   // por dónde comparten (con el menú del móvil no se sabe a qué aplicación va)
   ["#comparte a", (a) => "compartir-en-" + (/wa\.me/.test(a.href) ? "whatsapp" : /t\.me/.test(a.href) ? "telegram" : "x")],

@@ -276,7 +276,7 @@ function ponerEqVs(vista) {
 }
 // El combate contra Cintia que se estuviera cargando (p. ej. al recargar con uno guardado) se queda en nada
 async function motorVs() {
-  P.vez = (P.vez || 0) + 1;
+  P.vez = (P.vez || 0) + 1; if (P.eligiendo) P.eligiendo.ok(-1);      // estaba eligiendo con quién abrir contra Cintia
   for (let i = 0; P.cargando && i < 100; i++) await new Promise((ok) => setTimeout(ok, 100));
   await cargarMotor();
   return SIM.Dex.forGen(4);
