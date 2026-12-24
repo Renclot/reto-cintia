@@ -632,6 +632,7 @@ function verRival(cual) {                              // de Cintia solo se ense
 }
 function pedirJugada() {
   const s = P.R.b.sides[0];
+  quePiense(P.R);
   $("r-juego").classList.remove("mira"); P.ocupado = false; P.libre = performance.now(); ponerBolas(); pintarBotones();
   if (typeof ANIM !== "undefined") ANIM.traer(((P.R.b.sides[0].active[0] || {}).moveSlots || []).map((m) => m.id));      // solo las del tuyo: pedir las de Cintia por adelantado chivaría sus ataques
   P.R.b.sides.forEach((q, k) => { const p = q.active[0]; if (!p || p.fainted) return;
@@ -640,6 +641,22 @@ function pedirJugada() {
   $("r-texto").textContent = s.requestState === "switch" ? "¿A quién sacas? Tócalo y te enseño lo que tiene." : nuevo === 1 ? "Elige un ataque, o toca a uno de tu equipo para verlo y sacarlo." :
     nuevo === 2 ? "Si tocas aquí mientras pelean, va más rápido. ¿Qué ataque ahora?" : `¿Qué debería hacer ${s.active[0].name.toUpperCase()}?`;
   if (nuevo > 2) ALMACEN.setItem("reto-cintia-rapido-sabe", "1");
+}
+// 24/12 (Pau): Cintia piensa en un hilo aparte desde que se juega un turno hasta que eliges el siguiente. Nunca se la espera
+let PENSADOR = null, piensaEn = "";
+function quePiense(R) {
+  if (PENSADOR === false || !R || R.reglas < 5 || R.remoto || R.muestra || R.b.ended || R.b.sides[1].requestState !== "move") return;
+  const n = R.hechos.length, id = R.semilla + "/" + n; if (id === piensaEn) return;
+  try {
+    if (!PENSADOR) {
+      PENSADOR = new Worker(document.querySelector('script[src^="rapido_ui.js"]').getAttribute("src").replace("rapido_ui.js", "piensa_cintia.js"));
+      PENSADOR.onmessage = ({ data: x }) => { const R = P.R; if (x.mal) { PENSADOR.terminate(); PENSADOR = false; contar("piensa-mal"); console.error(x.mal); } else if (R && x.id === piensaEn && x.id === R.semilla + "/" + R.hechos.length) R.pensado = { n: R.hechos.length, que: x.que }; };
+      PENSADOR.onerror = () => { PENSADOR = false; };
+    }
+    piensaEn = id;
+    const u = (x) => new URL(x, document.baseURI).href;
+    PENSADOR.postMessage({ id, motor: u(MOTOR), guiones: [...document.querySelectorAll('script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
+  } catch (e) { PENSADOR = false; }
 }
 async function elegir(que) {
   if (P.R && P.R.remoto) return VS.elegir(que);      // contra un amigo, el turno lo juega el servidor (vs.js)
@@ -654,6 +671,7 @@ async function elegir(que) {
   }
   if (!l) { pintarBotones(); $("r-texto").textContent = "Eso ahora no se puede. Elige otra cosa."; return; }
   guardarCombate(R);                                   // antes de enseñarlo: si se cierra la página a mitad, el turno ya está jugado
+  quePiense(R);
   if (R.b.ended) apuntarFinal(R);                      // y el resultado también: salir durante el último golpe no te quita la victoria
   P.ocupado = true; bloquear();
   const suyo = /^move (\d)/.exec(que); if (suyo) { const x = $("r-ataques").querySelector(`[data-mov="${suyo[1]}"]`); if (x) x.classList.add("elegido"); }
@@ -965,6 +983,7 @@ function cerrarRapido() {
   tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
   if (P.prueba) { P.prueba = false; ponModo("tope"); }
   if (P.eligiendo) P.eligiendo.ok(-1);
+  if (PENSADOR) { PENSADOR.postMessage(null); piensaEn = ""; }
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
   if (P.saltar) P.saltar();
   if ($("r-juego").hidden) return;

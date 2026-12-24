@@ -275,7 +275,7 @@ function decideCintia(R) {
 function turnoDeCintia(R) {
   const { b } = R, ella = b.sides[1];
   if (b.ended || !ella.requestState || ella.isChoiceDone()) return;
-  const que = decideCintia(R);
+  const p = R.pensado, que = p && p.n === R.hechos.length && ella.requestState === "move" ? p.que : decideCintia(R);      // lo que ha pensado aparte (piensa_cintia.js) o lo de siempre
   // siempre elige antes que el jugador, así el turno no arranca a medias
   if (que === "restaurar" && !b.sides[0].isChoiceDone() && restaurarTodo(R)) return R.hechos.push(["p2", que]);
   if (b.choose("p2", que)) return R.hechos.push(["p2", que]);
