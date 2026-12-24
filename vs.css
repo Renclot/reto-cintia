@@ -9,7 +9,7 @@
 
 /* Escena: sin «Reiniciar» (contra un amigo no se empieza de cero) y con el botón de las reacciones a la derecha */
 #r-juego.remoto #r-otra { display: none; }
-#r-juego.remoto .r-arriba { grid-template-columns: auto minmax(0, 1fr) auto; } #r-juego.remoto #r-num { justify-self: center; min-width: 0; } #r-juego.remoto #r-num small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
+#r-juego.remoto .r-arriba { grid-template-columns: auto minmax(0, 1fr) auto; } #r-juego.remoto #r-num { justify-self: center; min-width: 0; max-width: 100%; padding-left: 8px; } #r-juego.remoto #r-num span { min-width: 0; } #r-juego.remoto #r-num small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
 #vs-cara:not([hidden]) { display: grid; place-items: center; } #vs-cara[aria-expanded="true"] { background: var(--panel); }
 
 /* Las reacciones: un panel como el del volumen, con las 16 frases en dos columnas. Sale abajo, encima de los ataques,

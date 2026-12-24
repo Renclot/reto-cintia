@@ -4,7 +4,8 @@
 // No cuenta para nada: aquí no se llama a apuntar(), registrar(), apuntaMio() ni a nada del ranking o las palizas.
 "use strict";
 
-// Hasta publicarlo (tarea 11), solo se ve con ?vs-pruebas, o si alguien abre un enlace de reto o ya tenía uno a medias
+// Para todos desde el 24/12 a las 19:00 (hora de España), a la vez que el vídeo. Antes, solo con ?vs-pruebas
+const VS_ABRE = Date.parse("2026-12-24T18:00:00Z");
 const VS_Q = new URLSearchParams(location.search);
 const VS_CLAVE = "reto-cintia-vs";
 const VS_CANCELAR = "reto-cintia-vs-cancelar";       // retos tuyos por cancelar que aún no han llegado al servidor
@@ -61,7 +62,7 @@ function conectarVs() {
     clearTimeout(V.tope); V.deFondo = 0;
     if (m.t === "reaccion") return bocadilloVs(m.lado, m.n);      // las reacciones no esperan a las animaciones
     const t0 = performance.now();
-    V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => console.error(x));
+    V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => { console.error(x); contar("vs-fallo-" + m.t); });      // cuántos y en qué mensaje, sin nombres
   };
   ws.onclose = () => {
     if (V.ws !== ws) return;
@@ -129,6 +130,7 @@ function pedirVs(m) {
 }
 const botonCintiaVs = ["Jugar contra Cintia", "oro", () => { ocultarCajaVs(); if (combateGuardado()) seguirCombate(); else empezarRapido(); }];
 function sinServidorVs() {
+  contar("vs-sin-servidor");
   const antes = V.estado;
   cerrarConexionVs(); V.estado = "nada";
   if (antes === "jugando" || antes === "final") return;
@@ -229,7 +231,7 @@ async function tratarVs(m, t0) {
       if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
       cajaVs("Este combate sigue en otra pestaña"); $("vs-caja").classList.add("vs-error");
       return;
-    case "error": return errorDelServidorVs(m.e);
+    case "error": if (m.e === "cortado") contar("vs-cortado"); return errorDelServidorVs(m.e);
   }
 }
 function errorDelServidorVs(e) {
@@ -557,6 +559,8 @@ const VS = {
     cerrarMenu(); abrirReacVs(false);
     if (!mandarVs({ t: "elige", rq: V.rq, que })) { $("r-texto").textContent = "Sin conexión. Volviendo a conectar…"; VS.volverSiHay(true); return; }
     V.agotados = 0; P.ocupado = true; bloquear(); ocultarRelojVs();
+    // El servidor contesta siempre al momento: si en 6 s no llega nada, esa conexión está muerta (cambio de wifi a datos) y se abre otra
+    const ws = V.ws; clearTimeout(V.tope); V.tope = setTimeout(() => { if (V.ws !== ws || V.estado !== "jugando") return; V.ws = null; try { ws.close(); } catch (e) {} V.intentos = 0; conectarVs(); }, 6000);
     const suyo = /^move (\d)/.exec(que); if (suyo) { const x = $("r-ataques").querySelector(`[data-mov="${suyo[1]}"]`); if (x) x.classList.add("elegido"); }
     $("r-texto").textContent = `Esperando a ${V.rival}…`;
   },
@@ -589,9 +593,9 @@ const VS = {
 // ---------- arranque ----------
 (() => {
   const guardada = leerSalaVs(), porCancelar = porCancelarVs().length > 0;
-  if (!(VS_Q.has("vs-pruebas") || VS_CODIGO || guardada || porCancelar)) return;      // la web de siempre, tal cual
   if (porCancelar) cancelarAparteVs(null);
-  if (VS_Q.has("vs-pruebas")) $("vs-ir").hidden = false;
+  const falta = VS_Q.has("vs-pruebas") ? 0 : VS_ABRE - Date.now();
+  if (falta <= 0) $("vs-ir").hidden = false; else setTimeout(() => { $("vs-ir").hidden = false; }, falta);
   $("vs-ir").onclick = () => VS.retar();
   $("vs-cara").onclick = (e) => { e.stopPropagation(); abrirReacVs($("vs-reac").hidden); };
   $("vs-reac").onclick = (e) => {

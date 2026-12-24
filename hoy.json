@@ -1,90 +1,93 @@
 {
- "fecha": "2026-12-23",
- "dia": 13,
+ "fecha": "2026-12-24",
+ "dia": 14,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Politoed",
-   "especie": 186,
-   "pid": 4149418813,
-   "t": [
-    "Agua"
-   ],
-   "ataques": [
-    "Rayo Burbuja",
-    "Onda Certera",
-    "Imagen",
-    "Rayo Hielo"
-   ]
-  },
-  {
-   "n": "Luxray",
-   "especie": 405,
-   "pid": 219479512,
-   "t": [
-    "Eléctrico"
-   ],
-   "ataques": [
-    "Chispazo",
-    "Triturar",
-    "Sustituto",
-    "Tóxico"
-   ]
-  },
-  {
-   "n": "Roserade",
-   "especie": 407,
-   "pid": 1484716401,
+   "n": "Abomasnow",
+   "especie": 460,
+   "pid": 2774655976,
    "t": [
     "Planta",
-    "Veneno"
-   ],
-   "ataques": [
-    "Gigadrenado",
-    "Bomba Lodo",
-    "Bola Sombra",
-    "Sustituto"
-   ]
-  },
-  {
-   "n": "Glalie",
-   "especie": 362,
-   "pid": 1363272944,
-   "t": [
     "Hielo"
    ],
    "ataques": [
-    "Ventisca",
+    "Mazazo",
+    "Puño Hielo",
+    "Danza Espada",
+    "Pantalla de Luz"
+   ]
+  },
+  {
+   "n": "Rhyperior",
+   "especie": 464,
+   "pid": 1337082753,
+   "t": [
+    "Tierra",
+    "Roca"
+   ],
+   "ataques": [
+    "Roca Afilada",
+    "Cola Férrea",
+    "Puya Nociva",
+    "Trampa Rocas"
+   ]
+  },
+  {
+   "n": "Froslass",
+   "especie": 478,
+   "pid": 666296674,
+   "t": [
+    "Hielo",
+    "Fantasma"
+   ],
+   "ataques": [
+    "Bola Sombra",
+    "Esquirla Helada",
+    "Imagen",
+    "Granizo"
+   ]
+  },
+  {
+   "n": "Claydol",
+   "especie": 344,
+   "pid": 794317319,
+   "t": [
+    "Tierra",
+    "Psíquico"
+   ],
+   "ataques": [
     "Terremoto",
-    "Golpe Cabeza",
-    "Mofa"
+    "Psicorrayo",
+    "Rayo Hielo",
+    "Trampa Rocas"
    ]
   },
   {
-   "n": "Spiritomb",
-   "especie": 442,
-   "pid": 1990174317,
+   "n": "Ambipom",
+   "especie": 424,
+   "pid": 2081317138,
    "t": [
-    "Fantasma",
-    "Siniestro"
+    "Normal"
    ],
    "ataques": [
-    "Pulso Umbrío",
-    "Sombra Vil",
-    "Hidropulso",
-    "Hipnosis"
+    "Imagen",
+    "Cola Férrea",
+    "Garra Umbría",
+    "Agilidad"
    ]
   },
   {
-   "n": "Glaceon",
-   "especie": 471,
-   "pid": 2781888055,
+   "n": "Lucario",
+   "especie": 448,
+   "pid": 3156504605,
    "t": [
-    "Hielo"
+    "Lucha",
+    "Acero"
    ],
    "ataques": [
-    "Ventisca",
-    "Bola Sombra",
+    "Puño Drenaje",
+    "Avalancha",
     "Hidropulso",
     "Tóxico"
    ]
