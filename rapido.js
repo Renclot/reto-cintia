@@ -105,8 +105,8 @@ const DIFICULTAD = {
   lloron: { cintia: "normal", restaurar: 0, ruido: 0.6, nivel: 72 },
 };
 // 4 = desde el 23/12 en modo Renclot: 3 Restaurar Todo, uno por Pokémon. Entra con el equipo del día, no antes.
-// 5 = desde el 24/12 en modo Renclot: lo mismo y Cintia juega mejor (calcula bien tus objetos y habilidades, se cura a tiempo y saca al que mejor deja el resto del combate)
-const reglasDe = (modoC) => (modoC === "tope" && typeof hoy === "string" && hoy >= "2026-12-23" ? (hoy >= "2026-12-24" ? 5 : 4) : 3);
+// 5 = desde el 25/12 en modo Renclot: lo mismo y Cintia juega mejor (calcula bien tus objetos y habilidades, se cura a tiempo y saca al que mejor deja el resto del combate)
+const reglasDe = (modoC) => (modoC === "tope" && typeof hoy === "string" && hoy >= "2026-12-23" ? (hoy >= "2026-12-25" ? 5 : 4) : 3);
 function crearCombate(equipo, modoC, semilla, reglas = reglasDe(modoC)) {
   const b = new SIM.Battle({ formatid: "gen4customgame", seed: semilla });
   b.setPlayer("p1", { name: "Tú", team: equipo.map((p) => aSet(p, b.dex)) });
