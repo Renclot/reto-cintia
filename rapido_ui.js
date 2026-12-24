@@ -463,7 +463,7 @@ async function ponerPoke(L, e, { nombre, nivel, sexo, ps, max, estado, tipos }) 
   im.classList.add("fuera"); c.querySelector(".r-hab").classList.remove("sale");
   await traerImg(src);
   if (P.R !== R) return false;
-  vestir(L, e); im.alt = nombre; SON.toca("ball"); setTimeout(() => { if (P.R === R) SON.grito(e); }, 260);
+  im.style.visibility = ""; vestir(L, e); im.alt = nombre; SON.toca("ball"); setTimeout(() => { if (P.R === R) SON.grito(e); }, 260);
   c.querySelector(".nombre").textContent = nombre; c.querySelector(".nivel").textContent = "Nv" + nivel;
   const s = c.querySelector(".sexo"); s.textContent = { F: "♀", M: "♂" }[sexo] || ""; s.className = "sexo " + (sexo || "").toLowerCase();
   P.ver[L] = { ...P.ver[L], ps: undefined }; ponerPS(L, ps, max, estado); if (L === "p2") ponerTipos(tipos);      // 21/12: el que entra no anima desde los PS del anterior
@@ -493,9 +493,22 @@ async function decir(t, R = P.R) {
   for (let i = 0; i < pags.length; i++) { tx.textContent = pags[i]; if (i < pags.length - 1) { await espera(1100); if (P.R !== R) return false; } }
   return true;
 }
+// ¿El ataque de la línea i llega a hacer algo? Los que fallan, no afectan o chocan con Protección no llevan animación, como en el juego
+function acierta(ls, i) {
+  const id = P.R.b.dex.moves.get(ls[i][2]).id;
+  if (typeof ANIM === "undefined" || P.alFinal || !ANIM.tiene(id)) return false;
+  for (let j = i + 1; j < ls.length && !["move", "switch", "turn", "upkeep", "faint"].includes(ls[j][0]); j++) {
+    const l = ls[j], k = l[0];
+    if (k === "cant") return !(P.R.b.dex.moves.get(l[3]).id === id && (l[1] === ls[i][1] || /^ability/.test(l[2])));      // Puño Certero sin concentración, Explosión con Humedad…
+    if (k === "-prepare" && ls[j + 1] && ls[j + 1][0] === "-anim") continue;      // con sol o Hierba Única carga y dispara en el mismo turno
+    if (["-miss", "-fail", "-immune", "-notarget", "-prepare"].includes(k) || (k === "-activate" && /Protect|Detect/.test(l[2]))) return false;
+  }
+  return true;
+}
 async function mostrar(lineas) {
   const R = P.R;
-  for (const l of ordenarGolpes(lineas)) {
+  const todas = ordenarGolpes(lineas); let animado = false;
+  for (const [nl, l] of todas.entries()) {
     if (P.R !== R) return;
     const [k, x, y, z] = l, t = frase(l), mia = lado(x) === "p1", L = lado(x);
     mirarHabilidad(l);
@@ -513,11 +526,18 @@ async function mostrar(lineas) {
     if (k === "-start" && y === "typechange" && L === "p2" && z) ponerTipos(z.split("/"));
     if (k === "move") {
       apuntarVisto(x, y);
+      animado = false;
+      if (acierta(todas, nl)) {                        // 23/12: la animación del ataque, como en el juego (animaciones.js). Si no hay, como siempre
+        await espera(260); if (P.R !== R) return;
+        animado = await ANIM.jugar(R.b.dex.moves.get(y).id, mia ? "yo" : "ella", { escena: $("r-escena"), yo: $("r-yo").querySelector(".sprite"), ella: $("r-ella").querySelector(".sprite"), sigo: () => P.R === R && !P.alFinal, rapidez: () => (P.rapida ? 2.2 : 1) * (P.prisa ? 2 : 1), saltador: (f) => { P.saltar = f; } });
+        P.saltar = null; if (P.R !== R) return;
+        if (animado) continue;
+      }
       if (R.b.dex.moves.get(y).category === "Status") mover(L, "salta");      // los que pegan embisten justo con el daño
       await espera(650);
     } else if (k === "-damage" || k === "-heal" || k === "-sethp") {
       const p = leerPS(y);
-      if (l.golpe) { mover(mia ? "p2" : "p1", mia ? "pega-ella" : "pega-yo"); await espera(200); if (P.R !== R) return; }
+      if (l.golpe && !animado) { mover(mia ? "p2" : "p1", mia ? "pega-ella" : "pega-yo"); await espera(200); if (P.R !== R) return; }
       if (k === "-damage") golpear(L, l.golpe);
       ponerPS(L, p.ps, p.max || P.ver[L].max, p.ps ? p.estado : undefined);
       await espera(t ? 1050 : 750);
@@ -612,6 +632,7 @@ function verRival(cual) {                              // de Cintia solo se ense
 function pedirJugada() {
   const s = P.R.b.sides[0];
   $("r-juego").classList.remove("mira"); P.ocupado = false; P.libre = performance.now(); ponerBolas(); pintarBotones();
+  if (typeof ANIM !== "undefined") ANIM.traer(((P.R.b.sides[0].active[0] || {}).moveSlots || []).map((m) => m.id));      // solo las del tuyo: pedir las de Cintia por adelantado chivaría sus ataques
   P.R.b.sides.forEach((q, k) => { const p = q.active[0]; if (!p || p.fainted) return;
     const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: new Set(Object.keys(p.volatiles)) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes()); });   // por si alguna línea rara no movió la barra
   const nuevo = !ALMACEN.getItem("reto-cintia-rapido-sabe") && P.R.b.turn;      // en el primer combate de cada uno, dos pistas
