@@ -80,7 +80,7 @@ function conectarVs() {
 // Si falla al pintar un turno, se vuelve a entrar y el servidor manda el combate entero. El reloj no se reinicia: lo lleva él
 function arreglarVs() {
   if (V.estado !== "jugando" || !V.sala || V.fuera) return;
-  if (++V.arreglos > 2) { if ($("r-juego").hidden) errorVs("No se ha podido cargar el combate. Mira tu conexión"); return; }
+  if (++V.arreglos > 2) { if ($("r-juego").hidden) errorVs("No se ha podido cargar el combate. Mira tu conexión", [["Volver al combate", "oro", () => { V.arreglos = 0; cajaVs("Volviendo al combate…"); VS.volverSiHay(true); }]]); return; }
   const ws = V.ws; V.ws = null; if (ws) try { ws.close(); } catch (e) {}
   V.intentos = 0; conectarVs();
 }
