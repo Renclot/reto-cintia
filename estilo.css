@@ -203,4 +203,5 @@ dialog.cuenta { margin: auto; width: min(100% - 24px, 420px); max-width: none; f
 .dia-gana .chapas span { --c: #a8a878; font: 400 16px/1 var(--pix); color: #fff; padding: 5px 8px 4px; border-radius: 5px; background: linear-gradient(color-mix(in srgb, var(--c) 70%, #fff) 0 50%, var(--c) 50%); border: 2px solid color-mix(in srgb, var(--c) 55%, #000); text-shadow: 1px 1px 0 #0009, -1px 0 0 #0007, 0 -1px 0 #0007, 1px 0 0 #0009, 0 1px 0 #0009; }
 .dia-gana .chapas .mas { background: none; border: 2px dashed var(--raya); color: var(--suave); text-shadow: none; }
 /* 22/12: en móviles bajitos la portada encoge para que «Jugar ya» se vea entero sin bajar */
+@media (min-width: 600px) and (max-width: 799px) { .vs-portada .vs { left: 50%; transform: translateX(-50%); } }
 @media (max-width: 799px) and (max-height: 700px) { .vs-portada { --p: 1.9px; } .vs-portada .vs { left: 156px; } .mitad.ella .tanteo { top: 10px; } .mitad.tu .tanteo { bottom: 6px; } .mitad .tanteo b, .mitad.tu .tanteo b { font-size: 32px; line-height: 32px; } .tanteo strong { font-size: 32px; line-height: 32px; } .tanteo span { font-size: 13px; padding-bottom: 4px; } }

@@ -4,7 +4,7 @@
 .jugar-ya .vs-ir { margin-top: 8px; }
 .vs-caja .reto-quien b { color: var(--oro); }
 .vs-caja.vs-error .reto-quien { font-size: 20px; line-height: 1.25; }
-.vs-caja .vs-botones { display: grid; gap: 8px; margin-top: 12px; } .vs-caja .vs-botones .boton { margin-top: 0; } .vs-caja .vs-botones .enlace { justify-self: center; }
+.vs-caja .vs-botones { display: grid; gap: 8px; margin-top: 12px; } .vs-caja .vs-botones:empty { display: none; } .vs-caja .vs-botones .boton { margin-top: 0; } .vs-caja .vs-botones .enlace { justify-self: center; }
 .vs-codigo { display: block; padding: 8px 10px; background: var(--noche); font: 400 22px/1.1 var(--pix); color: var(--oro); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
 /* Escena: sin «Reiniciar» (contra un amigo no se empieza de cero) y con el botón de las reacciones a la derecha */

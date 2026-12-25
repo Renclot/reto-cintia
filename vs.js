@@ -72,7 +72,7 @@ function conectarVs() {
     // chocaría con el asiento que ya tenías); se avisa y quien quiera lo vuelve a intentar
     if (V.mandado && V.pendiente && (V.pendiente.t === "crear" || V.pendiente.t === "aceptar")) return sinServidorVs();
     if (V.estado === "jugando") sinConexionVs();
-    else if (V.estado === "nada" && aMediasVs(V.sala)) cajaVs("Sin conexión. Volviendo a conectar…");      // al recargar a mitad de un combate, con el servidor sin contestar
+    else if (V.estado === "nada" && aMediasVs(V.sala)) cajaVs("Tienes un combate a medias con un amigo. Volviendo a conectar…");      // al recargar a mitad de un combate, con el servidor sin contestar
     if (hayQueSeguir()) reintentarVs();
   };
   ws.onerror = () => {};
@@ -149,7 +149,7 @@ function sinServidorVs() {
   cerrarConexionVs(); V.estado = "nada";
   if (antes === "jugando" || antes === "final") return;
   if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
-  cajaVs("Ahora mismo no se puede jugar contra amigos. Prueba en un rato. Contra Cintia sí puedes", [botonCintiaVs]);
+  cajaVs("Ahora mismo no se puede jugar contra amigos. Prueba en un rato. Contra Cintia sí puedes", [botonCintiaVs]); if (VS_CODIGO) portadaRetoVs(false);
 }
 
 // ---------- la caja de la portada: esperar, aceptar y los errores ----------
@@ -161,12 +161,14 @@ function cajaVs(titulo, botones = [], texto = "") {
   c.hidden = false;
   if ($("r-juego").hidden) c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
-const ocultarCajaVs = () => { $("vs-caja").hidden = true; };
+// Mientras te retan, la portada habla del reto y no de Cintia, y «Jugar ya» se apaga, como con los otros retos (25/12)
+const portadaRetoVs = (si) => { document.body.classList.toggle("con-reto", si); $("ir-rapido").className = "boton " + (si ? "linea" : "oro"); };
+const ocultarCajaVs = () => { $("vs-caja").hidden = true; if (VS_CODIGO) portadaRetoVs(false); };
 const botonRetarVs = ["Reta a un amigo", "oro", () => VS.retar()];
 function errorVs(texto, botones = [botonRetarVs]) {
   cerrarConexionVs(); V.estado = "nada";
   if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
-  cajaVs(esc(texto), botones);
+  cajaVs(esc(texto), botones); if (VS_CODIGO) portadaRetoVs(false);
   $("vs-caja").classList.add("vs-error");
 }
 const botonCancelarVs = ["Cancelar", "enlace", () => { const s = V.sala; mandarVs({ t: "cancelar" }); olvidarSalaVs(); cerrarConexionVs(); V.estado = "nada"; ocultarCajaVs(); if (s) cancelarAparteVs(s); }];
@@ -645,7 +647,7 @@ const VS = {
   if (VS_CODIGO && !(guardada && (guardada.codigo === VS_CODIGO || (guardada.empezado && !guardada.acabado)))) {
     if (guardada && !guardada.empezado) { V.mia = guardada; V.sala = null; } else if (guardada) olvidarSalaVs();      // tu reto sin aceptar solo se cancela si aceptas este
     V.estado = "mirando"; V.de = "";
-    cajaVs("Mirando quién te reta…");
+    portadaRetoVs(true); cajaVs("Mirando quién te reta…");
     pedirVs({ t: "mirar", codigo: VS_CODIGO });
   } else VS.volverSiHay();
 })();

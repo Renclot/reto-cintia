@@ -643,15 +643,21 @@ function pedirJugada() {
   if (nuevo > 2) ALMACEN.setItem("reto-cintia-rapido-sabe", "1");
 }
 // 24/12 (Pau): Cintia piensa en un hilo aparte desde que se juega un turno hasta que eliges el siguiente. Nunca se la espera
+// 25/12: la marca está puesta solo mientras piensa con la página a la vista. Si al cargar sigue ahí, el móvil cerró la página de golpe (memoria): esta vez, sin ese hilo
+const MARCA_PIENSA = "reto-cintia-piensa", marcaPiensa = (si) => { try { if (si) sessionStorage.setItem(MARCA_PIENSA, "1"); else sessionStorage.removeItem(MARCA_PIENSA); } catch (e) {} };
 let PENSADOR = null, piensaEn = "";
+try { if (sessionStorage.getItem(MARCA_PIENSA)) { PENSADOR = false; setTimeout(() => { if (typeof contar === "function") contar("piensa-caida"); }, 3000); } } catch (e) {}
+addEventListener("pagehide", () => marcaPiensa(false));
+document.addEventListener("visibilitychange", () => marcaPiensa(!document.hidden && !!PENSADOR));
 function quePiense(R) {
   if (PENSADOR === false || navigator.deviceMemory <= 2 || !R || R.reglas < 5 || R.remoto || R.muestra || R.b.ended || R.b.sides[1].requestState !== "move") return;
   const n = R.hechos.length, id = R.semilla + "/" + n; if (id === piensaEn) return;
   try {
     if (!PENSADOR) {
       PENSADOR = new Worker(document.querySelector('script[src^="rapido_ui.js"]').getAttribute("src").replace("rapido_ui.js", "piensa_cintia.js"));
-      PENSADOR.onmessage = ({ data: x }) => { const R = P.R; if (x.mal) { PENSADOR.terminate(); PENSADOR = false; contar("piensa-mal"); console.error(x.mal); } else if (R && x.id === piensaEn && x.id === R.semilla + "/" + R.hechos.length) R.pensado = { n: R.hechos.length, que: x.que }; };
-      PENSADOR.onerror = () => { PENSADOR = false; };
+      PENSADOR.onmessage = ({ data: x }) => { const R = P.R; if (x.mal) { PENSADOR.terminate(); PENSADOR = false; marcaPiensa(false); contar("piensa-mal"); console.error(x.mal); } else if (R && x.id === piensaEn && x.id === R.semilla + "/" + R.hechos.length) R.pensado = { n: R.hechos.length, que: x.que }; };
+      PENSADOR.onerror = () => { PENSADOR = false; marcaPiensa(false); };
+      marcaPiensa(!document.hidden);
     }
     piensaEn = id;
     const u = (x) => new URL(x, document.baseURI).href;
@@ -746,7 +752,7 @@ async function seguirCombate() {
   } catch (e) {
     console.error(e); P.callado = false; cerrarRapido();
     if (/guardado/.test(e.message)) { borrarCombate(); avisar("Ese combate ya no se puede recuperar. Empieza otro.", true); }
-    else avisar("No se ha podido cargar. Mira tu conexión y prueba otra vez: tu combate sigue guardado.", true);
+    else avisar(/motor tarda/.test(e.message) ? "Está tardando demasiado. Recarga la página: tu combate sigue guardado." : "No se ha podido cargar. Mira tu conexión y prueba otra vez: tu combate sigue guardado.", true);
     pintarIntentos(); $("rapido").scrollIntoView({ block: "start" });
   } finally { cargando(false); }
 }
@@ -927,7 +933,7 @@ async function empezarRapido(reto = null) {
     console.error(e); contar("rapido-error");
     if (P.vez !== vez) return;
     cerrarRapido();
-    avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
+    avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : /motor tarda/.test(e.message) ? "Está tardando demasiado. Recarga la página y prueba otra vez." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
   } finally { cargando(false); }
 }
 // La página puede llevar horas abierta: antes de empezar se mira si ya hay equipo nuevo
@@ -986,7 +992,7 @@ function cerrarRapido() {
   tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
   if (P.prueba) { P.prueba = false; ponModo("tope"); }
   if (P.eligiendo) P.eligiendo.ok(-1);
-  if (PENSADOR) { PENSADOR.terminate(); PENSADOR = null; piensaEn = ""; }      // al salir se cierra: su copia del motor ocupa memoria
+  if (PENSADOR) { PENSADOR.terminate(); PENSADOR = null; piensaEn = ""; marcaPiensa(false); }      // al salir se cierra: su copia del motor ocupa memoria
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
   if (P.saltar) P.saltar();
   if ($("r-juego").hidden) return;
