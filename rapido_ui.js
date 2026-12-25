@@ -171,7 +171,7 @@ const caidosVistos = (aMedias) => P.R.b.sides[1].pokemon.filter((p) => { const q
 function ponerTanteoCombate(aMedias) {
   const n = caidosVistos(aMedias);
   if (P.repe) { $("r-num").innerHTML = `<b>${n}/6</b><span>Repetición<small>${esc(P.repe.nombre)}</small></span>`; return; }
-  if (P.R.remoto) { $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados<small>contra ${esc(P.R.rival)}</small></span>`; return; }
+  if (P.R.remoto) { $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados<small>${esc(P.R.rival)}</small></span>`; return; }
   const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
   $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${mejor > n ? `<small>Tu récord: ${mejor}</small>` : `<small>Intento ${intentosHoy(claveLocal())}</small>`}</span>`;
 }

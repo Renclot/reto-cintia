@@ -151,7 +151,7 @@ function sinServidorVs() {
   cerrarConexionVs(); V.estado = "nada";
   if (antes === "jugando" || antes === "final") return;
   if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
-  cajaVs("Ahora mismo no se puede jugar contra amigos. Prueba en un rato. Contra Cintia sí puedes", [botonCintiaVs]); if (VS_CODIGO) portadaRetoVs(false);
+  cajaVs("Ahora mismo no se puede jugar contra amigos. Prueba en un rato. Contra Cintia sí puedes", [botonCintiaVs]); portadaRetoVs(false);
 }
 
 // ---------- la caja de la portada: esperar, aceptar y los errores ----------
@@ -164,19 +164,25 @@ function cajaVs(titulo, botones = [], texto = "") {
   if ($("r-juego").hidden) c.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 // Mientras te retan, la portada habla del reto y no de Cintia, y «Jugar ya» se apaga, como con los otros retos (25/12)
-const portadaRetoVs = (si) => { document.body.classList.toggle("con-reto", si); $("ir-rapido").className = "boton " + (si ? "linea" : "oro"); };
-const ocultarCajaVs = () => { $("vs-caja").hidden = true; if (VS_CODIGO) portadaRetoVs(false); };
+// También mientras esperas tú. Al acabar se deja como estaba, por si la portada ya hablaba de otro reto
+let ANTES_VS = null;
+function portadaRetoVs(si) {
+  const c = document.body.classList;
+  if (si) { if (ANTES_VS === null) ANTES_VS = [c.contains("con-reto"), $("ir-rapido").className]; c.add("con-reto", "reto-vs"); $("ir-rapido").className = "boton linea"; }
+  else if (ANTES_VS) { c.toggle("con-reto", ANTES_VS[0]); c.remove("reto-vs"); $("ir-rapido").className = ANTES_VS[1]; ANTES_VS = null; }
+}
+const ocultarCajaVs = () => { $("vs-caja").hidden = true; portadaRetoVs(false); };
 const botonRetarVs = ["Reta a un amigo", "oro", () => VS.retar()];
 function errorVs(texto, botones = [botonRetarVs]) {
   cerrarConexionVs(); V.estado = "nada";
   if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
-  cajaVs(esc(texto), botones); if (VS_CODIGO) portadaRetoVs(false);
+  cajaVs(esc(texto), botones); portadaRetoVs(false);
   $("vs-caja").classList.add("vs-error");
 }
 const botonCancelarVs = ["Cancelar", "enlace", () => { const s = V.sala; mandarVs({ t: "cancelar" }); olvidarSalaVs(); cerrarConexionVs(); V.estado = "nada"; ocultarCajaVs(); if (s) cancelarAparteVs(s); }];
 function pantallaEsperaVs() {
   V.estado = "esperando";
-  const enlace = enlaceVs(V.sala.codigo);
+  const enlace = enlaceVs(V.sala.codigo); portadaRetoVs(true);
   cajaVs(V.aviso ? `${esc(V.aviso)}. Tu reto sigue abierto` : "Esperando a tu amigo", [
     ["Mandar el enlace", "oro", async (b) => {
       const texto = "Te reto a un combate Pokémon con equipos al azar. ¿Me ganas?";
@@ -205,13 +211,13 @@ async function tratarVs(m, t0) {
       return;
     }
     case "espera":
-      if (m.rival) { V.estado = "esperaVuelta"; V.rival = m.rival; cajaVs(`Esperando a que ${esc(m.rival)} vuelva…`, [botonCancelarVs], "Avísale: en cuanto entre en la página, empieza el combate."); $("vs-caja").classList.remove("vs-error"); }
+      if (m.rival) { V.estado = "esperaVuelta"; V.rival = m.rival; portadaRetoVs(true); cajaVs(`Esperando a que ${esc(m.rival)} vuelva…`, [botonCancelarVs], "Avísale: en cuanto entre en la página, empieza el combate."); $("vs-caja").classList.remove("vs-error"); }
       else if (V.sala) pantallaEsperaVs();
       return;
     case "reto":
       V.pendiente = null; V.estado = "mirando"; V.de = m.de;
-      cajaVs(`<b>${esc(m.de)}</b> te reta a un combate`, [["Aceptar", "oro", () => VS.aceptar(VS_CODIGO)], ...(V.mia ? [["Volver a mi reto", "", () => volverAlMioVs("")]] : [])]);
-      $("vs-caja").classList.remove("vs-error");
+      cajaVs(`<b>${esc(m.de)}</b> te reta a un combate`, [["Aceptar", "oro", () => VS.aceptar(VS_CODIGO)], ...(V.mia ? [["Volver a mi reto", "", () => volverAlMioVs("")]] : [])], "En directo, con seis Pokémon al azar cada uno. Tienes 45 segundos por turno.");
+      portadaRetoVs(true); $("vs-caja").classList.remove("vs-error");
       return;
     case "empieza": {
       const revancha = V.estado === "final";
@@ -446,7 +452,7 @@ function cartelVs() {
     desconexion: gano ? `${riv} se ha desconectado y no ha vuelto.` : "Te has desconectado y no has vuelto a tiempo.",
   }[motivo] || "";
   const d = $("r-hoja-dentro"); d.className = "vs-final";
-  d.innerHTML = `<div class="vs-marcador"><span>${esc(V.yo)}</span><b aria-label="${a} a ${b}">${a}-${b}</b><span>${riv}</span></div>
+  d.innerHTML = `<div class="vs-marcador"><span>${esc(V.yo)}</span>${motivo === "ko" ? `<b aria-label="A ti te ${quedanVs(a)} y a ${riv} le ${quedanVs(b)}">${a}-${b}</b>` : "<b>VS</b>"}<span>${riv}</span></div>
     <div class="vs-fin-texto"><h2>${titulo}</h2><p>${por}</p>${cartelResumen(gano)}
       <p class="vs-rev" id="vs-rev" role="status" hidden></p>
       <p class="r-cuando">Contra amigos no cuenta para el ranking ni para las palizas.</p></div>
@@ -536,7 +542,7 @@ async function tarjetaVs() {
   // El filo entre los dos lados
   g.save(); g.beginPath(); for (let x = 0; x < W; x += 24) g.rect(x, corte(x) - 12, 24, 24); g.fillStyle = NOCHE; g.fill(); g.beginPath(); for (let x = 0; x < W; x += 24) g.rect(x, corte(x) - 4, 24, 8); g.fillStyle = ORO; g.fill(); g.restore();
   letra("RETO CINTIA", W / 2, 190, 128, ORO, "center"); letra(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, 256, 44, "#fff", "center");
-  letra(`${a}-${b}`, W / 2, 1022, 224, "#fff", "center");
+  letra(V.fin.motivo === "ko" ? `${a}-${b}` : "VS", W / 2, 1022, 224, "#fff", "center");
   letra(V.yo, 40, 996, 64, !empate && gano ? ORO : "#fff", "left", 320); letra(V.rival, W - 40, 962, 64, !empate && !gano ? ORO : "#fff", "right", 320);
   if (texto) g.drawImage(texto, 2, 2, 252, 43, 36, 1570, 1008, 215); else { g.fillStyle = "#f8f8f8"; g.fillRect(36, 1570, 1008, 215); }
   const gris = "#515159"; letra(empate ? "¡Empate!" : `¡${gano ? V.yo : V.rival} ha ganado!`, 88, 1660, 68, gris, "left", 820, null); letra(fraseVs(a, b), 88, 1744, 68, "#3a64b4", "left", 820, null);
@@ -544,7 +550,7 @@ async function tarjetaVs() {
 }
 async function compartirVs(boton) {
   const { gano, empate } = V.fin, a = P.R.b.sides[0].pokemonLeft, b = P.R.b.sides[1].pokemonLeft;
-  const texto = gano ? `Le he ganado a ${V.rival} ${a}-${b} en el Reto Cintia. ¿Te atreves?` : empate ? `Empate con ${V.rival} en el Reto Cintia. ¿Te atreves?` : `${V.rival} me ha ganado ${b}-${a} en el Reto Cintia. ¿Te atreves?`;
+  const ko = V.fin.motivo === "ko", texto = gano ? `Le he ganado a ${V.rival}${ko ? ` ${a}-${b}` : ""} en el Reto Cintia. ¿Te atreves?` : empate ? `Empate con ${V.rival} en el Reto Cintia. ¿Te atreves?` : `${V.rival} me ha ganado${ko ? ` ${b}-${a}` : ""} en el Reto Cintia. ¿Te atreves?`;
   const blob = await Promise.race([tarjetaVs().catch(() => null), new Promise((ok) => setTimeout(ok, 2500, null))]);
   const f = blob && new File([blob], "reto-cintia-amigo.png", { type: "image/png" });
   try {
