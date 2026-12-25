@@ -171,7 +171,7 @@ const ENVIOS = {
     if (pendiente.vuelve) return trasEntrar(pendiente.vuelve);
     const { n, clave, rescate } = pendiente; let r;
     try { r = await pide("crear", { nombre: n, clave: await clave, rescate: await rescate, jugador: idJugador(), datos: paraGuardar() }); }
-    catch (e) { if (e.message === "ocupado" || e.message === "nombre") abreCuenta("crear"); throw e; }
+    catch (e) { if (e.message === "ocupado" || e.message === "nombre") abreCuenta("crear"); else { cerrable = true; $("mi-cuenta-cerrar").hidden = false; } throw e; }      // sin red: que se pueda salir
     ponerNombre(r.nombre); ALMACEN.setItem(CTA, JSON.stringify({ ficha: r.ficha, nombre: r.nombre, version: r.version })); apuntaClub("logro-cuenta"); const llega = miClub().saldo; cuentaSucia(); mandarClub(); contar("cuenta-nueva");
     if (traeCuenta) { const s = traeCuenta; contar("cuenta-nueva-liga"); verClub(); $("mi-cuenta").close(); return s.f(); }      // sin pantalla de más: a la liga
     pendiente = { titulo: "Cuenta creada", texto: `Tu entrenador ya está a salvo${llega ? `, con sus ${llega} PB` : ""}. Y ya puedes llevar al Dúo ranger.`, boton: "Ver mi perfil" }; abreCuenta("hecho"); verClub();

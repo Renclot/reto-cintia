@@ -148,7 +148,7 @@ function resumenDerrota(tumbados) {
   const filas = [p ? `<div class="r-m-puesto"><b>${p.grande}</b><span>${p.texto.replace(/ en modo [A-Za-zÁ-ú]+/, "")}</span></div>` : "",
     q && q.total ? `<div class="r-m-pb"><b>+${q.total} PB</b><span>Tienes ${miles(q.saldo)}.</span></div>` : "",
     esCasi(false, tumbados) ? `<div class="r-m-casi"><b>A ${6 - tumbados}</b><span>de ganarle. <button type="button" class="enlace" id="r-casi">Compartir mi carta</button></span></div>` : "",
-    q && q.racha && r.hechoHoy ? `<div class="r-m-racha"><span class="r-pips" aria-hidden="true">${PREMIO_RACHA.map((_, k) => `<img src="img/platino/ball.png" alt=""${k < r.dia ? "" : ' class="falta"'}>`).join("")}</span><span>${r.seguidos === 1 ? "Día 1 de racha" : `${r.seguidos} días seguidos`}. Mañana, +${PREMIO_RACHA[r.dia % 7]} PB.</span></div>` : ""];
+    q && q.racha && r.hechoHoy ? `<div class="r-m-racha"><span class="r-pips" aria-hidden="true">${PREMIO_RACHA.map((_, k) => `<img src="img/platino/ball.png" alt=""${k < r.dia ? "" : ' class="falta"'}>`).join("")}</span><span>${r.seguidos === 1 ? "Día 1 de racha" : `${r.seguidos} días seguidos`}. Con el próximo equipo, +${PREMIO_RACHA[r.dia % 7]} PB.</span></div>` : ""];
   return `<div class="r-marcador">${cartelResumen(false)}${filas.join("")}</div>${medallas(q && q.logros)}`;
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada

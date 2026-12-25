@@ -178,7 +178,8 @@ $("liga").addEventListener("click", (e) => {
   else if (q === "echados" || q === "vuelve") conLiga(b, async () => {      // readmitir, con un toque: si era un error, se saca otra vez
     const r = await pideLiga("liga-readmitir", { codigo: l.codigo, ...(q === "vuelve" ? { quien: b.dataset.quien } : {}) }); ligaSaca = false; ligaEchados = r.lista.length ? { codigo: l.codigo, lista: r.lista } : null; apuntaLiga(r); if (q === "vuelve") contar("liga-readmitido"); verLigas();
   });
-  else if (!b.dataset.seguro) { b.dataset.seguro = "1"; b.removeAttribute("aria-label"); b.textContent = "¿Seguro? Toca otra vez"; clearTimeout(ligaSeguro); ligaSeguro = setTimeout(verLigas, 4000); }      // salir y sacar, con dos toques
+  else if (!b.dataset.seguro) { b.dataset.seguro = Date.now(); b.removeAttribute("aria-label"); b.textContent = "¿Seguro? Toca otra vez"; clearTimeout(ligaSeguro); ligaSeguro = setTimeout(verLigas, 4000); }      // salir y sacar, con dos toques
+  else if (Date.now() - b.dataset.seguro < 600) return;      // un doble toque sin querer no saca a nadie
   else { clearTimeout(ligaSeguro); conLiga(b, async () => { const r = await pideLiga("liga-salir", { codigo: l.codigo, ...(q === "saca" ? { quien: b.dataset.quien } : {}) }); if (q === "saca") apuntaLiga(r); else quitaLiga(l.codigo); verLigas(); }); }
 });
 $("r-hoja").addEventListener("click", tocaCartelLiga);

@@ -4,7 +4,7 @@
 .jugar-ya .vs-ir { margin-top: 8px; }
 .vs-caja .reto-quien b { color: var(--oro); }
 .vs-caja.vs-error .reto-quien { font-size: 20px; line-height: 1.25; }
-.vs-caja .vs-botones { display: grid; gap: 8px; margin-top: 12px; } .vs-caja .vs-botones .boton { margin-top: 0; } .vs-caja .vs-botones .enlace { justify-self: center; }
+.vs-caja .vs-botones { display: grid; gap: 8px; margin-top: 12px; } .vs-caja .vs-botones:empty { display: none; } .vs-caja .vs-botones .boton { margin-top: 0; } .vs-caja .vs-botones .enlace { justify-self: center; }
 .vs-codigo { display: block; padding: 8px 10px; background: var(--noche); font: 400 22px/1.1 var(--pix); color: var(--oro); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
 /* Escena: sin «Reiniciar» (contra un amigo no se empieza de cero) y con el botón de las reacciones a la derecha */
@@ -45,3 +45,5 @@
 .vs-rev { padding: 10px 12px; background: var(--oro); color: var(--tinta); font-weight: 800; overflow-wrap: anywhere; }
 .vs-final .r-pie { margin: 0; } .vs-final .r-pie .boton { flex: 1 1 40%; } .vs-final .r-pie .boton.oro { flex: 2 1 100%; } .vs-final .r-pie .enlace { flex: 1 1 100%; }
 @media (prefers-reduced-motion: reduce) { .r-lado > .vs-bocadillo { animation: none; } }
+/* 25/12: con la caja del reto abierta, un solo botón de retar y nada que hable de Cintia */
+.vs-caja .vs-botones .boton:not(.oro) { background: var(--noche); } body:has(#vs-caja:not([hidden])) #vs-ir { display: none; } .reto-vs .dia-num, .reto-vs .jugar-ya > p { display: none; }

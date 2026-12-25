@@ -21,7 +21,12 @@ let DIA = null, INDICE = [], hoy = "", diaVisto = 0;
 
 const modo = () => document.querySelector("input[name=modo]:checked").value;
 const nivel = () => (modo() === "normal" ? 60 : 80);
-const fresco = (f) => fetch(f + "?t=" + Date.now(), { cache: "no-store" });
+// Con tope: 10 s para empezar a contestar (25 al abrir la página) y 30 en total (el parche, que pesa más, sin el segundo). Si no, con mala cobertura se quedaba cargando para siempre
+async function fresco(f) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), DIA ? 10000 : 25000);
+  if (!f.endsWith(".bps")) setTimeout(() => c.abort(), 30000);
+  try { return await fetch(f + "?t=" + Date.now(), { cache: "no-store", signal: c.signal }); } finally { clearTimeout(t); }
+}
 
 function descargar(datos, nombre) {
   const url = URL.createObjectURL(new Blob([datos], { type: "application/octet-stream" }));
@@ -601,9 +606,9 @@ async function arrancar() {
     DIA = nuevo; hoy = DIA.fecha; diaVisto = Date.now();
   } catch (e) {
     if (DIA) return;                                   // ya había un día cargado: se sigue con ese
-    $("dia-num").textContent = "SIN RETO";
-    $("dia-fecha").textContent = "No se ha podido cargar el reto de hoy. Prueba en un rato.";
+    $("dia-fecha").textContent = "Está costando cargar el reto de hoy. Lo vuelvo a intentar solo.";
     $("bajar").disabled = true;
+    clearTimeout(arrancar.otra); arrancar.otra = setTimeout(() => { if (!DIA) arrancar(); }, 5000);      // 25/12: con mala cobertura se quedaba así hasta recargar
     return;
   }
   $("bajar").disabled = false;
