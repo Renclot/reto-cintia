@@ -66,7 +66,7 @@ function conectarVs() {
     clearTimeout(V.tope); V.deFondo = 0; V.ultimo = performance.now();
     if (m.t === "reaccion") return bocadilloVs(m.lado, m.n);      // las reacciones no esperan a las animaciones
     const t0 = performance.now();
-    V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => { console.error(x); contar("vs-fallo-" + m.t); arreglarVs(); });      // cuántos y en qué mensaje, sin nombres
+    V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => { console.error(x); contar("vs-fallo-" + m.t); contar("vs-motivo-" + motivoVs(x)); arreglarVs(); });      // cuántos y en qué mensaje, sin nombres
   };
   ws.onclose = () => {
     if (V.ws !== ws) return;
@@ -87,6 +87,12 @@ setInterval(() => { if (V.estado === "jugando" && !V.fuera && V.ws && document.v
 // Esperas a tu amigo con la página oculta (estás en WhatsApp): no se conecta, o el combate empezaría sin ti
 const esperaOcultaVs = () => document.visibilityState === "hidden" && (V.estado === "esperando" || V.estado === "esperaVuelta");
 // Si falla al pintar un turno, se vuelve a entrar y el servidor manda el combate entero. El reloj no se reinicia: lo lleva él
+// 25/12: el porqué del fallo, en corto: el mensaje del navegador y la función donde salta. Ni nombres ni direcciones
+const motivoVs = (x) => {
+  const corto = (t) => String(t || "").replace(/https?:\S+/g, "").replace(/["'«“‘][^"'»”’]{25,}["'»”’]/g, "").replace(/[^\w ]+/g, " ").trim().replace(/\s+/g, "-").slice(0, 60);
+  const donde = (/(?:at (?:async )?|^|\n)([\w$]+)(?: \(|@)/.exec(String((x && x.stack) || "").replace(String((x && x.message) || ""), "")) || [])[1];
+  return `${corto(x && x.message) || "sin-mensaje"}${donde ? "_" + donde : ""}`;
+};
 function arreglarVs() {
   if (V.estado !== "jugando" || !V.sala || V.fuera) return;
   if (++V.arreglos > 2) { if ($("r-juego").hidden) errorVs("No se ha podido cargar el combate. Mira tu conexión", [["Volver al combate", "oro", () => { V.arreglos = 0; cajaVs("Volviendo al combate…"); VS.volverSiHay(true); }]]); return; }
