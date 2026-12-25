@@ -12,7 +12,9 @@ const VS_CANCELAR = "reto-cintia-vs-cancelar";       // retos tuyos por cancelar
 const VS_URL = EN_CASA && VS_Q.has("vs-local") ? CONFIG.vs_local : CONFIG.vs;
 const VS_CODIGO = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test((VS_Q.get("vs") || "").trim().toUpperCase()) ? VS_Q.get("vs").trim().toUpperCase() : "";
 // En mi ordenador, el enlace del reto apunta a esta misma web de pruebas; fuera, a la de verdad
-const enlaceVs = (codigo) => (EN_CASA ? `${location.origin}${location.pathname}?vs-local&vs-pruebas&vs=${codigo}` : `${WEB}amigo?vs=${codigo}`);      // 25/12: amigo.html enseña en WhatsApp «Te han retado» y pasa a la portada con el código
+// La imagen de WhatsApp lleva la skin de quien reta: r/<skin>.html (las hace enlaces_reto.py). Sin página, la general.
+const conSkin = () => { let s = ""; try { s = String(miClub().lleva.s); } catch (e) {} return /^\d+$/.test(s) && +s <= 111 ? `r/${s}` : "amigo"; };
+const enlaceVs = (codigo) => (EN_CASA ? `${location.origin}${location.pathname}?vs-local&vs-pruebas&vs=${codigo}` : `${WEB}${conSkin()}?vs=${codigo}`);      // 25/12: amigo.html enseña en WhatsApp «Te han retado» y pasa a la portada con el código
 const ESPERAS = [1000, 2000, 4000, 8000];              // reintentos al caerse la conexión; luego, cada 8 s
 const SIN_SERVIDOR = 8000;
 
