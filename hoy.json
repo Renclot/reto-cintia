@@ -1,95 +1,96 @@
 {
- "fecha": "2026-12-24",
- "dia": 14,
+ "fecha": "2026-12-25",
+ "dia": 15,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Abomasnow",
-   "especie": 460,
-   "pid": 2774655976,
+   "n": "Infernape",
+   "especie": 392,
+   "pid": 1256970749,
    "t": [
-    "Planta",
-    "Hielo"
+    "Fuego",
+    "Lucha"
    ],
    "ataques": [
-    "Mazazo",
-    "Puño Hielo",
-    "Danza Espada",
-    "Pantalla de Luz"
+    "Envite Ígneo",
+    "Avalancha",
+    "A Bocajarro",
+    "Fuego Fatuo"
    ]
   },
   {
-   "n": "Rhyperior",
-   "especie": 464,
-   "pid": 1337082753,
+   "n": "Bastiodon",
+   "especie": 411,
+   "pid": 1662552408,
    "t": [
-    "Tierra",
-    "Roca"
-   ],
-   "ataques": [
-    "Roca Afilada",
-    "Cola Férrea",
-    "Puya Nociva",
-    "Trampa Rocas"
-   ]
-  },
-  {
-   "n": "Froslass",
-   "especie": 478,
-   "pid": 666296674,
-   "t": [
-    "Hielo",
-    "Fantasma"
-   ],
-   "ataques": [
-    "Bola Sombra",
-    "Esquirla Helada",
-    "Imagen",
-    "Granizo"
-   ]
-  },
-  {
-   "n": "Claydol",
-   "especie": 344,
-   "pid": 794317319,
-   "t": [
-    "Tierra",
-    "Psíquico"
-   ],
-   "ataques": [
-    "Terremoto",
-    "Psicorrayo",
-    "Rayo Hielo",
-    "Trampa Rocas"
-   ]
-  },
-  {
-   "n": "Ambipom",
-   "especie": 424,
-   "pid": 2081317138,
-   "t": [
-    "Normal"
-   ],
-   "ataques": [
-    "Imagen",
-    "Cola Férrea",
-    "Garra Umbría",
-    "Agilidad"
-   ]
-  },
-  {
-   "n": "Lucario",
-   "especie": 448,
-   "pid": 3156504605,
-   "t": [
-    "Lucha",
+    "Roca",
     "Acero"
    ],
    "ataques": [
-    "Puño Drenaje",
+    "Cañón Resplandor",
     "Avalancha",
-    "Hidropulso",
-    "Tóxico"
+    "Tormenta Arena",
+    "Trampa Rocas"
+   ]
+  },
+  {
+   "n": "Kabutops",
+   "especie": 141,
+   "pid": 225225979,
+   "t": [
+    "Roca",
+    "Agua"
+   ],
+   "ataques": [
+    "Roca Afilada",
+    "Golpe Aéreo",
+    "Tijera X",
+    "Danza Lluvia"
+   ]
+  },
+  {
+   "n": "Venusaur",
+   "especie": 3,
+   "pid": 3536436199,
+   "t": [
+    "Planta",
+    "Veneno"
+   ],
+   "ataques": [
+    "Energibola",
+    "Doble Filo",
+    "Drenadoras",
+    "Fotosíntesis"
+   ]
+  },
+  {
+   "n": "Starmie",
+   "especie": 121,
+   "pid": 624523521,
+   "t": [
+    "Agua",
+    "Psíquico"
+   ],
+   "ataques": [
+    "Psíquico",
+    "Trueno",
+    "Cascada",
+    "Reflejo"
+   ]
+  },
+  {
+   "n": "Mantine",
+   "especie": 226,
+   "pid": 1220331013,
+   "t": [
+    "Agua",
+    "Volador"
+   ],
+   "ataques": [
+    "Surf",
+    "Rayo Hielo",
+    "Rayo Señal",
+    "Agilidad"
    ]
   }
  ]
