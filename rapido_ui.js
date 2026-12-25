@@ -691,6 +691,7 @@ async function elegir(que) {
   $("r-texto").textContent = gano ? (R.remoto ? `¡Has derrotado a ${R.rival}!` : "¡Has derrotado a Cintia, la Campeona!") : R.b.sides[1].pokemonLeft ? rota("caida", CAIDA) : "Habéis caído los dos a la vez. Qué barbaridad.";
   if (gano) { vibrar([80, 50, 80, 50, 220]); SON.musica("victoria"); } else SON.para();
   await espera(1700);
+  if (gano && R.reglas >= 5 && R.modo === "tope") contar(PENSADOR === false || navigator.deviceMemory <= 2 ? "gana-sin-pensar" : "gana-pensando");      // 25/12: cuántos ganan sin la Cintia nueva por el móvil que tienen
   if (P.R === R) acabar(gano);
 }
 // Con el combate ya decidido, salir o reiniciar llevan al cartel final en vez de dejarte sin él
@@ -752,7 +753,7 @@ async function seguirCombate() {
   } catch (e) {
     console.error(e); P.callado = false; cerrarRapido();
     if (/guardado/.test(e.message)) { borrarCombate(); avisar("Ese combate ya no se puede recuperar. Empieza otro.", true); }
-    else avisar(/motor tarda/.test(e.message) ? "Está tardando demasiado. Recarga la página: tu combate sigue guardado." : "No se ha podido cargar. Mira tu conexión y prueba otra vez: tu combate sigue guardado.", true);
+    else avisar(/motor tarda/.test(e.message) ? "Sigue cargando. Espera un poco y dale otra vez: tu combate está guardado." : "No se ha podido cargar. Mira tu conexión y prueba otra vez: tu combate sigue guardado.", true);
     pintarIntentos(); $("rapido").scrollIntoView({ block: "start" });
   } finally { cargando(false); }
 }
@@ -933,7 +934,7 @@ async function empezarRapido(reto = null) {
     console.error(e); contar("rapido-error");
     if (P.vez !== vez) return;
     cerrarRapido();
-    avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : /motor tarda/.test(e.message) ? "Está tardando demasiado. Recarga la página y prueba otra vez." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
+    avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : /motor tarda/.test(e.message) ? "Sigue cargando. Espera un poco y dale otra vez." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
   } finally { cargando(false); }
 }
 // La página puede llevar horas abierta: antes de empezar se mira si ya hay equipo nuevo

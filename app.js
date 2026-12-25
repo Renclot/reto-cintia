@@ -608,7 +608,7 @@ async function arrancar() {
     if (DIA) return;                                   // ya había un día cargado: se sigue con ese
     $("dia-fecha").textContent = "Está costando cargar el reto de hoy. Lo vuelvo a intentar solo.";
     $("bajar").disabled = true;
-    setTimeout(() => { if (!DIA) arrancar(); }, 5000);      // 25/12: con mala cobertura se quedaba así hasta recargar
+    clearTimeout(arrancar.otra); arrancar.otra = setTimeout(() => { if (!DIA) arrancar(); }, 5000);      // 25/12: con mala cobertura se quedaba así hasta recargar
     return;
   }
   $("bajar").disabled = false;
