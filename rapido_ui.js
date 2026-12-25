@@ -856,6 +856,7 @@ const revancha = () => empezarRapido(P.reto);           // con el equipo de un c
 // Con quién abres: el equipo en el sitio de los ataques y el elegido, ya en la escena. Viene puesto el último con el que abriste hoy,
 // así repetir es un toque. Tocar al que ya está elegido enseña su ficha. Devuelve su puesto en el equipo, o -1 si se va
 const ABRE = () => "reto-cintia-abre-" + hoy;
+const ELIGE_ABRE = false;      // 25/12 (Pau): sin preguntar con quién abres; abre el primero del equipo, como siempre
 async function elegirPrimero(eq, equipo) {
   const R = crearCombate(eq, "tope"), j = $("r-juego"); R.muestra = true;      // solo para enseñar las fichas: ni se guarda ni se apunta
   Object.assign(P, { modo: "tope", eq, equipo, R, ver: {}, visto: {}, clima: null, roto: false }); ponerClima();
@@ -904,7 +905,7 @@ async function empezarRapido(reto = null) {
     }
     if (P.vez !== vez) return;                         // se ha ido mientras cargaba
     eq = eq.map((p) => (p.set ? p : { ...p, nivel: DIFICULTAD[modo].nivel }));      // los de Showdown traen su nivel
-    if (modo === "tope" && reglasDe(modo) >= 5) {      // 24/12 (Pau): en modo Renclot, antes de cada combate, con quién abres; desde el equipo del 25/12
+    if (ELIGE_ABRE && modo === "tope" && reglasDe(modo) >= 5) {      // 24/12 (Pau): en modo Renclot, antes de cada combate, con quién abres; desde el equipo del 25/12
       const dia = hoy, t0 = Date.now(), medias = () => String((combateGuardado() || {}).semilla), antes = medias(), k = await elegirPrimero(eq, equipo);
       if (k < 0 || P.vez !== vez) return;
       if (medias() !== antes) return cerrarRapido();      // ha empezado otro en otra pestaña: no se le quita
