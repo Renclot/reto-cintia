@@ -431,19 +431,23 @@ const SITIOS = {
   p2: { spikes: [[-4, 85], [74, 86], [16, 71], [58, 71], [30, 88], [48, 88]], toxicspikes: [[-18, 82], [90, 82], [8, 88], [62, 89]], stealthrock: [[-15, 73, 2], [-1, 71, 3], [78, 74, 1], [96, 73, 3]] },
   p1: { spikes: [[-3, 76], [78, 77], [96, 75], [14, 78], [60, 79], [36, 80]], toxicspikes: [[-20, 77], [112, 77], [4, 80], [86, 80]], stealthrock: [[-16, 66, 1], [6, 63, 3], [80, 66, 2], [97, 65, 3]] } };
 const CUANTAS = { spikes: 2, toxicspikes: 2, stealthrock: 4 }, ANCHO_TRAMPA = { pua: 12, toxica: 15, roca1: 16, roca2: 12, roca3: 9 };
-const COLOR_PANTALLA = { reflect: "84,170,255", lightscreen: "255,206,84", safeguard: "98,230,140", mist: "214,228,244", luckychant: "255,140,200" };
 function capaCampo(c, donde) {
   let d = c.querySelector(".r-campo." + donde);
   if (!d) { d = document.createElement("div"); d.className = "r-campo " + donde; d.setAttribute("aria-hidden", "true"); const im = c.querySelector(".sprite"); if (donde === "atras") im.before(d); else im.after(d); }
   return d;
 }
 function igualar(d, quiero) {                          // solo se toca lo que cambia: lo demás no vuelve a aparecer
-  for (const e of [...d.children]) if (!quiero.has(e.dataset.q)) e.remove();
+  for (const e of [...d.children]) if (!quiero.has(e.dataset.q)) { if (e.classList.contains("barrera") && e.dataset.q) { e.dataset.q = ""; e.classList.add("cae"); setTimeout(() => e.remove(), 420); } else if (e.dataset.q) e.remove(); }
   for (const [q, [clase, estilo, html]] of quiero) {
     let e = [...d.children].find((z) => z.dataset.q === q);
     if (!e) { e = document.createElement("div"); e.dataset.q = q; e.className = clase; e.innerHTML = html; d.append(e); }
     e.style.cssText = estilo;
   }
+}
+// El cristal brilla cuando frena un golpe: Reflejo, los físicos; Pantalla de Luz, los especiales (los críticos lo atraviesan)
+function frenar(L, g) {
+  const e = g && !g.critico && caja(L).querySelector(`.barrera[data-q="${{ Physical: "reflect", Special: "lightscreen" }[g.clase]}"]`);
+  if (e) { e.classList.remove("frena"); void e.offsetWidth; e.classList.add("frena"); }
 }
 function ponerCampo() {
   for (const L of ["p1", "p2"]) {
@@ -453,7 +457,8 @@ function ponerCampo() {
       (y < (L === "p1" ? 68 : 76) ? atras : delante).set(t + i, [`trampa ${t}`, `--x:${x};--y:${y};--n:${i};--w:${ANCHO_TRAMPA[que] * (L === "p1" ? 1.35 : 1)}`, `<img src="img/platino/campo_${que}_${lugar}.png" alt="">`]);
     });
     const pant = PANTALLAS.filter((q) => F[q]);
-    pant.forEach((q, i) => { const e = `--c:${COLOR_PANTALLA[q]};--n:${i}`; atras.set(q, ["barrera", e, "<i></i>"]); delante.set(q, ["barrera", e, "<i></i><b></b>"]); });
+    // el cristal está entre los dos: el del rival, delante de él; el tuyo, detrás de tu Pokémon (lo ves de espaldas), así no lo tiñe
+    pant.forEach((q, i) => (L === "p1" ? atras : delante).set(q, ["barrera", `--n:${i}`, `<img src="img/platino/cristal_${q}_${lugar}.webp" alt=""><b></b>`]));
     igualar(capaCampo(c, "atras"), atras); igualar(capaCampo(c, "delante"), delante);
     const hay = Object.keys(F).map((q) => (TRAMPAS[q] ? { spikes: "Púas", toxicspikes: "Púas Tóxicas", stealthrock: "Trampa Rocas" }[q] + (F[q] > 1 ? ` (${F[q]} capas)` : "") : `${CAMPO_ES[q]}: ${turnosEs(quedan(F[q]))}`));
     let r = c.querySelector(".r-duran");
@@ -526,15 +531,15 @@ function mirarHabilidad(l) {
 const COMO = { "-supereffective": "muy", "-crit": "critico", "-resisted": "poco" };
 function ordenarGolpes(lineas) {
   const out = [];
-  let tipo = "";
+  let tipo = "", clase = "";
   for (let i = 0; i < lineas.length; i++) {
     const l = lineas[i];
-    if (l[0] === "move") tipo = tipoDeAtaque(l);
+    if (l[0] === "move") { tipo = tipoDeAtaque(l); const mv = P.R.b.dex.moves.get(l[2]); clase = mv.basePower > 1 ? mv.category : ""; }
     let j = i;
     while (lineas[j] && (COMO[lineas[j][0]] || lineas[j][0] === "habilidad" || lineas[j][0] === "debug")) j++;
     const d = lineas[j];
     if (!d || d[0] !== "-damage" || d.some((q) => q.startsWith("[from]"))) { out.push(l); continue; }
-    const antes = lineas.slice(i, j), golpe = Object.assign([...d], { golpe: { tipo } });
+    const antes = lineas.slice(i, j), golpe = Object.assign([...d], { golpe: { tipo, clase } });
     for (const q of antes) if (COMO[q[0]]) golpe.golpe[COMO[q[0]]] = true;
     out.push(...antes.filter((q) => !COMO[q[0]]), golpe, ...antes.filter((q) => COMO[q[0]]));
     i = j;
@@ -662,7 +667,7 @@ async function mostrar(lineas) {
     } else if (k === "-damage" || k === "-heal" || k === "-sethp") {
       const p = leerPS(y);
       if (l.golpe && !animado) { mover(mia ? "p2" : "p1", mia ? "pega-ella" : "pega-yo"); await espera(200); if (P.R !== R) return; }
-      if (k === "-damage") golpear(L, l.golpe);
+      if (k === "-damage") { golpear(L, l.golpe); frenar(L, l.golpe); }
       ponerPS(L, p.ps, p.max || P.ver[L].max, p.ps ? p.estado : undefined);
       await espera(t ? 1050 : 750);
     } else if (k === "faint") {
@@ -1151,6 +1156,7 @@ function abrirPantalla(intento) {
   if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); aparte(true); $("r-salir").focus({ preventScroll: true }); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
   ponerTanteoCombate();
   P.fotos = P.fotos || ["gana", "pierde"].map((x) => Object.assign(new Image(), { src: `img/renclot_${x}.webp` }));      // la foto del cartel final, lista antes de que haga falta
+  setTimeout(() => { P.cristales = P.cristales || ["lejos", "cerca"].flatMap((d) => ["reflect", "lightscreen", "forma"].map((q) => Object.assign(new Image(), { src: `img/platino/cristal_${q}_${d}.webp` }))); }, 4000);      // listos antes de la primera pantalla
   SON.abrir(); SON.musica("cintia"); SON.preparar(P.R.b.sides.flatMap((s) => s.pokemon.filter((p) => !p.oculto).map((p) => p.species.num)));      // remoto: sin los ocultos
 }
 async function abrirRapido() {
