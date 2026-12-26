@@ -137,7 +137,7 @@
 /* El final: su cara y a cuántos le has tumbado */
 .r-hoja > .r-final { gap: 0; padding: 0; } .r-foto { position: relative; } .r-foto img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 30%; image-rendering: auto; }
 .r-foto b { position: absolute; left: 0; bottom: 0; padding: 4px 14px 0 16px; background: var(--noche); color: var(--oro); font: 400 96px/88px var(--pix); text-shadow: 3px 0 0 currentColor; }
-.r-fin { padding: 16px 16px 4px; display: grid; gap: 12px; align-content: start; } .r-final .r-pie { margin: 0; } .r-final .r-pie .boton { flex: 1 1 40%; } .r-final .r-pie .enlace { flex: 1 1 40%; min-height: 44px; }
+.r-fin { padding: 16px 16px 4px; display: grid; gap: 12px; align-content: start; } .r-final .r-pie { margin: 0; } .r-final .r-pie .boton { flex: 1 1 40%; } .r-final .r-pie .enlace { flex: 1 1 auto; min-height: 44px; }
 .r-premio { display: grid; gap: 8px; padding: 10px 12px; background: #fff; } .r-premio p { margin: 0; } .r-premio > p:first-child { display: flex; align-items: center; gap: 12px; } .r-premio > p:first-child b { font: 400 32px/1 var(--pix); color: var(--azul); white-space: nowrap; } .r-logro { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; } .r-logro img { width: 56px; height: 56px; image-rendering: pixelated; } .r-logro b { display: block; } .r-meta { font-weight: 700; }
 .r-vs .tu img.cuerpo { left: max(110px, 50% - 300px); }
 .r-presume { display: grid; gap: 10px; padding: 12px; background: var(--noche); color: #fff; } .r-presume p { margin: 0; display: flex; align-items: center; gap: 12px; } .r-presume b { font: 400 40px/1 var(--pix); color: var(--oro); white-space: nowrap; } .r-presume .enlace { justify-self: start; min-height: 44px; padding: 0; color: #fff; }
@@ -194,8 +194,10 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 .r-hoja > .r-final .r-foto.con-carta { display: grid; justify-items: center; padding: 14px 14px 0; background: var(--noche); } .r-hoja > .r-final .r-foto .r-carta { display: block; width: auto; height: min(54vh, 480px); max-width: 100%; min-height: 0; aspect-ratio: 9 / 16; object-fit: contain; animation: carta .45s cubic-bezier(.2, .9, .3, 1.15) both; }
 @keyframes carta { from { transform: translateY(60%) rotate(-5deg); } to { transform: none; } } @media (prefers-reduced-motion: reduce) { .r-hoja > .r-final .r-foto .r-carta { animation: none; } }
 #comparte figure { margin: 0 0 12px; text-align: center; } #comparte figure img { height: min(40vh, 320px); width: auto; } #comparte figcaption { margin-top: 6px; font-size: 15px; }
-@media (max-height: 620px) and (max-width: 599px) { .r-hoja > .r-final .r-foto .r-carta { height: 46vh; } }
+@media (max-width: 599px) { .r-hoja > .r-final .r-foto .r-carta { height: min(43vh, 400px); } } @media (max-width: 599px) and (max-height: 700px) { .r-hoja > .r-final .r-foto .r-carta { height: 36vh; } }      /* 26/12: que la tarjeta de los trofeos se vea entera */
 .r-final .r-pie .boton.oro { flex: 2 1 54%; } .r-final .r-pie .oro + .boton { flex: 1 1 30%; }      /* el grande, el grande */
+.r-final .r-pie:has(.boton.pasa) .boton.oro { flex: 1.3 1 48%; } .r-final .r-pie .oro + .boton.pasa { flex: 1 1 38%; padding: 0 6px; font-size: 16px; line-height: 1.2; }
+.r-presume span .enlace { display: block; }
 /* 18/12: la meta de Instagram, pequeña, en el cartel final */
 .r-insta { display: grid; gap: 6px; } .r-insta p { margin: 0; font-size: 15px; color: #5d4f68; } .r-insta b { font: 400 17px/1 var(--pix); color: var(--tinta); } .r-insta a { font-weight: 700; color: var(--azul); text-underline-offset: 3px; }
 .r-exp { display: block; height: 8px; padding: 2px; background: var(--noche); } .r-exp i { display: block; height: 100%; background: #3ec6f2; box-shadow: inset 0 -2px 0 #1f8fc4; }      /* como la barra de experiencia del juego */
