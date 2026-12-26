@@ -735,12 +735,15 @@ function combateGuardado() {
 const deOtroDia = () => { try { const g = JSON.parse(ALMACEN.getItem(GUARDADO)); return !!(g && g.hoy && g.hoy < hoy); } catch (e) { return false; } };
 const rendirse = (g) => { if (g.hechos.length) { const { modo, reto } = P, n = 6 - g.quedan[1]; Object.assign(P, { modo: g.modo, reto: g.reto || null }); apuntar("derrota-" + n); mejorDeHoy(n); Object.assign(P, { modo, reto }); } borrarCombate(); };      // si no habías atacado, solo cuenta el intento
 // 26/12: si a los 10 s no ha llegado, se pide otra vez por otra dirección (una descarga colgada no acaba nunca) y vale la primera que llegue
-let motorVeces = 0;
+let motorVeces = 0, MOTOR_BUENO = null;                // el primero que llega es el que vale siempre: nunca se mezclan dos
 function motorDeNuevo(uno) {
-  let m2 = null;
-  const dos = import(`${MOTOR}&r=${++motorVeces}`).then((m) => { m2 = SIM = SIM || m; return m2; }), vale = () => { if (m2) SIM = m2; if (motorEnCamino !== dos && (m2 || !motorEnCamino)) motorEnCamino = dos; };
-  motorEnCamino = dos; dos.catch(() => { if (motorEnCamino === dos) motorEnCamino = null; });
-  uno.then(vale, vale);                                // la primera, si al final llega tarde, no cambia el motor a mitad de un combate
+  let mal = false;
+  const dos = import(`${MOTOR}&r=${++motorVeces}`).then((m) => (SIM = MOTOR_BUENO = MOTOR_BUENO || SIM || m));
+  const vale = () => {                                 // la primera ha llegado tarde o ha fallado
+    if (MOTOR_BUENO || SIM) { SIM = MOTOR_BUENO = MOTOR_BUENO || SIM; motorEnCamino = Promise.resolve(SIM); } else if (!motorEnCamino && !mal) motorEnCamino = dos;
+  };
+  motorEnCamino = dos; dos.catch(() => { mal = true; if (motorEnCamino === dos) motorEnCamino = null; });
+  uno.then(vale, vale);
   return new Promise((ok, no) => { let mal = 0; for (const p of [uno, dos]) p.then(ok, (e) => { if (++mal === 2) no(e); }); });
 }
 async function motorListo(tope) {
@@ -756,7 +759,7 @@ async function motorListo(tope) {
 const motorConTope = () => motorListo(45000);      // sigue bajando por detrás: al reintentar, ya está o le falta menos
 // 26/12: mientras entra el combate contra un amigo no se abre otro encima: su reloj ya corre
 function entrandoVs() {
-  const si = typeof V !== "undefined" && V.estado === "jugando" && $("r-juego").hidden && !$("vs-caja").hidden;
+  const si = typeof V !== "undefined" && V.estado === "jugando" && abiertoVs() && $("r-juego").hidden && !$("vs-caja").hidden;
   if (si) $("vs-caja").scrollIntoView({ block: "center" });
   return si;
 }
@@ -1211,7 +1214,7 @@ let TARDE = null;                                      // el reto era de otro d�
 const contestaA = () => (TARDE && TARDE.modo === P.modo ? TARDE : null);
 let RETO = null;                                       // el del enlace con el que has entrado
 // 26/12: si lo que tienes a medias es ese mismo reto, el botón lo sigue en vez de darlo por perdido
-function retoAMedias() { const g = RETO && combateGuardado(), x = g && g.reto; return !!(x && x.modo === RETO.modo && x.codigo === RETO.codigo && x.de === RETO.de); }
+function retoAMedias() { const g = RETO && combateGuardado(), x = g && g.reto; return !!(x && x.modo === RETO.modo && x.codigo === RETO.codigo && x.de === RETO.de && x.n === RETO.n && x.gano === RETO.gano); }
 function botonReto() { if (RETO && DIA) $("reto-ir").textContent = retoAMedias() ? "Seguir el reto" : !alAzar(RETO.modo) && RETO.dia !== DIA.dia ? "Jugar el de hoy" : "Aceptar el reto"; }
 function pintarReto() {
   const r = RETO, azar = alAzar(r.modo), tarde = !azar && r.dia !== DIA.dia, hizo = r.gano ? "le ha ganado a Cintia" : r.n ? `le ha tumbado a ${r.n} de 6` : "no le ha tumbado ni a uno";
