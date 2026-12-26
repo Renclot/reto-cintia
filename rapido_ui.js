@@ -444,6 +444,36 @@ function igualar(d, quiero) {                          // solo se toca lo que ca
     e.style.cssText = estilo;
   }
 }
+// 27/12: el cristal es como el que dibuja el juego en Reflejo y Pantalla de Luz (plano, con su marco y sus vetas), píxel a píxel y a la medida de cada Pokémon
+const CRISTAL = { reflect: ["22,74,168", "92,168,255", "222,240,255"], lightscreen: ["158,96,0", "255,196,40", "255,247,210"], safeguard: ["24,120,92", "90,226,176", "226,255,243"], mist: ["78,96,128", "186,206,232", "246,250,255"], luckychant: ["160,48,110", "255,138,196", "255,232,244"] }, HOJAS = new Map(), MEDIDAS = new Map();
+function hojaCristal(q, w, h, tipo) {                  // tipo: "delante" del Pokémon (casi limpio), "atras", o "marco" (el segundo, que solo asoma)
+  const k = [q, w, h, tipo].join(); if (HOJAS.has(k)) return HOJAS.get(k);
+  const l = document.createElement("canvas"), x = l.getContext("2d"), [os, me, cl] = CRISTAL[q], [fondo, veta] = { delante: [.1, .3], atras: [.24, .55], marco: [0, 0] }[tipo]; l.width = w; l.height = h;
+  const pinta = (c, a, ...r) => { x.fillStyle = `rgba(${c},${a})`; x.fillRect(...r); };
+  if (fondo) {
+    pinta(me, fondo, 4, 2, w - 8, h - 4);
+    for (const [de, a, f, c] of [[.17, .21, 1, cl], [.24, .25, 1, cl], [.42, .5, .8, cl], [.5, .51, .8, me], [.57, .582, 1, cl], [.79, .86, .7, cl]]) for (let y = 2; y < h - 2; y++) {
+      const i = Math.max(4, Math.round((w + h) * de) - y), j = Math.min(w - 4, Math.max(Math.round((w + h) * a), Math.round((w + h) * de) + 1) - y); if (j > i && !(de === .57 && i < w * .6)) pinta(c, veta * f, i, y, j - i, 1);
+    }
+  }
+  for (const [n, c, a] of [[3, me, .5], [2, me, .8]]) { pinta(c, a, n, 2, 1, h - 4); pinta(c, a, w - 1 - n, 2, 1, h - 4); }
+  pinta(cl, .92, 1, 1, w - 2, 1); pinta(cl, .92, 1, h - 2, w - 2, 1); pinta(cl, .92, 1, 2, 1, h - 4); pinta(cl, .92, w - 2, 2, 1, h - 4);
+  pinta(os, .92, 1, 0, w - 2, 1); pinta(os, .92, 1, h - 1, w - 2, 1); pinta(os, .92, 0, 1, 1, h - 2); pinta(os, .92, w - 1, 1, 1, h - 2);
+  HOJAS.set(k, l.toDataURL()); return HOJAS.get(k);
+}
+function medida(im) {                                  // lo que ocupa de verdad el dibujo dentro de sus 80x80: [izquierda, arriba, derecha, abajo]
+  const k = im.src, no = [8, 16, 72, 80]; if (MEDIDAS.has(k)) return MEDIDAS.get(k); if (!im.complete || !im.naturalWidth) return no;
+  try {
+    const l = document.createElement("canvas"), x = l.getContext("2d", { willReadFrequently: true }); l.width = l.height = 80; x.drawImage(im, 0, 0, 80, 80);
+    const d = x.getImageData(0, 0, 80, 80).data, m = [80, 80, 0, 0]; for (let i = 0; i < 6400; i++) if (d[i * 4 + 3] > 40) { const a = i % 80, b = i / 80 | 0; m[0] = Math.min(m[0], a); m[1] = Math.min(m[1], b); m[2] = Math.max(m[2], a + 1); m[3] = Math.max(m[3], b + 1); }
+    MEDIDAS.set(k, m[2] ? m : no); return MEDIDAS.get(k);
+  } catch { return no; }
+}
+function sitioCristal(L, n) {
+  const im = caja(L).querySelector(".sprite"), [a, b, c, d] = medida(im), baja = parseFloat(im.style.getPropertyValue("--baja")) || 0;
+  const w = Math.max(50, Math.min(88, c - a + 12)), pie = L === "p1" ? 80 : Math.min(86, d + baja + 4), h = Math.max(L === "p1" ? 56 : 50, Math.min(pie - (L === "p1" ? -8 : 1) - 5 * (n - 1), pie - (b + baja) + 7));      // sin salirse de la escena por arriba
+  return { w, h, x: Math.round((a + c - w) / 2), y: pie - h };
+}
 // El cristal brilla cuando frena un golpe: Reflejo, los físicos; Pantalla de Luz, los especiales (los críticos lo atraviesan)
 function frenar(L, g) {
   const e = g && !g.critico && caja(L).querySelector(`.barrera[data-q="${{ Physical: "reflect", Special: "lightscreen" }[g.clase]}"]`);
@@ -456,13 +486,15 @@ function ponerCampo() {
       const que = t === "spikes" ? "pua" : t === "toxicspikes" ? "toxica" : "roca" + n;
       (y < (L === "p1" ? 68 : 76) ? atras : delante).set(t + i, [`trampa ${t}`, `--x:${x};--y:${y};--n:${i};--w:${ANCHO_TRAMPA[que] * (L === "p1" ? 1.35 : 1)}`, `<img src="img/platino/campo_${que}_${lugar}.png" alt="">`]);
     });
-    const pant = PANTALLAS.filter((q) => F[q]);
+    const pant = PANTALLAS.filter((q) => F[q]), z = pant.length ? sitioCristal(L, pant.length) : null;
     // el cristal está entre los dos: el del rival, delante de él; el tuyo, detrás de tu Pokémon (lo ves de espaldas), así no lo tiñe
-    pant.forEach((q, i) => (L === "p1" ? atras : delante).set(q, ["barrera", `--n:${i}`, `<img src="img/platino/cristal_${q}_${lugar}.webp" alt=""><b></b>`]));
+    pant.forEach((q, i) => (L === "p1" ? atras : delante).set(q, ["barrera", `--n:${i};--x:${z.x};--y:${z.y};--w:${z.w};--h:${z.h}`, `<img alt=""><b></b>`]));
     igualar(capaCampo(c, "atras"), atras); igualar(capaCampo(c, "delante"), delante);
+    pant.forEach((q, i) => { const g = c.querySelector(`.barrera[data-q="${q}"] img`), s = hojaCristal(q, z.w, z.h, i ? "marco" : L === "p1" ? "atras" : "delante"); if (g.src !== s) g.src = s; });
     const hay = Object.keys(F).map((q) => (TRAMPAS[q] ? { spikes: "Púas", toxicspikes: "Púas Tóxicas", stealthrock: "Trampa Rocas" }[q] + (F[q] > 1 ? ` (${F[q]} capas)` : "") : `${CAMPO_ES[q]}: ${turnosEs(quedan(F[q]))}`));
     let r = c.querySelector(".r-duran");
     if (!r) { r = document.createElement("div"); r.className = "r-duran"; r.setAttribute("role", "img"); c.querySelector(".r-hab").before(r); }
+    r.classList.toggle("junto", !!z); if (z) r.style.cssText = `--izq:${z.x - (pant.length - 1) * 5};--der:${z.x + z.w + (pant.length - 1) * 5};--y:${Math.max(L === "p1" ? 15 : 3, z.y)}`;      // los turnos, pegados al cristal
     r.hidden = !hay.length; r.setAttribute("aria-label", hay.join(". "));
     igualar(r, new Map(Object.keys(F).filter((q) => CAMPO_ES[q]).map((q) => [q + quedan(F[q]), ["dura " + q, "", `<img src="img/platino/campo_e_${q}.png" alt="">${chapaCampo(quedan(F[q]))}`]])));
   }
@@ -597,7 +629,7 @@ async function ponerPoke(L, e, { nombre, nivel, sexo, ps, max, estado, tipos }) 
   const s = c.querySelector(".sexo"); s.textContent = { F: "♀", M: "♂" }[sexo] || ""; s.className = "sexo " + (sexo || "").toLowerCase();
   P.ver[L] = { ...P.ver[L], ps: undefined }; ponerPS(L, ps, max, estado); if (L === "p2") ponerTipos(tipos);      // 21/12: el que entra no anima desde los PS del anterior
   Object.assign(P.ver[L], { boosts: {}, duran: new Set() }); ponerEtiquetas(L);
-  c.classList.remove("vacia"); im.classList.remove("fuera", "ko");
+  c.classList.remove("vacia"); im.classList.remove("fuera", "ko"); if (P.campo) ponerCampo();      // el cristal se ajusta al que entra
   return true;
 }
 const apuntarVisto = (x, y) => { const n = lado(x) + nom(x).replace(" enemigo", ""); (P.visto[n] = P.visto[n] || { movs: new Set() }).movs.add(y); };
@@ -1156,7 +1188,6 @@ function abrirPantalla(intento) {
   if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); aparte(true); $("r-salir").focus({ preventScroll: true }); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
   ponerTanteoCombate();
   P.fotos = P.fotos || ["gana", "pierde"].map((x) => Object.assign(new Image(), { src: `img/renclot_${x}.webp` }));      // la foto del cartel final, lista antes de que haga falta
-  setTimeout(() => { P.cristales = P.cristales || ["lejos", "cerca"].flatMap((d) => ["reflect", "lightscreen", "forma"].map((q) => Object.assign(new Image(), { src: `img/platino/cristal_${q}_${d}.webp` }))); }, 4000);      // listos antes de la primera pantalla
   SON.abrir(); SON.musica("cintia"); SON.preparar(P.R.b.sides.flatMap((s) => s.pokemon.filter((p) => !p.oculto).map((p) => p.species.num)));      // remoto: sin los ocultos
 }
 async function abrirRapido() {

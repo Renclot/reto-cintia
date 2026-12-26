@@ -361,21 +361,22 @@ button.hueco:focus-visible { outline: 2px solid #fff; outline-offset: 0; z-index
 .trampa img { position: absolute; left: 0; bottom: 0; width: 100%; image-rendering: pixelated; animation: r-cae-trampa .32s calc(var(--n) * 45ms) both cubic-bezier(.4, 0, .9, .6); }
 @keyframes r-cae-trampa { from { translate: 0 calc(-46 * var(--p)); opacity: 0; } }
 .r-duran { --u: calc(var(--kc) * 1px); z-index: 3; width: auto; height: auto; left: auto; right: calc(100% - var(--xe) + 1 * var(--p)); top: calc(var(--te) + 3 * var(--p)); display: grid; gap: calc(2 * var(--u)); justify-items: end; } #r-yo .r-duran { right: auto; left: calc(var(--xy) + 84 * var(--p)); bottom: auto; top: calc(100% - 50 * var(--p)); justify-items: start; }
+#r-ella .r-duran.junto { right: calc(100% - var(--xe) - (var(--izq) - 2) * var(--p)); top: calc(var(--te) + var(--y) * var(--p)); } #r-yo .r-duran.junto { left: calc(var(--xy) + (var(--der) + 2) * var(--p)); top: calc(100% - (80 - var(--y)) * var(--p)); }
 .r-duran[hidden] { display: none; } .dura { display: flex; align-items: center; } .dura img { width: calc(11 * var(--u)); height: calc(12 * var(--u)); image-rendering: pixelated; } .dura .chapa { --u: calc(var(--kc) * 1px); margin-left: calc(-1 * var(--u)); }
 .entrada .r-campo, .entrada .r-duran { opacity: 0; }
-/* las pantallas: una hoja de cristal en perspectiva, apoyada en la peana entre los dos (cristal.py) */
-.barrera { opacity: calc(1 - var(--n) * .16); width: calc(96 * var(--p)); height: calc(112 * var(--p)); left: calc((-24 - var(--n) * 10) * var(--p)); top: calc((-9 + var(--n) * 2) * var(--p)); animation: r-cristal .42s both cubic-bezier(.2, .9, .3, 1); }
-#r-yo .barrera { left: calc((23 + var(--n) * 11) * var(--p)); top: calc((-20 - var(--n) * 3) * var(--p)); z-index: calc(5 - var(--n)); --forma: url(img/platino/cristal_forma_cerca.webp); }
-.barrera img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.barrera b { inset: 0; -webkit-mask: var(--forma, url(img/platino/cristal_forma_lejos.webp)) 0 0 / 100% 100%; mask: var(--forma, url(img/platino/cristal_forma_lejos.webp)) 0 0 / 100% 100%; overflow: hidden; }
-.barrera b::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5) 60%, rgba(255, 255, 255, .1) 72%, transparent); transform: translateX(-160%) skewX(-24deg); animation: r-brillo 5.5s calc(.35s + var(--n) * .5s) infinite ease-in-out; }
-.barrera b::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 46% 52%, #fff, rgba(255, 255, 255, .55) 30%, transparent 68%); opacity: 0; }
-.barrera.frena img { animation: r-frena .42s ease-out; } .barrera.frena b::after { animation: r-destello .42s ease-out; }
-.barrera.cae { animation: r-cristal-cae .4s both ease-in; }
-@keyframes r-cristal { from { opacity: 0; transform: translateY(16%) scaleY(.25); } } #r-escena .barrera { transform-origin: 50% 84%; }
-@keyframes r-cristal-cae { 25% { opacity: 1; filter: brightness(1.7); } to { opacity: 0; transform: translateY(10%) scaleY(.6); } }
-@keyframes r-brillo { 22%, to { transform: translateX(400%) skewX(-24deg); } }
-@keyframes r-frena { 18% { filter: brightness(1.55) saturate(1.3); translate: -2% 0; } 45% { translate: 1% 0; } }
-@keyframes r-destello { 15% { opacity: .85; } }
-@media (max-width: 799px) and (orientation: portrait) { #r-juego.platino #r-ella .r-campo { top: calc(11 * var(--p)); --dy: -3; } #r-juego.platino #r-ella .r-duran { top: calc(38 * var(--p)); } #r-juego.platino #r-yo .r-campo { top: calc(73 * var(--p)); bottom: auto; --dy: -7; } #r-juego.platino #r-yo .r-duran { top: calc(70 * var(--p)); } }
+/* 27/12 (Pau): el cristal es el del propio juego, plano, de frente y a píxeles (hojaCristal en rapido_ui.js), a la medida del Pokémon. Del segundo solo asoma el marco */
+.barrera { width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); left: calc((var(--x) - var(--n) * 5) * var(--p)); top: calc((var(--y) - var(--n) * 5) * var(--p)); z-index: calc(5 - var(--n)); overflow: hidden; animation: r-cristal .36s both steps(6); }
+#r-yo .barrera { left: calc((var(--x) + var(--n) * 5) * var(--p)); }
+.barrera img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.barrera b { inset: calc(2 * var(--p)); overflow: hidden; }
+.barrera b::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%; background: linear-gradient(135deg, transparent 38%, rgba(255, 255, 255, .34) 38% 50%, transparent 50% 54%, rgba(255, 255, 255, .34) 54% 57%, transparent 57%); animation: r-brillo 6s calc(.3s + var(--n) * .4s) infinite steps(48); }
+.barrera b::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; }
+.barrera.frena img { animation: r-frena .4s steps(5); } .barrera.frena b::after { animation: r-destello .4s steps(5); }
+.barrera.cae { animation: r-cristal-cae .4s both steps(5); }
+@keyframes r-cristal { from { opacity: 0; transform: scaleX(.06); filter: brightness(2.4); } 60% { opacity: 1; transform: none; filter: brightness(1.8); } }
+@keyframes r-cristal-cae { 30% { opacity: 1; filter: brightness(2); } to { opacity: 0; transform: scaleX(.06); } }
+@keyframes r-brillo { 24%, to { transform: translateX(270%); } }
+@keyframes r-frena { 20% { filter: brightness(1.5); } }
+@keyframes r-destello { 20% { opacity: .6; } }
+@media (max-width: 799px) and (orientation: portrait) { #r-juego.platino #r-ella .r-campo { top: calc(11 * var(--p)); --dy: -3; } #r-juego.platino #r-ella .r-duran { top: calc(38 * var(--p)); } #r-juego.platino #r-yo .r-campo { top: calc(73 * var(--p)); bottom: auto; --dy: -7; } #r-juego.platino #r-ella .r-duran.junto { right: calc(100% - var(--xe) + 1 * var(--p)); top: calc(38 * var(--p)); } #r-juego.platino #r-yo .r-duran { top: calc(70 * var(--p)); } #r-juego.platino #r-yo .r-duran.junto { top: calc((73 + var(--y)) * var(--p)); } }
 @media (prefers-reduced-motion: reduce) { .r-campo, .r-campo *, .r-campo *::before { animation: none !important; } }
