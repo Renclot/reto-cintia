@@ -1,96 +1,93 @@
 {
- "fecha": "2026-12-25",
- "dia": 15,
+ "fecha": "2026-12-26",
+ "dia": 16,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Infernape",
-   "especie": 392,
-   "pid": 1256970749,
+   "n": "Relicanth",
+   "especie": 369,
+   "pid": 355037187,
    "t": [
-    "Fuego",
-    "Lucha"
+    "Agua",
+    "Roca"
    ],
    "ataques": [
-    "Envite Ígneo",
-    "Avalancha",
-    "A Bocajarro",
-    "Fuego Fatuo"
-   ]
-  },
-  {
-   "n": "Bastiodon",
-   "especie": 411,
-   "pid": 1662552408,
-   "t": [
-    "Roca",
-    "Acero"
-   ],
-   "ataques": [
-    "Cañón Resplandor",
-    "Avalancha",
-    "Tormenta Arena",
+    "Testarazo",
+    "Doble Filo",
+    "Bostezo",
     "Trampa Rocas"
    ]
   },
   {
-   "n": "Kabutops",
-   "especie": 141,
-   "pid": 225225979,
+   "n": "Zapdos",
+   "especie": 145,
+   "pid": 1673283155,
    "t": [
-    "Roca",
+    "Eléctrico",
+    "Volador"
+   ],
+   "ataques": [
+    "Trueno",
+    "Poder Pasado",
+    "Chispazo",
+    "Respiro"
+   ]
+  },
+  {
+   "n": "Absol",
+   "especie": 359,
+   "pid": 997349643,
+   "t": [
+    "Siniestro"
+   ],
+   "ataques": [
+    "Golpe Bajo",
+    "Ataque Rápido",
+    "Psicocorte",
+    "Golpe Aéreo"
+   ]
+  },
+  {
+   "n": "Milotic",
+   "especie": 350,
+   "pid": 1406132667,
+   "t": [
     "Agua"
    ],
    "ataques": [
-    "Roca Afilada",
-    "Golpe Aéreo",
-    "Tijera X",
-    "Danza Lluvia"
+    "Hidrobomba",
+    "Rayo Hielo",
+    "Pulso Dragón",
+    "Recuperación"
    ]
   },
   {
-   "n": "Venusaur",
-   "especie": 3,
-   "pid": 3536436199,
+   "n": "Chimecho",
+   "especie": 358,
+   "pid": 2581361301,
    "t": [
-    "Planta",
-    "Veneno"
-   ],
-   "ataques": [
-    "Energibola",
-    "Doble Filo",
-    "Drenadoras",
-    "Fotosíntesis"
-   ]
-  },
-  {
-   "n": "Starmie",
-   "especie": 121,
-   "pid": 624523521,
-   "t": [
-    "Agua",
     "Psíquico"
    ],
    "ataques": [
     "Psíquico",
-    "Trueno",
-    "Cascada",
-    "Reflejo"
+    "Onda Voltio",
+    "Energibola",
+    "Bola Sombra"
    ]
   },
   {
-   "n": "Mantine",
-   "especie": 226,
-   "pid": 1220331013,
+   "n": "Noctowl",
+   "especie": 164,
+   "pid": 3504208818,
    "t": [
-    "Agua",
+    "Normal",
     "Volador"
    ],
    "ataques": [
-    "Surf",
-    "Rayo Hielo",
-    "Rayo Señal",
-    "Agilidad"
+    "Tajo Aéreo",
+    "Bola Sombra",
+    "Viento Plata",
+    "Reflejo"
    ]
   }
  ]
