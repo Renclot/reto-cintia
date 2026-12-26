@@ -44,6 +44,7 @@ const DICE = {
   "-activate": { trapped: (x) => `¡${El(x)} no puede huir!`, beatup: (x, l) => { const o = (l.find((z) => z.startsWith("[of]")) || "").slice(4).trim(); return o ? `¡Ataca ${o.replace(/^p\d\w?: /, "")}!` : ""; }, magnitude: (x, l) => `¡Magnitud ${l[3]}!`, bide: (x) => `¡${El(x)} está acumulando energía!`,
     trick: () => "¡Se han cambiado los objetos!", switcheroo: () => "¡Se han cambiado los objetos!", healbell: () => "¡Suena una campana!", skillswap: () => "¡Se han cambiado las habilidades!", mindreader: (x) => `¡${El(x)} ha fijado el blanco!`, lockon: (x) => `¡${El(x)} ha fijado el blanco!`,
     mimic: (x, l) => `¡${El(x)} ha aprendido ${efecto(l[3])}!`, sketch: (x, l) => `¡${El(x)} ha aprendido ${efecto(l[3])}!`, spite: (x, l) => (l[3] && l[4] ? `¡${efecto(l[3])} pierde ${l[4]} PP!` : ""), quickclaw: (x) => `¡${El(x)} se adelanta con su Garra Rápida!`, custapberry: (x) => `¡${El(x)} se adelanta con su Baya Chiri!`,
+    pursuit: () => "", safeguard: (x) => `¡Velo Sagrado protege ${a(x)}!`, mist: (x) => `¡Neblina protege ${a(x)}!`, ingrain: (x) => `¡${El(x)} no se mueve: ha echado raíces!`, shedskin: (x) => `¡${El(x)} ha mudado la piel!`, grudge: (x, l) => (l[3] ? `¡${efecto(l[3])} se queda sin PP!` : ""),
     endure: (x) => `¡${El(x)} ha aguantado el golpe!`, destinybond: (x) => `¡${El(x)} se lleva a su rival con él!`, snatch: (x) => `¡${El(x)} ha robado el movimiento!`, magiccoat: (x) => `¡${El(x)} devuelve el movimiento!` },
   "-singleturn": { protect: () => "", detect: () => "", roost: () => "", endure: (x) => `¡${El(x)} se prepara para aguantar!`, focuspunch: (x) => `¡${El(x)} se está concentrando!`, magiccoat: (x) => `¡${El(x)} se cubre con una capa!`, snatch: (x) => `¡${El(x)} espera para robar un movimiento!`, followme: () => "" },
   "-singlemove": { destinybond: (x) => `¡${El(x)} quiere llevarse a su rival con él!`, grudge: (x) => `¡${El(x)} guarda rencor!`, rage: (x) => `¡${El(x)} se está enfureciendo!` } };
@@ -63,7 +64,7 @@ function frase(l) {
   if (l.includes("[silent]")) return "";
   const hab = desde.startsWith("ability") ? ` (${efecto(desde)}${of && of !== x ? " " + de(of) : ""})` : "", ef = (y || "").replace(/^(move|ability|item): ?/, "");
   switch (k) {
-    case "drag": return `¡Sale ${nom(x).replace(" enemigo", "")} a la fuerza!`;
+    case "drag": return `¡${El(x)} sale a la fuerza!`;
     case "switch": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡${rivalDe()} saca a ${nom(x).replace(" enemigo", "")}!`;
     case "move": return `¡${El(x)} usó ${efecto(y)}!`;
     case "faint": return `¡${El(x)} se ha debilitado!`;
@@ -136,8 +137,9 @@ function frase(l) {
     case "-singleturn": case "-singlemove": return dice(k, l);
     case "-prepare": return `¡${El(x)} se prepara para ${efecto(y)}!`;
     case "-sidestart": if (TRAMPA_ES[aId(y)]) return `${TRAMPA_ES[aId(y)][0]} alrededor de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)}!`;
+      if (aId(y) === "tailwind") return `¡Sopla viento a favor de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)}!`;
       return `${efecto(y)} protege ${lado(x) === "p1" ? "a tu equipo" : `al equipo de ${rivalDe()}`}.`;
-    case "-sideend": return TRAMPA_ES[aId(y)] ? `${TRAMPA_ES[aId(y)][1]} de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)} han desaparecido.` : `${efecto(y)} de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)} se ha acabado.`;
+    case "-sideend": return TRAMPA_ES[aId(y)] ? `${TRAMPA_ES[aId(y)][1]} de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)} han desaparecido.` : `Se ha acabado el efecto de ${efecto(y)} en ${deQuien(x)}.`;
     case "-fieldstart": return `¡${efecto(x)}!`;
     case "-fieldend": return `Se acaba ${efecto(x)}.`;
     case "-formechange": return `¡${El(x)} ha cambiado de forma${hab}!`;
@@ -390,12 +392,13 @@ const TRAMPAS = { spikes: 3, toxicspikes: 2, stealthrock: 1 }, DURA3 = { tailwin
 const PANTALLAS = ["reflect", "lightscreen", "safeguard", "mist", "luckychant"];
 const CAMPO_ES = { reflect: "Reflejo", lightscreen: "Pantalla de Luz", safeguard: "Velo Sagrado", mist: "Neblina", tailwind: "Viento Afín", luckychant: "Conjuro", trickroom: "Espacio Raro", gravity: "Gravedad" };
 const CHAPAS_CAMPO = {"reflect": [0, 0, 48], "lightscreen": [49, 0, 32], "safeguard": [82, 0, 30], "mist": [113, 0, 46], "tailwind": [0, 13, 40], "luckychant": [41, 13, 48], "trickroom": [90, 13, 38], "gravity": [0, 26, 54], "1": [55, 26, 11], "2": [67, 26, 12], "3": [80, 26, 12], "4": [93, 26, 12], "5": [106, 26, 12], "6": [119, 26, 12], "7": [132, 26, 12], "8": [145, 26, 12], "1-4": [0, 39, 21], "2-5": [22, 39, 22], "3-6": [45, 39, 22], "4-7": [68, 39, 22], "5-8": [91, 39, 22], "∞": [114, 39, 16]};
-const campoVacio = () => ({ p1: {}, p2: {}, todo: {}, clima: null, mueve: "", ult: "" });
+const campoVacio = () => ({ p1: {}, p2: {}, todo: {}, clima: null, mueve: "", quien: "", ult: "", lleva: {} });
 function cuentaNueva(que, quien) {
   const roca = CON_ROCA[que], base = DURA3[que] ? 3 : 5;
   if (!roca) return { van: 0, min: base, max: base };
-  const p = P.R.b.sides[quien === "p1" ? 0 : 1].active[0], v = quien === "p2" && p && P.visto["p2" + p.name];
-  const lleva = quien === "p1" ? (p ? aId(p.item) : null) : v && v.obj && !v.obj.gastado ? aId(v.obj.n) : null;
+  const C = P.campo, n = C.mueve === quien ? C.quien : "", ya = C.lleva[quien + n], v = P.visto["p2" + n];      // quien lo puso, no quien está ahora en el campo: al volver a un combate a medias puede ser otro
+  const p = P.R.b.sides[quien === "p1" ? 0 : 1].pokemon.find((q) => q.name === n);
+  const lleva = ya !== undefined ? ya : quien === "p1" ? (p ? aId(p.set.item) : null) : v && v.obj && !v.obj.gastado ? aId(v.obj.n) : null;
   return lleva === null ? { van: 0, min: 5, max: 8 } : lleva === roca ? { van: 0, min: 8, max: 8 } : { van: 0, min: 5, max: 5 };
 }
 // "3", "4-7" o "∞". Si ya tendría que haberse acabado y sigue, es que llevaba la roca
@@ -406,7 +409,9 @@ function quedan(c) {
 }
 function seguirCampo([k, x, y, ...r]) {
   const C = (P.campo = P.campo || campoVacio()), id = aId(y), F = C[lado(x || "")];
-  if (k === "move") { C.mueve = lado(x); C.ult = id; }
+  if (k === "move") { C.mueve = lado(x); C.quien = nom(x).replace(" enemigo", ""); C.ult = id; }
+  else if (k === "-item") C.lleva[lado(x) + nom(x).replace(" enemigo", "")] = id;
+  else if (k === "-enditem") C.lleva[lado(x) + nom(x).replace(" enemigo", "")] = "";
   else if (k === "switch" || k === "drag") C.ult = "";
   else if (k === "-weather") {
     if (x === "none") C.clima = null;
@@ -428,7 +433,7 @@ const CUANTAS = { spikes: 2, toxicspikes: 2, stealthrock: 4 };
 function ponerCampo() {
   for (const L of ["p1", "p2"]) {
     const F = P.campo ? P.campo[L] : {}, c = caja(L); let d = c.querySelector(".r-campo");
-    if (!d) { d = document.createElement("div"); d.className = "r-campo"; d.setAttribute("aria-hidden", "true"); c.querySelector(".sprite").after(d); }
+    if (!d) { d = document.createElement("div"); d.className = "r-campo"; d.setAttribute("role", "img"); c.querySelector(".sprite").after(d); }
     const quiero = new Map();
     for (const t in TRAMPAS) if (F[t]) SITIOS[t].slice(0, CUANTAS[t] * F[t]).forEach(([x, y, n], i) => quiero.set(t + i, [`trampa ${t}`, `--x:${x};--y:${y};--n:${i};--w:${t === "spikes" ? 13 : t === "toxicspikes" ? 15 : [17, 13, 10][n - 1]}`, `campo_${t === "spikes" ? "pua" : t === "toxicspikes" ? "toxica" : "roca" + n}.png`]));
     PANTALLAS.filter((q) => F[q]).forEach((q, i) => quiero.set(q, ["pantalla", `--n:${i}`, `campo_${q}.png`]));
@@ -438,6 +443,8 @@ function ponerCampo() {
       if (!e) { e = new Image(); e.alt = ""; e.dataset.q = q; e.className = clase; e.src = "img/platino/" + img; d.append(e); }
       e.style.cssText = estilo;
     }
+    const hay = Object.keys(F).map((q) => (TRAMPAS[q] ? { spikes: "púas", toxicspikes: "púas tóxicas", stealthrock: "Trampa Rocas" }[q] + (F[q] > 1 ? ` (${F[q]} capas)` : "") : `${CAMPO_ES[q]}, ${turnosEs(quedan(F[q]))}`));
+    d.hidden = !hay.length; d.setAttribute("aria-label", hay.join(". "));      // para quien juega con lector de pantalla
     if (P.ver[L] && P.ver[L].boosts) ponerEtiquetas(L);
   }
 }
