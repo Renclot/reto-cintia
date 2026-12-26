@@ -349,3 +349,16 @@ button.hueco:focus-visible { outline: 2px solid #fff; outline-offset: 0; z-index
 #r-juego.abre .r-ataques { grid-auto-rows: auto; } .abre .r-cintia { opacity: 1; transform: none; } #r-juego.abre .r-bolas { visibility: hidden; } .abre #r-otra { visibility: hidden; }
 #r-juego.platino .r-ataques .r-saca.este { background: #fff; color: var(--tinta); }
 .r-ataques .r-va { grid-column: 1 / -1; min-height: 52px; background: var(--oro); color: var(--tinta); align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
+/* 26/12 (Pau): turnos que quedan, pantallas y trampas a la vista (ponerCampo en rapido_ui.js; dibujos: campo_batalla.py, sacados de las partículas del juego) */
+.sprite.quieto { transition: none !important; }
+.chapa.de-campo { background-image: url(img/platino/campo_chapas.png); background-size: calc(160 * var(--u)) calc(52 * var(--u)); } .turnos { display: inline-flex; padding: 0 !important; background: none !important; } .turnos .chapa + .chapa { margin-left: calc(-1 * var(--u)); }
+.r-turnos { position: absolute; right: 0; top: 100%; min-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: calc(1 * var(--p)); } .r-turnos > .chapa { margin-right: calc(17 * var(--s) - var(--w) * var(--p) / 2); } .r-turnos .chapa { --u: var(--p); }
+#r-juego.platino .r-clima.sin { height: 0; }
+.r-campo { z-index: 1; width: var(--l); height: var(--l); pointer-events: none; left: var(--xe); top: var(--te); } #r-yo .r-campo { left: var(--xy); top: auto; bottom: 0; --dy: -6; }
+.r-campo img { position: absolute; image-rendering: pixelated; }
+.r-campo .trampa { left: calc(var(--x) * var(--p)); top: calc((var(--y) + var(--dy, 0)) * var(--p)); width: calc(var(--w) * var(--p)); height: auto; animation: r-cae-trampa .35s calc(var(--n) * 50ms) both cubic-bezier(.3, 0, .7, 1); }
+.r-campo .pantalla { left: calc((4 - var(--n) * 5) * var(--p)); top: calc((8 + var(--n) * 4) * var(--p)); width: calc(64 * var(--p)); height: calc(72 * var(--p)); animation: r-pantalla-sale .4s steps(5) both; } #r-yo .pantalla { left: calc((16 + var(--n) * 5) * var(--p)); top: calc((2 - var(--n) * 4) * var(--p)); }
+@keyframes r-cae-trampa { from { translate: 0 -60px; opacity: 0; } } @keyframes r-pantalla-sale { from { transform: scaleX(.1); opacity: 0; } }
+.entrada .r-campo { opacity: 0; }
+@media (max-width: 799px) and (orientation: portrait) { #r-juego.platino #r-ella .r-campo { top: calc(11 * var(--p)); --dy: -9; } #r-juego.platino #r-yo .r-campo { top: calc(73 * var(--p)); bottom: auto; --dy: -17; } }
+@media (prefers-reduced-motion: reduce) { .r-campo img { animation: none !important; } }

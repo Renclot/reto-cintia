@@ -533,7 +533,7 @@ const ANIM = (() => {
         requestAnimationFrame(tic);
       });
     } finally {
-      for (const i of [yo, ella]) i.style.translate = i.style.scale = i.style.rotate = i.style.visibility = ""; if (/^(roar|whirlwind)$/.test(id) && st[otro].h && !corta && sigo()) im[otro].style.visibility = "hidden"; tierra(0);      // el echado no vuelve a asomar: ponerPoke enseña al siguiente
+      for (const i of [yo, ella]) i.style.translate = i.style.scale = i.style.rotate = i.style.visibility = ""; if (/^(roar|whirlwind)$/.test(id) && st[otro].h && !corta && sigo() && !im[otro].classList.contains("fuera")) im[otro].style.visibility = "hidden"; tierra(0);      // el echado no vuelve a asomar: ponerPoke enseña al siguiente
       escena.style.backgroundPosition = ""; cuadroF.style.translate = ""; cuadroF.style.backgroundPositionY = "";
       tapa.style.opacity = 0; tapa.dataset.v = 0; cuadroF.style.opacity = 0; if (gl) { gl.clear(gl.COLOR_BUFFER_BIT); for (const s of [sil.yo, sil.ella]) if (s) for (const x of [s, ...Object.values(s.mos || {})]) if (x.gl) gl.deleteTexture(x.gl); }
       for (const x of capas) x.remove(); lienzo.remove(); velo.remove(); enCurso = null; hecho(true);
@@ -543,5 +543,5 @@ const ANIM = (() => {
   }
   // Pase lo que pase aquí, el combate sigue: si algo falla, sin animación y limpio
   const seguro = (...a) => jugar(...a).catch((x) => { console.error(x); for (const n of document.querySelectorAll(".r-velo, .r-anim, .r-capa")) n.remove(); enCurso = null; return false; });
-  return { jugar: seguro, GUIONES, tiene, libro: () => LIBRO, traer: (ids) => { if (!quieto()) libro().then(() => { for (const id of ids) if (tiene(id)) traer(id); }); }, leerSpa, leerGuion };
+  return { jugar: seguro, fin: () => enCurso || Promise.resolve(), GUIONES, tiene, libro: () => LIBRO, traer: (ids) => { if (!quieto()) libro().then(() => { for (const id of ids) if (tiene(id)) traer(id); }); }, leerSpa, leerGuion };
 })();

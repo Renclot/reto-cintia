@@ -31,13 +31,40 @@ const CLIMA = {
   SunnyDay: ["¡El sol pega fuerte!", "Sigue pegando el sol.", "El sol vuelve a lo normal."],
   Sandstorm: ["¡Se ha levantado una tormenta de arena!", "La tormenta de arena arrecia.", "La tormenta de arena amaina."],
   Hail: ["¡Ha empezado a granizar!", "Sigue granizando.", "Ha dejado de granizar."] };
+// Lo que hace cada efecto, dicho como en el juego. Antes salía «X: Mofa.» justo después de «¡Y usó Mofa!» y parecía repetido (26/12)
+const DICE = {
+  "-start": { taunt: (x) => `¡${El(x)} ha caído en la provocación!`, torment: (x) => `¡${El(x)} no puede repetir ataque!`, embargo: (x) => `¡${El(x)} no puede usar objetos!`, healblock: (x) => `¡${El(x)} no puede curarse!`,
+    magnetrise: (x) => `¡${El(x)} levita!`, aquaring: (x) => `¡${El(x)} se rodea de un manto de agua!`, ingrain: (x) => `¡${El(x)} ha echado raíces!`, focusenergy: (x) => `¡${El(x)} se está concentrando!`, charge: (x) => `¡${El(x)} se carga de energía!`,
+    powertrick: (x) => `¡${El(x)} cambia su Ataque por su Defensa!`, foresight: (x) => `¡${El(x)} ha sido identificado!`, miracleeye: (x) => `¡${El(x)} ha sido identificado!`, futuresight: (x) => `¡${El(x)} ha previsto un ataque!`, doomdesire: (x) => `¡${El(x)} ha pedido un deseo oculto!`,
+    bide: (x) => `¡${El(x)} está acumulando energía!`, uproar: (x, l) => (l.includes("[upkeep]") ? "" : `¡${El(x)} ha montado un alboroto!`), slowstart: (x) => `¡${El(x)} no está a tope!`, watersport: () => "¡El fuego pierde fuerza!", mudsport: () => "¡La electricidad pierde fuerza!",
+    nightmare: (x) => `¡${El(x)} tiene una pesadilla!`, curse: (x) => `¡${El(x)} está maldito!`, imprison: (x) => `¡${El(x)} ha sellado ataques del rival!`, stockpile1: (x) => `¡${El(x)} ha reservado 1!`, stockpile2: (x) => `¡${El(x)} ha reservado 2!`, stockpile3: (x) => `¡${El(x)} ha reservado 3!` },
+  "-end": { taunt: (x) => `${El(x)} ya no está provocado.`, magnetrise: (x) => `${El(x)} ha dejado de levitar.`, uproar: (x) => `${El(x)} se ha calmado.`, slowstart: (x) => `¡${El(x)} ya está a tope!`, bide: (x) => `¡${El(x)} suelta la energía!`, stockpile: () => "",
+    futuresight: (x) => `¡${El(x)} recibe la Premonición!`, doomdesire: (x) => `¡${El(x)} recibe el Deseo Oculto!`, powertrick: (x) => `${El(x)} recupera su Ataque y su Defensa.`, encore: (x) => `${El(x)} ya puede cambiar de ataque.`, disable: (x) => `${El(x)} ya puede usar todos sus ataques.`,
+    embargo: (x) => `${El(x)} ya puede usar objetos.`, healblock: (x) => `${El(x)} ya puede curarse.`, torment: (x) => `${El(x)} ya puede repetir ataque.` },
+  "-activate": { trapped: (x) => `¡${El(x)} no puede huir!`, beatup: (x, l) => { const o = (l.find((z) => z.startsWith("[of]")) || "").slice(4).trim(); return o ? `¡Ataca ${o.replace(/^p\d\w?: /, "")}!` : ""; }, magnitude: (x, l) => `¡Magnitud ${l[3]}!`, bide: (x) => `¡${El(x)} está acumulando energía!`,
+    trick: () => "¡Se han cambiado los objetos!", switcheroo: () => "¡Se han cambiado los objetos!", healbell: () => "¡Suena una campana!", skillswap: () => "¡Se han cambiado las habilidades!", mindreader: (x) => `¡${El(x)} ha fijado el blanco!`, lockon: (x) => `¡${El(x)} ha fijado el blanco!`,
+    mimic: (x, l) => `¡${El(x)} ha aprendido ${efecto(l[3])}!`, sketch: (x, l) => `¡${El(x)} ha aprendido ${efecto(l[3])}!`, spite: (x, l) => (l[3] && l[4] ? `¡${efecto(l[3])} pierde ${l[4]} PP!` : ""), quickclaw: (x) => `¡${El(x)} se adelanta con su Garra Rápida!`, custapberry: (x) => `¡${El(x)} se adelanta con su Baya Chiri!`,
+    endure: (x) => `¡${El(x)} ha aguantado el golpe!`, destinybond: (x) => `¡${El(x)} se lleva a su rival con él!`, snatch: (x) => `¡${El(x)} ha robado el movimiento!`, magiccoat: (x) => `¡${El(x)} devuelve el movimiento!` },
+  "-singleturn": { protect: () => "", detect: () => "", roost: () => "", endure: (x) => `¡${El(x)} se prepara para aguantar!`, focuspunch: (x) => `¡${El(x)} se está concentrando!`, magiccoat: (x) => `¡${El(x)} se cubre con una capa!`, snatch: (x) => `¡${El(x)} espera para robar un movimiento!`, followme: () => "" },
+  "-singlemove": { destinybond: (x) => `¡${El(x)} quiere llevarse a su rival con él!`, grudge: (x) => `¡${El(x)} guarda rencor!`, rage: (x) => `¡${El(x)} se está enfureciendo!` } };
+for (const q of ["wrap", "bind", "clamp", "whirlpool", "firespin", "sandtomb", "magmastorm"]) DICE["-activate"][q] = (x) => `¡${El(x)} ha quedado atrapado!`;
+function dice(k, l) {
+  const [, x, y] = l, id = aId(y), f = DICE[k] && DICE[k][id];
+  if (f) return f(x, l);
+  if (k === "-end") return `${El(x)} se ha librado de ${efecto(y)}.`;
+  return P.campo && P.campo.ult === id ? "" : `${El(x)}: ${efecto(y)}.`;      // si es el ataque que se acaba de anunciar, no se repite
+}
+const TRAMPA_ES = { spikes: ["¡Hay púas", "Las púas"], toxicspikes: ["¡Hay púas tóxicas", "Las púas tóxicas"], stealthrock: ["¡Hay rocas afiladas", "Las rocas afiladas"] };
+const deQuien = (x) => (lado(x) === "p1" ? "tu equipo" : `el equipo de ${rivalDe()}`);
 function frase(l) {
+  if (seguirCampo(l) === false) return "";
   const [k, x, y] = l;
   const desde = (l.find((z) => z.startsWith("[from]")) || "").slice(6).trim(), of = (l.find((z) => z.startsWith("[of]")) || "").slice(4).trim();
   if (l.includes("[silent]")) return "";
   const hab = desde.startsWith("ability") ? ` (${efecto(desde)}${of && of !== x ? " " + de(of) : ""})` : "", ef = (y || "").replace(/^(move|ability|item): ?/, "");
   switch (k) {
-    case "switch": case "drag": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡${rivalDe()} saca a ${nom(x).replace(" enemigo", "")}!`;
+    case "drag": return `¡Sale ${nom(x).replace(" enemigo", "")} a la fuerza!`;
+    case "switch": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡${rivalDe()} saca a ${nom(x).replace(" enemigo", "")}!`;
     case "move": return `¡${El(x)} usó ${efecto(y)}!`;
     case "faint": return `¡${El(x)} se ha debilitado!`;
     case "restaurar": return `¡${rivalDe()} usó Restaurar Todo!${y ? (y === "0" ? " No le quedan más." : ` Le queda${y === "1" ? "" : "n"} ${y}.`) : ""}`;
@@ -82,7 +109,7 @@ function frase(l) {
     case "-weather": {
       if (x === "none") { const v = CLIMA[P.clima]; P.clima = null; return v ? v[2] : ""; }
       P.clima = x;
-      return CLIMA[x] ? (l.includes("[upkeep]") ? CLIMA[x][1] : CLIMA[x][0] + hab) : "";
+      return CLIMA[x] && !l.includes("[upkeep]") ? CLIMA[x][0] + hab : "";
     }
     case "-ability": return desde ? `¡${El(x)} tiene ahora ${efecto("ability:" + y)}!` : `${El(x)}: ¡${efecto("ability:" + y)}!`;
     case "-item": return `${of ? El(of) + " ve que " + el(x) : El(x)} lleva ${efecto("item:" + y)}.`;
@@ -97,20 +124,20 @@ function frase(l) {
       if (ef === "Encore") return `¡${El(x)} tiene que repetir ataque!`;
       if (ef === "Disable") return `¡${El(x)} no puede usar ${efecto(l[3])}!`;
       if (/^perish/.test(ef)) return `${mayus(a(x))} ${+ef.slice(6) === 1 ? "le queda 1 turno" : `le quedan ${ef.slice(6)} turnos`}.`;
-      return `${El(x)}: ${efecto(y)}.`;
-    case "-end": return ef === "confusion" ? `${El(x)} ya no está confuso.` : ef === "Substitute" ? `¡El sustituto ${de(x)} se ha roto!` : `${El(x)} se ha librado de ${efecto(y)}.`;
+      return dice(k, l);
+    case "-end": return ef === "confusion" ? `${El(x)} ya no está confuso.` : ef === "Substitute" ? `¡El sustituto ${de(x)} se ha roto!` : dice(k, l);
     case "-activate":
       if (ef === "confusion") return `${El(x)} está confuso…`;
       if (ef === "Attract") return `${El(x)} está enamorado…`;
       if (ef === "Protect" || ef === "Detect") return `¡${El(x)} se ha protegido!`;
       if (ef === "Substitute") return "¡El sustituto se lleva el golpe!";
       if (ef === "Forewarn") return `${El(x)} se huele ${efecto(l[3])} (${efecto(y)}).`;
-      return `${El(x)}: ${efecto(y)}.`;
-    case "-singleturn": return /Protect|Detect/.test(y) ? `${El(x)} se protege.` : `${El(x)}: ${efecto(y)}.`;
-    case "-singlemove": return `${El(x)}: ${efecto(y)}.`;
+      return dice(k, l);
+    case "-singleturn": case "-singlemove": return dice(k, l);
     case "-prepare": return `¡${El(x)} se prepara para ${efecto(y)}!`;
-    case "-sidestart": return `${efecto(y)} protege ${lado(x) === "p1" ? "a tu equipo" : `al equipo de ${rivalDe()}`}.`;
-    case "-sideend": return `Se acaba ${efecto(y)}.`;
+    case "-sidestart": if (TRAMPA_ES[aId(y)]) return `${TRAMPA_ES[aId(y)][0]} alrededor de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)}!`;
+      return `${efecto(y)} protege ${lado(x) === "p1" ? "a tu equipo" : `al equipo de ${rivalDe()}`}.`;
+    case "-sideend": return TRAMPA_ES[aId(y)] ? `${TRAMPA_ES[aId(y)][1]} de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)} han desaparecido.` : `${efecto(y)} de${deQuien(x).startsWith("el ") ? "l" + deQuien(x).slice(2) : " " + deQuien(x)} se ha acabado.`;
     case "-fieldstart": return `¡${efecto(x)}!`;
     case "-fieldend": return `Se acaba ${efecto(x)}.`;
     case "-formechange": return `¡${El(x)} ha cambiado de forma${hab}!`;
@@ -216,7 +243,7 @@ const chapa = (t, x, y, w) => `<i class="chapa" role="img" aria-label="${t}" tit
 const chapaStat = (k, n) => { const i = Object.keys(CORTO).indexOf(k), a = Math.abs(n); return chapa(`${CORTO[k]} ${conSigno(n)}`, i * 40, ((n < 0 ? 6 : 0) + a - 1) * 13, (a === 1 ? [37, 37, 39, 39, 37, 37, 37] : [38, 38, 40, 40, 38, 38, 38])[i]); };
 const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => chapaStat(k, boosts[k]))
   .concat([...duran].filter((v) => DURAN[v]).map((v) => chapa(...DURAN[v]))).join("");
-function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
+function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran) + chapasLado(L); }
 // 21/12 (Pau: «nuestras partículas no me acaban de convencer»): el clima tiene dos capas. Detrás de los Pokémon, el fondo de
 // Pokémon Showdown (img/clima, #r-cielo); delante, estas partículas, pintadas a la resolución real de la pantalla y con
 // profundidad (las lejanas, pequeñas, lentas y tenues; las cercanas, grandes, rápidas y vivas). Lluvia en trazos con estela y
@@ -355,10 +382,71 @@ function tiempo(tipo) {
   };
   if (quieto) { const una = () => { if (TIEMPO.tipo !== tipo) return; medir(); if (!W) return requestAnimationFrame(una); if (!ps.length) poblar(); pinta(0); }; una(); TIEMPO.raf = -1; } else TIEMPO.raf = requestAnimationFrame(vuelta);
 }
+// ---------- lo que se queda en el campo ----------
+// 26/12 (Pau): cuántos turnos le quedan al clima y a las pantallas, y las púas y las rocas a la vista. Se cuenta leyendo el registro, así vale igual
+// contra Cintia, contra un amigo y al volver a un combate a medias. Lo del rival no chiva nada: si no se sabe si lleva la roca que alarga, salen las dos
+// cuentas («4-7»), como en Showdown.
+const TRAMPAS = { spikes: 3, toxicspikes: 2, stealthrock: 1 }, DURA3 = { tailwind: 1 }, CON_ROCA = { reflect: "lightclay", lightscreen: "lightclay", RainDance: "damprock", SunnyDay: "heatrock", Sandstorm: "smoothrock", Hail: "icyrock" };
+const PANTALLAS = ["reflect", "lightscreen", "safeguard", "mist", "luckychant"];
+const CAMPO_ES = { reflect: "Reflejo", lightscreen: "Pantalla de Luz", safeguard: "Velo Sagrado", mist: "Neblina", tailwind: "Viento Afín", luckychant: "Conjuro", trickroom: "Espacio Raro", gravity: "Gravedad" };
+const CHAPAS_CAMPO = {"reflect": [0, 0, 48], "lightscreen": [49, 0, 32], "safeguard": [82, 0, 30], "mist": [113, 0, 46], "tailwind": [0, 13, 40], "luckychant": [41, 13, 48], "trickroom": [90, 13, 38], "gravity": [0, 26, 54], "1": [55, 26, 11], "2": [67, 26, 12], "3": [80, 26, 12], "4": [93, 26, 12], "5": [106, 26, 12], "6": [119, 26, 12], "7": [132, 26, 12], "8": [145, 26, 12], "1-4": [0, 39, 21], "2-5": [22, 39, 22], "3-6": [45, 39, 22], "4-7": [68, 39, 22], "5-8": [91, 39, 22], "∞": [114, 39, 16]};
+const campoVacio = () => ({ p1: {}, p2: {}, todo: {}, clima: null, mueve: "", ult: "" });
+function cuentaNueva(que, quien) {
+  const roca = CON_ROCA[que], base = DURA3[que] ? 3 : 5;
+  if (!roca) return { van: 0, min: base, max: base };
+  const p = P.R.b.sides[quien === "p1" ? 0 : 1].active[0], v = quien === "p2" && p && P.visto["p2" + p.name];
+  const lleva = quien === "p1" ? (p ? aId(p.item) : null) : v && v.obj && !v.obj.gastado ? aId(v.obj.n) : null;
+  return lleva === null ? { van: 0, min: 5, max: 8 } : lleva === roca ? { van: 0, min: 8, max: 8 } : { van: 0, min: 5, max: 5 };
+}
+// "3", "4-7" o "∞". Si ya tendría que haberse acabado y sigue, es que llevaba la roca
+function quedan(c) {
+  if (c.inf) return "∞";
+  const a = c.min - c.van, b = c.max - c.van;
+  return a > 0 ? (a === b ? `${a}` : `${a}-${b}`) : `${Math.max(1, 8 - c.van)}`;
+}
+function seguirCampo([k, x, y, ...r]) {
+  const C = (P.campo = P.campo || campoVacio()), id = aId(y), F = C[lado(x || "")];
+  if (k === "move") { C.mueve = lado(x); C.ult = id; }
+  else if (k === "switch" || k === "drag") C.ult = "";
+  else if (k === "-weather") {
+    if (x === "none") C.clima = null;
+    else if (y === "[upkeep]") { if (C.clima) C.clima.van++; }
+    else C.clima = [y, ...r].some((q) => /^\[from\] ability/.test(q || "")) ? { inf: true } : cuentaNueva(x, C.mueve);      // en Platino, el que trae una habilidad no se acaba solo
+  } else if (k === "-sidestart" && F) { if (TRAMPAS[id]) F[id] = Math.min(TRAMPAS[id], (F[id] || 0) + 1); else F[id] = cuentaNueva(id, lado(x)); }
+  else if (k === "-sideend" && F) { if (!(id in F)) return false; delete F[id]; }      // Despejar lo dice dos veces: la segunda, callada
+  else if (k === "-fieldstart") C.todo[aId(x)] = { van: 0, min: 5, max: 5 };
+  else if (k === "-fieldend") delete C.todo[aId(x)];
+  else if (k === "upkeep") for (const g of [C.p1, C.p2, C.todo]) for (const q in g) if (!TRAMPAS[q]) g[q].van++;
+}
+const chapaCampo = (q, t) => { const [x, y, w] = CHAPAS_CAMPO[q]; return `<i class="chapa de-campo" ${t ? `role="img" aria-label="${t}" title="${t}"` : 'aria-hidden="true"'} style="--cx:${x};--cy:${y};--w:${w}"></i>`; };
+const turnosEs = (n) => (n === "∞" ? "hasta que lo cambien" : n === "1" ? "queda 1 turno" : `quedan ${n.replace("-", " o ")} turnos`);
+const chapaTurnos = (q, c) => `<span class="turnos">${chapaCampo(q, `${CAMPO_ES[q]}: ${turnosEs(quedan(c))}`)}${chapaCampo(quedan(c))}</span>`;
+const chapasLado = (L) => { const F = P.campo ? P.campo[L] : {}; return Object.keys(F).filter((q) => CAMPO_ES[q]).map((q) => chapaTurnos(q, F[q])).join(""); };
+// Sitios en píxeles del juego desde la esquina del dibujo del Pokémon: [x, y, qué dibujo]
+const SITIOS = { spikes: [[-6, 70], [54, 78], [24, 79], [78, 70], [8, 78], [40, 72]], toxicspikes: [[-16, 78], [70, 79], [18, 74], [50, 81]], stealthrock: [[-14, 52, 2], [4, 66, 3], [68, 60, 1], [84, 44, 3]] };
+const CUANTAS = { spikes: 2, toxicspikes: 2, stealthrock: 4 };
+function ponerCampo() {
+  for (const L of ["p1", "p2"]) {
+    const F = P.campo ? P.campo[L] : {}, c = caja(L); let d = c.querySelector(".r-campo");
+    if (!d) { d = document.createElement("div"); d.className = "r-campo"; d.setAttribute("aria-hidden", "true"); c.querySelector(".sprite").after(d); }
+    const quiero = new Map();
+    for (const t in TRAMPAS) if (F[t]) SITIOS[t].slice(0, CUANTAS[t] * F[t]).forEach(([x, y, n], i) => quiero.set(t + i, [`trampa ${t}`, `--x:${x};--y:${y};--n:${i};--w:${t === "spikes" ? 13 : t === "toxicspikes" ? 15 : [17, 13, 10][n - 1]}`, `campo_${t === "spikes" ? "pua" : t === "toxicspikes" ? "toxica" : "roca" + n}.png`]));
+    PANTALLAS.filter((q) => F[q]).forEach((q, i) => quiero.set(q, ["pantalla", `--n:${i}`, `campo_${q}.png`]));
+    for (const e of [...d.children]) if (!quiero.has(e.dataset.q)) e.remove();      // solo se toca lo que cambia: lo demás no vuelve a aparecer
+    for (const [q, [clase, estilo, img]] of quiero) {
+      let e = [...d.children].find((z) => z.dataset.q === q);
+      if (!e) { e = new Image(); e.alt = ""; e.dataset.q = q; e.className = clase; e.src = "img/platino/" + img; d.append(e); }
+      e.style.cssText = estilo;
+    }
+    if (P.ver[L] && P.ver[L].boosts) ponerEtiquetas(L);
+  }
+}
 function ponerClima() {
   tiempo(CLIMA_ES[P.clima] ? P.clima : "");          // 21/12: la lluvia, el sol, la arena o el granizo se ven en la escena
-  const c = CLIMA_ES[P.clima]; $("r-clima").hidden = !c;
-  if (c) $("r-clima").innerHTML = `<img src="img/platino/clima_${CLIMA_IMG[P.clima]}.png" alt="${c[0]}" title="${c[0]}" width="34" height="34">`; }      // 23/12 (Pau): un dibujo en vez del letrero
+  const c = CLIMA_ES[P.clima]; const C = P.campo || campoVacio(), n = c && C.clima ? quedan(C.clima) : "", todo = Object.keys(C.todo).filter((q) => CAMPO_ES[q]);
+  $("r-clima").hidden = !c && !todo.length; $("r-clima").classList.toggle("sin", !c);
+  $("r-clima").innerHTML = (c ? `<img src="img/platino/clima_${CLIMA_IMG[P.clima]}.png" alt="${c[0]}" title="${c[0]}" width="34" height="34">` : "") + `<span class="r-turnos">${n ? chapaCampo(n, `${c[0]}: ${turnosEs(n)}`) : ""}${todo.map((q) => chapaTurnos(q, C.todo[q])).join("")}</span>`;
+  ponerCampo(); }      // 23/12 (Pau): un dibujo en vez del letrero
 const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
   const L = lado(x), v = P.ver[L];
@@ -430,6 +518,12 @@ function ordenarGolpes(lineas) {
     out.push(...antes.filter((q) => !COMO[q[0]]), golpe, ...antes.filter((q) => COMO[q[0]]));
     i = j;
   }
+  // Los de varios golpes decían «No es muy eficaz…» en cada golpe: ahora una vez, tras el último, como en el juego (26/12)
+  const dicho = new Set();
+  for (let i = out.length - 1; i >= 0; i--) {
+    const l = out[i], q = l[0] === "-supereffective" || l[0] === "-resisted" ? l[0] + l[1] : l[0] === "-activate" && l[2] === "Substitute" ? "sust" + l[1] : "";
+    if (l[0] === "move") dicho.clear(); else if (q) { if (dicho.has(q)) out.splice(i, 1); else dicho.add(q); }
+  }
   return out;
 }
 // Poder Oculto: con su tipo y su potencia de verdad (los sets de Showdown lo traen de Fuego, de Roca…)
@@ -442,7 +536,7 @@ const vibrar = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } cat
 // Cada dibujo pisa donde en el juego: se baja lo que tenga vacío debajo y se sube lo que flote
 function vestir(L, e) {
   const im = caja(L).querySelector(".sprite");
-  im.src = L === "p1" ? spriteEspalda(e) : sprite(e);
+  im.crossOrigin = "anonymous"; im.dataset.e = e; im.src = L === "p1" ? spriteEspalda(e) : sprite(e);      // mismo modo que traerImg: si no, el navegador lo bajaba dos veces y se veía el de antes
   im.style.setProperty("--baja", L === "p1" ? ALTURAS.espalda[e] || 0 : (ALTURAS.frente[e] || 0) - (ALTURAS.vuela[e] || 0));
 }
 function golpear(L, g) {
@@ -460,10 +554,19 @@ const chipTipo = (t) => (t === "???" ? "" : `<img class="tipo" src="img/platino/
 const ponerTipos = (tipos) => { $("r-ella").querySelector(".tipos").innerHTML = tipos.map(chipTipo).join(""); };
 async function ponerPoke(L, e, { nombre, nivel, sexo, ps, max, estado, tipos }) {
   const R = P.R, c = caja(L), im = c.querySelector(".sprite"), src = L === "p1" ? spriteEspalda(e) : sprite(e);
-  im.classList.add("fuera"); c.querySelector(".r-hab").classList.remove("sale");
-  await traerImg(src);
+  // 26/12: primero se recoge al que está (si está), y el nuevo no asoma hasta que su dibujo está listo. Antes cambiaba de golpe, y tras un K.O. subía desde el suelo
+  const estaba = !c.classList.contains("vacia") && !im.classList.contains("fuera") && !im.classList.contains("ko"), foto = traerImg(src);
+  if (typeof ANIM !== "undefined") await Promise.race([ANIM.fin(), new Promise((ok) => setTimeout(ok, 700))]);      // Rugido, Ida y Vuelta…: que acabe de fundirse
   if (P.R !== R) return false;
-  im.style.visibility = ""; vestir(L, e); im.alt = nombre; SON.toca("ball"); setTimeout(() => { if (P.R === R) SON.grito(e); }, 260);
+  im.classList.add("fuera"); c.querySelector(".r-hab").classList.remove("sale");
+  if (estaba && !P.alFinal) await new Promise((ok) => setTimeout(ok, P.rapida || P.prisa ? 120 : 240));
+  await foto;
+  if (P.R !== R) return false;
+  im.classList.add("quieto"); im.classList.remove("ko", "dano", "salta", "pega-yo", "pega-ella"); im.style.visibility = "";
+  vestir(L, e); im.alt = nombre; await Promise.race([im.decode().catch(() => {}), new Promise((ok) => setTimeout(ok, 1500))]);
+  if (P.R !== R) return false;
+  if (!im.naturalWidth) setTimeout(() => { if (P.R === R && +im.dataset.e === e && !im.naturalWidth) { im.removeAttribute("src"); vestir(L, e); } }, 2500);      // sin red en ese momento: se vuelve a pedir
+  void im.offsetWidth; im.classList.remove("quieto"); SON.toca("ball"); setTimeout(() => { if (P.R === R) SON.grito(e); }, 260);
   c.querySelector(".nombre").textContent = nombre; c.querySelector(".nivel").textContent = "Nv" + nivel;
   const s = c.querySelector(".sexo"); s.textContent = { F: "♀", M: "♂" }[sexo] || ""; s.className = "sexo " + (sexo || "").toLowerCase();
   P.ver[L] = { ...P.ver[L], ps: undefined }; ponerPS(L, ps, max, estado); if (L === "p2") ponerTipos(tipos);      // 21/12: el que entra no anima desde los PS del anterior
@@ -522,7 +625,7 @@ async function mostrar(lineas) {
     }
     if (t && !await decir(t, R)) return;
     apuntarCambio(l);
-    if (k === "-weather") ponerClima();
+    if (k === "upkeep" || /^-(weather|side(start|end)|field(start|end))$/.test(k)) ponerClima();
     if (k === "-start" && y === "typechange" && L === "p2" && z) ponerTipos(z.split("/"));
     if (k === "move") {
       apuntarVisto(x, y);
@@ -648,7 +751,8 @@ function pedirJugada() {
   $("r-juego").classList.remove("mira"); P.ocupado = false; P.libre = performance.now(); ponerBolas(); pintarBotones();
   if (typeof ANIM !== "undefined") ANIM.traer(((P.R.b.sides[0].active[0] || {}).moveSlots || []).map((m) => m.id));      // solo las del tuyo: pedir las de Cintia por adelantado chivaría sus ataques
   P.R.b.sides.forEach((q, k) => { const p = q.active[0]; if (!p || p.fainted) return;
-    const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: new Set(Object.keys(p.volatiles)) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes()); });   // por si alguna línea rara no movió la barra
+    const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: new Set(Object.keys(p.volatiles)) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes());
+    const im = caja(L).querySelector(".sprite"); if (+im.dataset.e !== p.species.num) vestir(L, p.species.num); im.classList.remove("fuera", "ko"); im.style.visibility = ""; caja(L).classList.remove("vacia"); });   // por si alguna línea rara no movió la barra
   const nuevo = !ALMACEN.getItem("reto-cintia-rapido-sabe") && P.R.b.turn;      // en el primer combate de cada uno, dos pistas
   $("r-texto").textContent = s.requestState === "switch" ? "¿A quién sacas? Tócalo y te enseño lo que tiene." : nuevo === 1 ? "Elige un ataque, o toca a uno de tu equipo para verlo y sacarlo." :
     nuevo === 2 ? "Si tocas aquí mientras pelean, va más rápido. ¿Qué ataque ahora?" : porQueApagados(s) || `¿Qué debería hacer ${s.active[0].name.toUpperCase()}?`;
@@ -788,7 +892,7 @@ async function seguirCombate() {
     if (P.vez !== vez) return;
     Object.assign(P, { modo: g.modo, eq: g.eq, equipo: g.equipo, sorteo: g.sorteo || null, reto: g.reto || null, R: null });
     const R = rehacerCombate(g);
-    Object.assign(P, { R, guardado: R, ver: {}, visto: {}, ocupado: true, clima: null, roto: false });
+    Object.assign(P, { R, guardado: R, ver: {}, visto: {}, ocupado: true, clima: null, campo: null, roto: false });
     document.querySelector(`input[name=rmodo][value=${g.modo}]`).checked = true;
     P.callado = true;                                  // se repasa todo sin enseñarlo: ataques y habilidades vistas, y el clima
     for (const l of novedades(R)) { frase(l); mirarHabilidad(l); if (l[0] === "move") apuntarVisto(l[1], l[2]); }
@@ -920,7 +1024,7 @@ const ABRE = () => "reto-cintia-abre-" + hoy;
 const ELIGE_ABRE = false;      // 25/12 (Pau): sin preguntar con quién abres; abre el primero del equipo, como siempre
 async function elegirPrimero(eq, equipo) {
   const R = crearCombate(eq, "tope"), j = $("r-juego"); R.muestra = true;      // solo para enseñar las fichas: ni se guarda ni se apunta
-  Object.assign(P, { modo: "tope", eq, equipo, R, ver: {}, visto: {}, clima: null, roto: false }); ponerClima();
+  Object.assign(P, { modo: "tope", eq, equipo, R, ver: {}, visto: {}, clima: null, campo: null, roto: false }); ponerClima();
   await Promise.all(eq.map((p) => traerImg(spriteEspalda(p.especie))));
   if (P.R !== R) return -1;
   let cual = Math.max(0, eq.findIndex((p) => String(p.especie) === ALMACEN.getItem(ABRE())));
@@ -976,7 +1080,7 @@ async function empezarRapido(reto = null) {
     const viejo = combateGuardado(); if (viejo) rendirse(viejo);
     Object.assign(P, { modo, reto, sorteo });
     const R = crearCombate(eq, modo);
-    Object.assign(P, { eq, equipo, R, ver: {}, visto: {}, ocupado: true, clima: null, roto: false }); ponerClima();
+    Object.assign(P, { eq, equipo, R, ver: {}, visto: {}, ocupado: true, clima: null, campo: null, roto: false }); ponerClima();
     apuntar("intento");                                // cuenta desde que empieza, y se guarda ya: aunque salgas sin atacar, tu equipo te espera
     ALMACEN.setItem(`reto-cintia-intentos-${hoy}-${claveLocal()}`, String(intentosHoy(claveLocal()) + 1));
     guardarCombate(R);

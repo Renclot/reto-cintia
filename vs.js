@@ -350,7 +350,7 @@ async function iniciarVs(m, t0) {
   const dex = await motorVs();
   const R = remotoDesde(m.vista, m.lineas, { yo: V.yo, rival: V.rival }, dex);
   ponerEqVs(m.vista);
-  Object.assign(P, { R, ver: {}, visto: {}, ocupado: true, clima: null, roto: false, repe: null });
+  Object.assign(P, { R, ver: {}, visto: {}, ocupado: true, clima: null, campo: null, roto: false, repe: null });
   await traerSprites(R); if (P.R !== R) return;
   abrirEscenaVs(); ponerClima();
   await vestirCombate(); if (P.R !== R) return;
@@ -383,7 +383,7 @@ async function rehacerVs(m, t0) {
   const dex = await motorVs();
   const R = remotoDesde(m.vista, m.lineas, { yo: V.yo, rival: V.rival }, dex);
   ponerEqVs(m.vista);
-  Object.assign(P, { R, ver: {}, visto: {}, ocupado: true, clima: null, roto: false, repe: null });
+  Object.assign(P, { R, ver: {}, visto: {}, ocupado: true, clima: null, campo: null, roto: false, repe: null });
   P.callado = true;                                    // se repasa todo sin enseñarlo: ataques y habilidades vistas, y el clima
   try { for (const l of novedades(R)) { frase(l); mirarHabilidad(l); if (l[0] === "move") apuntarVisto(l[1], l[2]); } } finally { P.callado = false; }
   traerSprites(R);
