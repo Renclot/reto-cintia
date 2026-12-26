@@ -32,7 +32,7 @@ const V = {
   sala: null,                         // { codigo, llave, lado, empezado, acabado, orden } (también en localStorage)
   pendiente: null,                    // lo que se manda en cuanto abre la conexión (crear, aceptar o mirar)
   rival: "", yo: "", de: "", nuevo: false, rq: null, vence: 0, raf: 0, cuenta: 0, tope: 0, reintento: 0, intentos: 0, fuera: false,
-  cola: Promise.resolve(), silencio: false, ultimaReac: 0, agotados: 0, cancelando: 0,
+  cola: Promise.resolve(), tanda: 0, silencio: false, ultimaReac: 0, agotados: 0, cancelando: 0,
   fin: null, revMia: false, revSuya: false, revCaducada: false, oculto: 0, deFondo: 0,
   ultimo: 0, otro: "",      // cuándo habló el servidor por última vez; el reto de un enlace que espera a que se resuelva tu combate de antes
 };
@@ -64,9 +64,10 @@ function conectarVs() {
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (!m || typeof m.t !== "string") return;
     clearTimeout(V.tope); V.deFondo = 0; V.ultimo = performance.now();
+    if (m.t === "fuera") V.fuera = true;               // 26/12: ya, sin esperar a las animaciones; si no, esta pestaña volvería a conectar y echaría a la otra
     if (m.t === "reaccion") return bocadilloVs(m.lado, m.n);      // las reacciones no esperan a las animaciones
-    const t0 = performance.now();
-    V.cola = V.cola.then(() => tratarVs(m, t0)).catch((x) => { console.error(x); contar("vs-fallo-" + m.t); contar("vs-motivo-" + motivoVs(x)); arreglarVs(); });      // cuántos y en qué mensaje, sin nombres
+    const t0 = performance.now(), tanda = V.tanda;      // 26/12: lo que quede en la cola de una conexión soltada a propósito ya no vale: la nueva lo manda todo
+    V.cola = V.cola.then(() => (tanda === V.tanda || m.t === "sala" ? tratarVs(m, t0) : null)).catch((x) => { console.error(x); contar("vs-fallo-" + m.t); contar("vs-motivo-" + motivoVs(x)); arreglarVs(); });      // cuántos y en qué mensaje, sin nombres
   };
   ws.onclose = () => {
     if (V.ws !== ws) return;
@@ -81,7 +82,7 @@ function conectarVs() {
   ws.onerror = () => {};
 }
 // Al cambiar de wifi a datos la conexión puede morir sin que el navegador lo note: se suelta y se abre otra
-function renovarVs() { const ws = V.ws; V.ws = null; if (ws) try { ws.close(); } catch (e) {} V.intentos = 0; conectarVs(); }
+function renovarVs() { const ws = V.ws; V.ws = null; V.tanda++; if (ws) try { ws.close(); } catch (e) {} V.intentos = 0; conectarVs(); }
 // En combate el servidor habla cada 45 s como mucho (60 si el otro se ha ido). Si calla más, esa conexión está muerta
 setInterval(() => { if (V.estado === "jugando" && !V.fuera && V.ws && document.visibilityState !== "hidden" && performance.now() - V.ultimo > (V.cuenta ? 65000 : 50000)) renovarVs(); }, 5000);
 // Esperas a tu amigo con la página oculta (estás en WhatsApp): no se conecta, o el combate empezaría sin ti
@@ -147,7 +148,7 @@ function reintentarVs() {
 }
 function cerrarConexionVs() {
   clearTimeout(V.reintento); clearTimeout(V.tope);
-  const ws = V.ws; V.ws = null; V.pendiente = null;
+  const ws = V.ws; V.ws = null; V.pendiente = null; V.tanda++;
   if (ws) try { ws.close(); } catch (e) {}
 }
 // Lo que pide quien toca un botón (crear, aceptar, mirar): si en 8 s no contesta el servidor, se le dice
@@ -159,7 +160,7 @@ function pedirVs(m) {
 // Quién te reta, según el enlace con el que has entrado
 function mirarVs() {
   if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
-  V.estado = "mirando"; V.de = ""; V.otro = "";
+  V.estado = "mirando"; V.de = ""; V.otro = ""; cargarMotor().catch(() => {});      // 26/12: el motor se va trayendo mientras lees el reto
   portadaRetoVs(true); cajaVs("Mirando quién te reta…"); $("vs-caja").classList.remove("vs-error");
   pedirVs({ t: "mirar", codigo: VS_CODIGO });
 }
@@ -249,7 +250,8 @@ async function tratarVs(m, t0) {
       return;
     }
     case "turno":
-      if (V.nuevo || !P.R || !P.R.remoto) return iniciarVs(m, t0);
+      if (V.nuevo) return iniciarVs(m, t0);
+      if (!P.R || !P.R.remoto) return renovarVs();      // a mitad y sin escena: hace falta el combate entero, no solo este turno
       return turnoVs(m, t0);
     case "todo": return rehacerVs(m, t0);
     case "esperando": V.rq = null; ocultarRelojVs(); if (enEscena()) esperandoRivalVs(); return;
@@ -332,7 +334,7 @@ function ponerEqVs(vista) {
 async function motorVs() {
   P.vez = (P.vez || 0) + 1; if (P.eligiendo) P.eligiendo.ok(-1);      // estaba eligiendo con quién abrir contra Cintia
   for (let i = 0; P.cargando && i < 100; i++) await new Promise((ok) => setTimeout(ok, 100));
-  await Promise.race([cargarMotor(), new Promise((_, no) => setTimeout(() => no(new Error("el motor tarda")), 20000))]);
+  await motorListo(25000);
   return SIM.Dex.forGen(4);
 }
 function abrirEscenaVs() {
@@ -600,7 +602,7 @@ const VS = {
   retar() {
     if (V.estado === "creando" || volverAlMioVs("")) return;
     if (V.sala && V.estado !== "nada" && V.estado !== "final") return VS.volverSiHay(true);      // ya tienes uno abierto
-    V.otro = ""; limpiarVs(); SON.abrir(); nombreSiFalta();
+    V.otro = ""; limpiarVs(); SON.abrir(); nombreSiFalta(); cargarMotor().catch(() => {});
     V.estado = "creando"; V.de = "";
     cajaVs("Preparando el reto…"); $("vs-caja").classList.remove("vs-error");
     pedirVs({ t: "crear", nombre: nombreGuardado() });
@@ -612,7 +614,7 @@ const VS = {
     pedirVs({ t: "aceptar", codigo, nombre: nombreGuardado() });
   },
   elegir(que) {
-    if (V.rq === null || P.ocupado || !$("r-hoja").hidden || V.estado !== "jugando") return;
+    if (V.fuera || V.rq === null || P.ocupado || !$("r-hoja").hidden || V.estado !== "jugando") return;
     cerrarMenu(); abrirReacVs(false);
     if (!mandarVs({ t: "elige", rq: V.rq, que })) { $("r-texto").textContent = "Sin conexión. Volviendo a conectar…"; VS.volverSiHay(true); return; }
     V.agotados = 0; P.ocupado = true; bloquear(); ocultarRelojVs();

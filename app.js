@@ -440,7 +440,7 @@ function verRanking() {
   const semTope = cuando === "semana", semana = rapido && SEMANAL(RK("rk-modo")), etHoy = document.querySelector("input[name=rk-cuando][value=hoy] + span");
   if (etHoy) etHoy.textContent = !rapido ? "Desde siempre" : semana ? "Esta semana" : "Hoy";      // 22/12 (Pau): «Desde siempre» fuera; solo queda en el del Platino de verdad, que juega muy poca gente al día
   document.querySelector("#ranking .rk-modos").hidden = $("rk-que").hidden = cuando === "ligas"; $("ranking").hidden = false;
-  if (cuando === "ligas") return verRankingLigas();    // ligas.js
+  if (cuando === "ligas") { $("rk-premio").hidden = true; return verRankingLigas(); }    // ligas.js; el premio de la semana no es de las ligas
   // 21/12 (Pau): el premio de la semana a la vista en el ranking de Aleatorio, pequeño. Iris = club.js, «Gana una semana el ranking de Aleatorio».
   const premio = $("rk-premio"); premio.hidden = !((semana && deHoy) || (deTope && (deHoy || semTope)));
   if (!premio.hidden) { const [, s, n] = premioSemana(semanaDe(hoy)); premio.innerHTML = `<span class="cara">${ent(s, 2)}</span><span><b>Premio de la semana: ${n}</b><small></small></span>`; }
