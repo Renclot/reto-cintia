@@ -245,7 +245,7 @@ const chapa = (t, x, y, w) => `<i class="chapa" role="img" aria-label="${t}" tit
 const chapaStat = (k, n) => { const i = Object.keys(CORTO).indexOf(k), a = Math.abs(n); return chapa(`${CORTO[k]} ${conSigno(n)}`, i * 40, ((n < 0 ? 6 : 0) + a - 1) * 13, (a === 1 ? [37, 37, 39, 39, 37, 37, 37] : [38, 38, 40, 40, 38, 38, 38])[i]); };
 const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => chapaStat(k, boosts[k]))
   .concat([...duran].filter((v) => DURAN[v]).map((v) => chapa(...DURAN[v]))).join("");
-function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran) + chapasLado(L); }
+function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
 // 21/12 (Pau: «nuestras partículas no me acaban de convencer»): el clima tiene dos capas. Detrás de los Pokémon, el fondo de
 // Pokémon Showdown (img/clima, #r-cielo); delante, estas partículas, pintadas a la resolución real de la pantalla y con
 // profundidad (las lejanas, pequeñas, lentas y tenues; las cercanas, grandes, rápidas y vivas). Lluvia en trazos con estela y
@@ -426,26 +426,40 @@ function seguirCampo([k, x, y, ...r]) {
 const chapaCampo = (q, t) => { const [x, y, w] = CHAPAS_CAMPO[q]; return `<i class="chapa de-campo" ${t ? `role="img" aria-label="${t}" title="${t}"` : 'aria-hidden="true"'} style="--cx:${x};--cy:${y};--w:${w}"></i>`; };
 const turnosEs = (n) => (n === "∞" ? "hasta que lo cambien" : n === "1" ? "queda 1 turno" : `quedan ${n.replace("-", " o ")} turnos`);
 const chapaTurnos = (q, c) => `<span class="turnos">${chapaCampo(q, `${CAMPO_ES[q]}: ${turnosEs(quedan(c))}`)}${chapaCampo(quedan(c))}</span>`;
-const chapasLado = (L) => { const F = P.campo ? P.campo[L] : {}; return Object.keys(F).filter((q) => CAMPO_ES[q]).map((q) => chapaTurnos(q, F[q])).join(""); };
-// Sitios en píxeles del juego desde la esquina del dibujo del Pokémon: [x, y, qué dibujo]
-const SITIOS = { spikes: [[-6, 70], [54, 78], [24, 79], [78, 70], [8, 78], [40, 72]], toxicspikes: [[-16, 78], [70, 79], [18, 74], [50, 81]], stealthrock: [[-14, 52, 2], [4, 66, 3], [68, 60, 1], [84, 44, 3]] };
-const CUANTAS = { spikes: 2, toxicspikes: 2, stealthrock: 4 };
+// Dónde se apoya cada trampa, en píxeles del juego desde la esquina del dibujo del Pokémon: [x, y del suelo, qué roca]. Las de y pequeña quedan detrás de él
+const SITIOS = {
+  p2: { spikes: [[-4, 85], [74, 86], [16, 71], [58, 71], [30, 88], [48, 88]], toxicspikes: [[-18, 82], [90, 82], [8, 88], [62, 89]], stealthrock: [[-15, 73, 2], [-1, 71, 3], [78, 74, 1], [96, 73, 3]] },
+  p1: { spikes: [[-3, 76], [78, 77], [96, 75], [14, 78], [60, 79], [36, 80]], toxicspikes: [[-20, 77], [112, 77], [4, 80], [86, 80]], stealthrock: [[-16, 66, 1], [6, 63, 3], [80, 66, 2], [97, 65, 3]] } };
+const CUANTAS = { spikes: 2, toxicspikes: 2, stealthrock: 4 }, ANCHO_TRAMPA = { pua: 12, toxica: 15, roca1: 16, roca2: 12, roca3: 9 };
+const COLOR_PANTALLA = { reflect: "84,170,255", lightscreen: "255,206,84", safeguard: "98,230,140", mist: "214,228,244", luckychant: "255,140,200" };
+function capaCampo(c, donde) {
+  let d = c.querySelector(".r-campo." + donde);
+  if (!d) { d = document.createElement("div"); d.className = "r-campo " + donde; d.setAttribute("aria-hidden", "true"); const im = c.querySelector(".sprite"); if (donde === "atras") im.before(d); else im.after(d); }
+  return d;
+}
+function igualar(d, quiero) {                          // solo se toca lo que cambia: lo demás no vuelve a aparecer
+  for (const e of [...d.children]) if (!quiero.has(e.dataset.q)) e.remove();
+  for (const [q, [clase, estilo, html]] of quiero) {
+    let e = [...d.children].find((z) => z.dataset.q === q);
+    if (!e) { e = document.createElement("div"); e.dataset.q = q; e.className = clase; e.innerHTML = html; d.append(e); }
+    e.style.cssText = estilo;
+  }
+}
 function ponerCampo() {
   for (const L of ["p1", "p2"]) {
-    const F = P.campo ? P.campo[L] : {}, c = caja(L); let d = c.querySelector(".r-campo");
-    if (!d) { d = document.createElement("div"); d.className = "r-campo"; d.setAttribute("role", "img"); c.querySelector(".sprite").after(d); }
-    const quiero = new Map();
-    for (const t in TRAMPAS) if (F[t]) SITIOS[t].slice(0, CUANTAS[t] * F[t]).forEach(([x, y, n], i) => quiero.set(t + i, [`trampa ${t}`, `--x:${x};--y:${y};--n:${i};--w:${t === "spikes" ? 13 : t === "toxicspikes" ? 15 : [17, 13, 10][n - 1]}`, `campo_${t === "spikes" ? "pua" : t === "toxicspikes" ? "toxica" : "roca" + n}.png`]));
-    PANTALLAS.filter((q) => F[q]).forEach((q, i) => quiero.set(q, ["pantalla", `--n:${i}`, `campo_${q}.png`]));
-    for (const e of [...d.children]) if (!quiero.has(e.dataset.q)) e.remove();      // solo se toca lo que cambia: lo demás no vuelve a aparecer
-    for (const [q, [clase, estilo, img]] of quiero) {
-      let e = [...d.children].find((z) => z.dataset.q === q);
-      if (!e) { e = new Image(); e.alt = ""; e.dataset.q = q; e.className = clase; e.src = "img/platino/" + img; d.append(e); }
-      e.style.cssText = estilo;
-    }
-    const hay = Object.keys(F).map((q) => (TRAMPAS[q] ? { spikes: "púas", toxicspikes: "púas tóxicas", stealthrock: "Trampa Rocas" }[q] + (F[q] > 1 ? ` (${F[q]} capas)` : "") : `${CAMPO_ES[q]}, ${turnosEs(quedan(F[q]))}`));
-    d.hidden = !hay.length; d.setAttribute("aria-label", hay.join(". "));      // para quien juega con lector de pantalla
-    if (P.ver[L] && P.ver[L].boosts) ponerEtiquetas(L);
+    const F = P.campo ? P.campo[L] : {}, c = caja(L), atras = new Map(), delante = new Map(), lugar = L === "p1" ? "cerca" : "lejos";
+    for (const t in TRAMPAS) if (F[t]) SITIOS[L][t].slice(0, CUANTAS[t] * F[t]).forEach(([x, y, n], i) => {
+      const que = t === "spikes" ? "pua" : t === "toxicspikes" ? "toxica" : "roca" + n;
+      (y < (L === "p1" ? 68 : 76) ? atras : delante).set(t + i, [`trampa ${t}`, `--x:${x};--y:${y};--n:${i};--w:${ANCHO_TRAMPA[que] * (L === "p1" ? 1.35 : 1)}`, `<img src="img/platino/campo_${que}_${lugar}.png" alt="">`]);
+    });
+    const pant = PANTALLAS.filter((q) => F[q]);
+    pant.forEach((q, i) => { const e = `--c:${COLOR_PANTALLA[q]};--n:${i}`; atras.set(q, ["barrera", e, "<i></i>"]); delante.set(q, ["barrera", e, "<i></i><b></b>"]); });
+    igualar(capaCampo(c, "atras"), atras); igualar(capaCampo(c, "delante"), delante);
+    const hay = Object.keys(F).map((q) => (TRAMPAS[q] ? { spikes: "Púas", toxicspikes: "Púas Tóxicas", stealthrock: "Trampa Rocas" }[q] + (F[q] > 1 ? ` (${F[q]} capas)` : "") : `${CAMPO_ES[q]}: ${turnosEs(quedan(F[q]))}`));
+    let r = c.querySelector(".r-duran");
+    if (!r) { r = document.createElement("div"); r.className = "r-duran"; r.setAttribute("role", "img"); c.querySelector(".r-hab").before(r); }
+    r.hidden = !hay.length; r.setAttribute("aria-label", hay.join(". "));
+    igualar(r, new Map(Object.keys(F).filter((q) => CAMPO_ES[q]).map((q) => [q + quedan(F[q]), ["dura " + q, "", `<img src="img/platino/campo_e_${q}.png" alt="">${chapaCampo(quedan(F[q]))}`]])));
   }
 }
 function ponerClima() {
