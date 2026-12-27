@@ -349,3 +349,34 @@ button.hueco:focus-visible { outline: 2px solid #fff; outline-offset: 0; z-index
 #r-juego.abre .r-ataques { grid-auto-rows: auto; } .abre .r-cintia { opacity: 1; transform: none; } #r-juego.abre .r-bolas { visibility: hidden; } .abre #r-otra { visibility: hidden; }
 #r-juego.platino .r-ataques .r-saca.este { background: #fff; color: var(--tinta); }
 .r-ataques .r-va { grid-column: 1 / -1; min-height: 52px; background: var(--oro); color: var(--tinta); align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
+/* 26/12 (Pau): turnos que quedan, pantallas y trampas a la vista (ponerCampo en rapido_ui.js; dibujos: campo_batalla.py, sacados de las partículas del juego) */
+.sprite.quieto { transition: none !important; }
+.chapa.de-campo { background-image: url(img/platino/campo_chapas.png); background-size: calc(160 * var(--u)) calc(52 * var(--u)); } .turnos { display: inline-flex; padding: 0 !important; background: none !important; } .turnos .chapa + .chapa { margin-left: calc(-1 * var(--u)); }
+.r-turnos { position: absolute; right: 0; top: 100%; min-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: calc(1 * var(--p)); } .r-turnos > .chapa { margin-right: calc(17 * var(--s) - var(--w) * var(--p) / 2); } .r-turnos .chapa { --u: var(--p); }
+#r-juego.platino .r-clima.sin { height: 0; }
+.r-campo, .r-duran { z-index: 1; pointer-events: none; left: var(--xe); top: var(--te); width: var(--l); height: var(--l); } #r-yo .r-campo, #r-yo .r-duran { left: var(--xy); top: auto; bottom: 0; }
+.r-campo.delante { z-index: 3; } .r-campo > *, .r-campo i, .r-campo b { position: absolute; }
+.trampa { left: calc(var(--x) * var(--p)); top: calc((var(--y) + var(--dy, 0)) * var(--p)); width: calc(var(--w) * var(--p)); }
+.trampa::before { content: ""; position: absolute; left: -8%; width: 116%; top: calc(-2 * var(--p)); height: calc(var(--w) * .34 * var(--p)); border-radius: 50%; background: rgba(40, 16, 60, .38); }
+.trampa img { position: absolute; left: 0; bottom: 0; width: 100%; image-rendering: pixelated; animation: r-cae-trampa .32s calc(var(--n) * 45ms) both cubic-bezier(.4, 0, .9, .6); }
+@keyframes r-cae-trampa { from { translate: 0 calc(-46 * var(--p)); opacity: 0; } }
+.r-duran { --u: calc(var(--kc) * 1px); z-index: 3; width: auto; height: auto; left: auto; right: calc(100% - var(--xe) + 1 * var(--p)); top: calc(var(--te) + 3 * var(--p)); display: grid; gap: calc(2 * var(--u)); justify-items: end; } #r-yo .r-duran { right: auto; left: calc(var(--xy) + 84 * var(--p)); bottom: auto; top: calc(100% - 50 * var(--p)); justify-items: start; }
+#r-ella .r-duran.junto { right: calc(100% - var(--xe) - (var(--izq) - 2) * var(--p)); top: calc(var(--te) + var(--y) * var(--p)); } #r-yo .r-duran.junto { left: calc(var(--xy) + (var(--der) + 2) * var(--p)); top: calc(100% - (80 - var(--y)) * var(--p)); }
+.r-duran[hidden] { display: none; } .dura { display: flex; align-items: center; } .dura img { width: calc(11 * var(--u)); height: calc(12 * var(--u)); image-rendering: pixelated; } .dura .chapa { --u: calc(var(--kc) * 1px); margin-left: calc(-1 * var(--u)); }
+.entrada .r-campo, .entrada .r-duran { opacity: 0; }
+/* 27/12 (Pau): el cristal es el del propio juego, plano, de frente y a píxeles (hojaCristal en rapido_ui.js), a la medida del Pokémon. Del segundo solo asoma el marco */
+.barrera { width: calc(var(--w) * var(--p)); height: calc(var(--h) * var(--p)); left: calc((var(--x) - var(--n) * 5) * var(--p)); top: calc((var(--y) - var(--n) * 5) * var(--p)); z-index: calc(5 - var(--n)); overflow: hidden; animation: r-cristal .36s both steps(6); }
+#r-yo .barrera { left: calc((var(--x) + var(--n) * 5) * var(--p)); }
+.barrera img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.barrera b { inset: calc(2 * var(--p)); overflow: hidden; }
+.barrera b::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 60%; background: linear-gradient(135deg, transparent 38%, rgba(255, 255, 255, .34) 38% 50%, transparent 50% 54%, rgba(255, 255, 255, .34) 54% 57%, transparent 57%); animation: r-brillo 6s calc(.3s + var(--n) * .4s) infinite steps(48); }
+.barrera b::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; }
+.barrera.frena img { animation: r-frena .4s steps(5); } .barrera.frena b::after { animation: r-destello .4s steps(5); }
+.barrera.cae { animation: r-cristal-cae .4s both steps(5); }
+@keyframes r-cristal { from { opacity: 0; transform: scaleX(.06); filter: brightness(2.4); } 60% { opacity: 1; transform: none; filter: brightness(1.8); } }
+@keyframes r-cristal-cae { 30% { opacity: 1; filter: brightness(2); } to { opacity: 0; transform: scaleX(.06); } }
+@keyframes r-brillo { 24%, to { transform: translateX(270%); } }
+@keyframes r-frena { 20% { filter: brightness(1.5); } }
+@keyframes r-destello { 20% { opacity: .6; } }
+@media (max-width: 799px) and (orientation: portrait) { #r-juego.platino #r-ella .r-campo { top: calc(11 * var(--p)); --dy: -3; } #r-juego.platino #r-ella .r-duran { top: calc(38 * var(--p)); } #r-juego.platino #r-yo .r-campo { top: calc(73 * var(--p)); bottom: auto; --dy: -7; } #r-juego.platino #r-ella .r-duran.junto { right: calc(100% - var(--xe) + 1 * var(--p)); top: calc(38 * var(--p)); } #r-juego.platino #r-yo .r-duran { top: calc(70 * var(--p)); } #r-juego.platino #r-yo .r-duran.junto { top: calc((73 + var(--y)) * var(--p)); } }
+@media (prefers-reduced-motion: reduce) { .r-campo, .r-campo *, .r-campo *::before { animation: none !important; } }

@@ -212,8 +212,8 @@ function clubDe(filas, mio, quien) {
   // la racha: días del reto seguidos (si un día no hubo reto, no se rompe); del 7 se vuelve al 1
   jugados.sort((a, b) => a - b); let pos = 0, seguidos = 0; c.mejorRacha = 0;
   jugados.forEach((n, k) => { const sigue = k && n === jugados[k - 1] + 1; pos = sigue ? pos % 7 + 1 : 1; seguidos = sigue ? seguidos + 1 : 1; c.mejorRacha = Math.max(c.mejorRacha, seguidos); c.puntos += PREMIO_RACHA[pos - 1]; if (pos === 7) c.semanas++; });
-  const ultimo = jugados[jugados.length - 1], hechoHoy = ultimo === DIA.dia;
-  c.racha = { hechoHoy, dia: hechoHoy || ultimo === DIA.dia - 1 ? pos : 0, seguidos: hechoHoy || ultimo === DIA.dia - 1 ? seguidos : 0 };                                // en qué día de la racha vas
+  const ultimo = jugados[jugados.length - 1], D = DIA ? DIA.dia : NaN, hechoHoy = ultimo === D;      // 27/12: al aceptar un reto, el combate puede empezar antes de que llegue el equipo del día
+  c.racha = { hechoHoy, dia: hechoHoy || ultimo === D - 1 ? pos : 0, seguidos: hechoHoy || ultimo === D - 1 ? seguidos : 0 };                                // en qué día de la racha vas
   if (!hechoHoy && c.racha.dia === 7) c.racha.dia = 0;
   const cumple = () => { for (const l of LOGROS) if (!c.logros.has(l.id) && (l.si ? l.si(c) : hechos.has(l.id))) { c.logros.add(l.id); c.puntos += l.pb; } };
   const suyas = new Set(); c.completo = false;
