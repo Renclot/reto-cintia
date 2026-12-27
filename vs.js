@@ -334,7 +334,7 @@ function ponerEqVs(vista) {
 async function motorVs() {
   P.vez = (P.vez || 0) + 1; if (P.eligiendo) P.eligiendo.ok(-1);      // estaba eligiendo con quién abrir contra Cintia
   for (let i = 0; P.cargando && i < 100; i++) await new Promise((ok) => setTimeout(ok, 100));
-  await motorListo(25000);
+  await Promise.all([motorListo(25000), piezasListas()]);
   return SIM.Dex.forGen(4);
 }
 function abrirEscenaVs() {

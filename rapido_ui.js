@@ -756,7 +756,19 @@ async function motorListo(tope) {
     await Promise.race([ya, limite, motorVeces < 2 ? motorDeNuevo(uno) : uno]);      // dos de más como mucho: con internet muy lento, se estorbarían
   } finally { relojes.forEach((x) => { clearTimeout(x); clearInterval(x); }); }
 }
-const motorConTope = () => motorListo(45000);      // sigue bajando por detrás: al reintentar, ya está o le falta menos
+// 26/12: a alguien le empezó un combate sin club.js (aún bajando, o cortado por la red). Antes de empezar se mira que estén todas las piezas y la que falte se pide otra vez
+const PIEZAS = { "victoria.js": () => typeof guardarVictoria, "club.js": () => typeof vestirCombate, "presumir.js": () => typeof cartelPresumir, "carta.js": () => typeof ponerCarta, "cuenta.js": () => typeof abreCuenta, "ligas.js": () => typeof cartelLiga, "volver.js": () => typeof ofertaModo };
+async function piezasListas() {
+  const faltan = () => Object.keys(PIEZAS).filter((f) => { try { return PIEZAS[f]() !== "function"; } catch (e) { return true; } });
+  if (!faltan().length) return;
+  contar("pieza-tarda");
+  for (let i = 0; document.readyState === "loading" && faltan().length && i < 80; i++) await espera(100);      // 8 s de margen si la página aún está cargando
+  for (const f of faltan()) await new Promise((ok) => {
+    const v = document.querySelector(`script[src^="${f}"]`), s = document.createElement("script");
+    s.src = `${v ? v.getAttribute("src") : f + "?v=0"}&r=1`; s.onload = s.onerror = ok; setTimeout(ok, 8000); document.head.append(s);
+  });
+}
+const motorConTope = () => Promise.all([motorListo(45000), piezasListas()]);      // sigue bajando por detrás: al reintentar, ya está o le falta menos
 // 26/12: mientras entra el combate contra un amigo no se abre otro encima: su reloj ya corre
 function entrandoVs() {
   const si = typeof V !== "undefined" && V.estado === "jugando" && abiertoVs() && $("r-juego").hidden && !$("vs-caja").hidden;
