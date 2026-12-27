@@ -213,14 +213,15 @@ const botonCancelarVs = ["Cancelar", "enlace", () => { const s = V.sala; if (typ
 function pantallaEsperaVs() {
   V.estado = "esperando";
   const enlace = enlaceVs(V.sala.codigo); portadaRetoVs(true);
-  cajaVs(V.aviso ? `${esc(V.aviso)}. Tu reto sigue abierto` : "Esperando a tu amigo", [
+  const e = typeof esperaNombreVs === "function" ? esperaNombreVs() : { titulo: "Esperando a tu amigo", texto: "Mándale el enlace y vuelve a esta página: el combate empieza aquí." };
+  cajaVs(V.aviso ? `${esc(V.aviso)}. Tu reto sigue abierto` : e.titulo, [
     ["Mandar el enlace", "oro", async (b) => {
       await compartir("Te reto a un combate Pokémon con equipos al azar. ¿Me ganas? ", enlace, b, "vs-enviado");      // 27/12 (Pau): el menú del móvil o, donde no lo hay (dentro de TikTok o Instagram), nuestra hoja con WhatsApp, Telegram… y copiar
     }],
     ...(typeof buscarNombreVs === "function" && CUENTAS ? [["Buscar por su nombre", "", buscarNombreVs]] : [["Copiar el enlace", "", async (b) => { const bien = await alPortapapeles(enlace, b); b.textContent = bien ? "Copiado" : "Cópialo de aquí"; }]]),
     // Con la conexión abierta, se cancela por ella; además, por otra aparte y sin asiento, que se reintenta si no hay red
     botonCancelarVs,
-  ], `${typeof textoMandadosVs === "function" ? textoMandadosVs() : ""}<span class="vs-codigo">${esc(enlace.replace(/^https?:\/\//, ""))}</span><br>Mándalo y vuelve a esta misma página: el combate empieza aquí. Mientras, puedes jugar contra Cintia: si entra, te llevo con tu amigo.`);
+  ], `${e.texto} Mientras, puedes jugar contra Cintia: si entra, te llevo con tu amigo.`);
   V.aviso = "";
   $("vs-caja").classList.remove("vs-error");
 }

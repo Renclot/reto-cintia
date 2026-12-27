@@ -1149,6 +1149,7 @@ async function elegirPrimero(eq, equipo) {
 }
 async function empezarRapido(reto = null) {
   if (P.cargando || entrandoVs()) return;
+  if (typeof antesDeJugarVs === "function" && antesDeJugarVs(() => empezarRapido(reto))) return;      // 27/12 (Pau): si te han retado, sale antes que la revancha
   SON.abrir();
   nombreSiFalta();
   const vez = cargando(true, "Buscando a Cintia…"), modo = reto ? reto.modo : modoElegido();
