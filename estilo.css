@@ -207,3 +207,4 @@ dialog.cuenta { margin: auto; width: min(100% - 24px, 420px); max-width: none; f
 @media (max-width: 799px) and (max-height: 700px) { .vs-portada { --p: 1.9px; } .vs-portada .vs { left: 156px; } .mitad.ella .tanteo { top: 10px; } .mitad.tu .tanteo { bottom: 6px; } .mitad .tanteo b, .mitad.tu .tanteo b { font-size: 32px; line-height: 32px; } .tanteo strong { font-size: 32px; line-height: 32px; } .tanteo span { font-size: 13px; padding-bottom: 4px; } }
 /* 27/12: el aviso de la hoja de compartir (Instagram y «Más apps») */
 .comparte-nota { margin: 0; font-weight: 700; } .comparte-nota:empty { display: none; }
+.dia-nota { margin: 0 0 10px; font-weight: 800; font-size: 20px; line-height: 1.2; color: #fff; } .dia-nota:empty { display: none; }
