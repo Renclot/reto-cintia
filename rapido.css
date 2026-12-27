@@ -279,7 +279,7 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 #r-juego.platino .placa .abajo .tipo { width: calc(32 * var(--u)); height: calc(14 * var(--u)); }
 /* 23/12 (Pau): la ficha se abre solo tocando la caja; los tipos y las chapas cuelgan fuera y no cuentan */
 #r-juego.platino .placa .abajo { pointer-events: none; }
-.chapa { --u: 2px; display: block; flex: none; width: calc(var(--w) * var(--u)); height: calc(9 * var(--u)); background: url(img/platino/chapas.png?v=1228b) calc(var(--cx) * -1 * var(--u)) calc(var(--cy) * -1 * var(--u)) / calc(266 * var(--u)) calc(160 * var(--u)) no-repeat; image-rendering: pixelated; }
+.chapa { --u: 2px; display: block; flex: none; width: calc(var(--w) * var(--u)); height: calc(9 * var(--u)); background: url(img/platino/chapas2.png) calc(var(--cx) * -1 * var(--u)) calc(var(--cy) * -1 * var(--u)) / calc(266 * var(--u)) calc(160 * var(--u)) no-repeat; image-rendering: pixelated; }
 #r-juego.platino .placa .chapa { --u: calc(var(--kc) * var(--mini, 1) * 1px); }
 /* 23/12 (Pau): el equipo rival, suelto encima de su caja: la Ball, o su icono del juego si ya ha salido. --s: píxeles de pantalla por píxel del icono, siempre entero para que salgan nítidos */
 #r-juego.platino { --s: 1px; } @media (min-width: 800px) and (min-height: 560px) { #r-juego.platino { --s: 2px; } }

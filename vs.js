@@ -413,7 +413,10 @@ async function rehacerVs(m, t0) {
     if (p.fainted) { caja(L).querySelector(".sprite").classList.add("ko"); caja(L).classList.add("vacia"); }
   }
   if (P.R !== R) return;
-  if (m.fin) { finalVs(!!m.fin.gano, m.fin.motivo, true, m.fin.empate === true); if (queria && document.visibilityState !== "hidden" && mandarVs({ t: "revancha" })) { V.revMia = true; pintarRevanchaVs(); } return; }      // 27/12: la revancha que pediste antes de salir se vuelve a pedir
+  if (m.fin) { finalVs(!!m.fin.gano, m.fin.motivo, true, m.fin.empate === true); if (queria) {
+      const ws = V.ws, pido = () => { if (V.ws === ws && V.estado === "final" && !V.revMia && !V.revCaducada && mandarVs({ t: "revancha" })) { V.revMia = true; pintarRevanchaVs(); } };
+      if (document.visibilityState !== "hidden") pido(); else document.addEventListener("visibilitychange", pido, { once: true });
+    } return; }      // 27/12: la revancha que pediste antes de salir se vuelve a pedir
   trasTurnoVs(m, t0);
 }
 
