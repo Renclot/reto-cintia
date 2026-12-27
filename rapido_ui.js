@@ -479,6 +479,7 @@ function frenar(L, g) {
   const e = g && !g.critico && caja(L).querySelector(`.barrera[data-q="${{ Physical: "reflect", Special: "lightscreen" }[g.clase]}"]`);
   if (e) { e.classList.remove("frena"); void e.offsetWidth; e.classList.add("frena"); }
 }
+const TURNOS_PANTALLA = false;      // 27/12 (Pau): no le gusta cómo se ven ni dónde están; mientras elige otra forma, solo se ve el cristal
 function ponerCampo() {
   for (const L of ["p1", "p2"]) {
     const F = P.campo ? P.campo[L] : {}, c = caja(L), atras = new Map(), delante = new Map(), lugar = L === "p1" ? "cerca" : "lejos";
@@ -496,7 +497,7 @@ function ponerCampo() {
     if (!r) { r = document.createElement("div"); r.className = "r-duran"; r.setAttribute("role", "img"); c.querySelector(".r-hab").before(r); }
     r.classList.toggle("junto", !!z); if (z) r.style.cssText = `--izq:${z.x - (pant.length - 1) * 5};--der:${z.x + z.w + (pant.length - 1) * 5};--y:${Math.max(L === "p1" ? 15 : 3, z.y)}`;      // los turnos, pegados al cristal
     r.hidden = !hay.length; r.setAttribute("aria-label", hay.join(". "));
-    igualar(r, new Map(Object.keys(F).filter((q) => CAMPO_ES[q]).map((q) => [q + quedan(F[q]), ["dura " + q, "", `<img src="img/platino/campo_e_${q}.png" alt="">${chapaCampo(quedan(F[q]))}`]])));
+    igualar(r, new Map(Object.keys(F).filter((q) => TURNOS_PANTALLA && CAMPO_ES[q]).map((q) => [q + quedan(F[q]), ["dura " + q, "", `<img src="img/platino/campo_e_${q}.png" alt="">${chapaCampo(quedan(F[q]))}`]])));
   }
 }
 function ponerClima() {
