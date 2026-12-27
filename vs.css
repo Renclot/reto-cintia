@@ -48,3 +48,11 @@
 /* 25/12: con la caja del reto abierta, un solo botón de retar y nada que hable de Cintia */
 .vs-caja .vs-botones .boton:not(.oro) { background: var(--noche); } body:has(#vs-caja:not([hidden])) #vs-ir { display: none; } .reto-vs .dia-num, .reto-vs .jugar-ya > p { display: none; }
 .reto-mira .jugar-ya { display: none; }
+
+/* 27/12 (Pau): retar por el nombre. La hoja de buscar y la franja del que recibe el reto */
+.vs-nombre { max-height: min(86dvh, 640px); overflow: auto; } .vs-nombre form { margin: 14px 0 0; } .vs-nombre .vs-botones { display: grid; justify-items: center; gap: 4px; margin-top: 14px; } .vs-nombre .vs-botones .boton { width: 100%; }
+.vs-n-nota { min-height: 22px; padding-top: 8px; font-size: 15px; } .vs-n-gente { list-style: none; margin: 4px 0 0; padding: 0; } .vs-n-gente li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #ddd5e4; }
+.vs-n-gente span { min-width: 0; display: grid; } .vs-n-gente b { font-size: 18px; overflow-wrap: anywhere; } .vs-n-gente small { font-size: 14px; color: #5f5270; } .vs-n-gente small.si { color: #1c7a3c; font-weight: 700; } .r-pide .vs-n-gente .boton { min-height: 44px; font-size: 16px; padding: 0 16px; flex: none; } .r-pide .vs-n-gente .boton:disabled { opacity: .55; }
+.vs-n-mandado { display: block; margin-bottom: 10px; color: var(--oro); }
+.vs-llama { position: fixed; z-index: 1100; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: var(--noche); color: #fff; border-bottom: 4px solid var(--oro); font: 500 18px/1.2 var(--leer); } .vs-llama[hidden] { display: none; }
+.vs-llama p { margin: 0; flex: 1 1 300px; max-width: 520px; overflow-wrap: anywhere; } .vs-llama b { color: var(--oro); } .vs-llama .boton { flex: 1 1 130px; max-width: 220px; min-height: 46px; padding: 0 16px; margin: 0; font-size: 17px; } .vs-llama .boton:not(.oro) { background: var(--panel); color: #fff; }

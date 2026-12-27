@@ -10,7 +10,7 @@ const VS_Q = new URLSearchParams(location.search);
 const VS_CLAVE = "reto-cintia-vs";
 const VS_CANCELAR = "reto-cintia-vs-cancelar";       // retos tuyos por cancelar que aún no han llegado al servidor
 const VS_URL = EN_CASA && VS_Q.has("vs-local") ? CONFIG.vs_local : CONFIG.vs;
-const VS_CODIGO = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test((VS_Q.get("vs") || "").trim().toUpperCase()) ? VS_Q.get("vs").trim().toUpperCase() : "";
+let VS_CODIGO = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test((VS_Q.get("vs") || "").trim().toUpperCase()) ? VS_Q.get("vs").trim().toUpperCase() : "";
 // En mi ordenador, el enlace del reto apunta a esta misma web de pruebas; fuera, a la de verdad
 // La imagen de WhatsApp lleva la skin de quien reta: r/<skin>.html (las hace enlaces_reto.py). Sin página, la general.
 const conSkin = () => { let s = ""; try { s = String(miClub().lleva.s); } catch (e) {} return /^\d+$/.test(s) && +s <= 111 ? `r/${s}` : "amigo"; };
@@ -209,20 +209,18 @@ function errorVs(texto, botones = [botonRetarVs]) {
   cajaVs(esc(texto), botones); portadaRetoVs(false);
   $("vs-caja").classList.add("vs-error");
 }
-const botonCancelarVs = ["Cancelar", "enlace", () => { const s = V.sala; mandarVs({ t: "cancelar" }); olvidarSalaVs(); cerrarConexionVs(); V.estado = "nada"; ocultarCajaVs(); if (s) cancelarAparteVs(s); }];
+const botonCancelarVs = ["Cancelar", "enlace", () => { const s = V.sala; if (typeof olvidarMandadosVs === "function") olvidarMandadosVs(); mandarVs({ t: "cancelar" }); olvidarSalaVs(); cerrarConexionVs(); V.estado = "nada"; ocultarCajaVs(); if (s) cancelarAparteVs(s); }];
 function pantallaEsperaVs() {
   V.estado = "esperando";
   const enlace = enlaceVs(V.sala.codigo); portadaRetoVs(true);
   cajaVs(V.aviso ? `${esc(V.aviso)}. Tu reto sigue abierto` : "Esperando a tu amigo", [
     ["Mandar el enlace", "oro", async (b) => {
-      const texto = "Te reto a un combate Pokémon con equipos al azar. ¿Me ganas?";
-      if (navigator.share) { try { await navigator.share({ text: texto, url: enlace }); return; } catch (e) { if (e.name === "AbortError") return; } }
-      const bien = await alPortapapeles(`${texto} ${enlace}`, b); b.textContent = bien ? "Copiado. Pégalo en WhatsApp" : "Cópialo de aquí";
+      await compartir("Te reto a un combate Pokémon con equipos al azar. ¿Me ganas? ", enlace, b, "vs-enviado");      // 27/12 (Pau): el menú del móvil o, donde no lo hay (dentro de TikTok o Instagram), nuestra hoja con WhatsApp, Telegram… y copiar
     }],
-    ["Copiar el enlace", "", async (b) => { const bien = await alPortapapeles(enlace, b); b.textContent = bien ? "Copiado" : "Cópialo de aquí"; }],
+    ...(typeof buscarNombreVs === "function" && CUENTAS ? [["Buscar por su nombre", "", buscarNombreVs]] : [["Copiar el enlace", "", async (b) => { const bien = await alPortapapeles(enlace, b); b.textContent = bien ? "Copiado" : "Cópialo de aquí"; }]]),
     // Con la conexión abierta, se cancela por ella; además, por otra aparte y sin asiento, que se reintenta si no hay red
     botonCancelarVs,
-  ], `<span class="vs-codigo">${esc(enlace.replace(/^https?:\/\//, ""))}</span><br>Mándalo y vuelve a esta misma página: el combate empieza aquí. Mientras, puedes jugar contra Cintia: si entra, te llevo con tu amigo.`);
+  ], `${typeof textoMandadosVs === "function" ? textoMandadosVs() : ""}<span class="vs-codigo">${esc(enlace.replace(/^https?:\/\//, ""))}</span><br>Mándalo y vuelve a esta misma página: el combate empieza aquí. Mientras, puedes jugar contra Cintia: si entra, te llevo con tu amigo.`);
   V.aviso = "";
   $("vs-caja").classList.remove("vs-error");
 }
@@ -244,7 +242,7 @@ async function tratarVs(m, t0) {
       if (m.rival) { V.estado = "esperaVuelta"; V.rival = m.rival; portadaRetoVs(true); contar("vs-espera-rival"); cajaVs(`Esperando a que ${esc(m.rival)} vuelva…`, [["Avisarle", "oro", async (b) => {
         const t = "Ya he aceptado tu reto Pokémon. Vuelve a la página donde lo creaste, que empieza el combate.";
         if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === "AbortError") return; } }
-        b.textContent = await alPortapapeles(t, b) ? "Copiado. Pégaselo" : "Avísale tú";
+        hojaCompartir(t + " ", enlaceVs(V.sala ? V.sala.codigo : VS_CODIGO), "vs-avisado");
       }], botonCancelarVs], "En cuanto vuelva a la página, empieza el combate."); $("vs-caja").classList.remove("vs-error"); }
       else if (V.sala) pantallaEsperaVs();
       return;
@@ -254,7 +252,7 @@ async function tratarVs(m, t0) {
       portadaRetoVs(true); $("vs-caja").classList.remove("vs-error");
       return;
     case "empieza": {
-      const revancha = V.estado === "final";
+      const revancha = V.estado === "final"; if (typeof empiezaNombreVs === "function") empiezaNombreVs();
       if (revancha) contar("vs-revancha");
       Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: true, estado: "jugando", rq: null, agotados: 0, fin: null, revMia: false, revSuya: false, revCaducada: false });
       if (V.sala) { Object.assign(V.sala, { empezado: true, acabado: false, orden: null }); guardarSalaVs(); }
@@ -602,7 +600,7 @@ async function compartirVs(boton) {
     if (f && navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f], text: `${texto} ${WEB}` });
     if (navigator.share) return await navigator.share({ text: texto, url: WEB });
   } catch (e) { if (e.name === "AbortError") return; }
-  const bien = await alPortapapeles(`${texto} ${WEB}`, boton); boton.textContent = bien ? "Copiado" : "Cópialo de aquí";
+  hojaCompartir(texto + " ", WEB, "vs-resultado-enviado", f || undefined);
 }
 // Fuera del combate y del cartel: la sala se olvida y se cierra la conexión (si había revancha pedida, el servidor la retira)
 function limpiarVs() {
