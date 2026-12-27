@@ -143,7 +143,9 @@ async function mandarCola() {
   // 22/12: cada envío lleva su número y se guarda hasta que el servidor contesta. Si la respuesta se pierde, se repite el mismo y el servidor no lo cuenta dos veces.
   let env = null; try { env = JSON.parse(ALMACEN.getItem(ENVIO)); } catch (e) {}
   if (!env || !env.id || !Array.isArray(env.e)) {
-    const van = leerCola().slice(0, 30); if (!van.length) return;
+    const cola = leerCola(), van = []; let largo = 0;      // 30 como mucho y sin pasar de 9.000 letras: el servidor no acepta más de 12.000
+    for (const x of cola) { largo += JSON.stringify(x).length + 1; if (van.length >= 30 || (van.length && largo > 9000)) break; van.push(x); }
+    if (!van.length) return;
     env = { id: Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => x.toString(16).padStart(2, "0")).join(""), e: van };
     ALMACEN.setItem(ENVIO, JSON.stringify(env)); ALMACEN.setItem(COLA, JSON.stringify(leerCola().slice(van.length)));
   }
