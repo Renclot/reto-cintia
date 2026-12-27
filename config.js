@@ -8,6 +8,8 @@ const CONFIG = {
   },
   // Servidor del registro, el ranking y las cuentas (_claude/cintia/servidor).
   cuentas: "https://reto-cintia-cuentas.renclot.workers.dev",
+  // Lo pesado (motor, sonidos y animaciones), en Cloudflare (_claude/cintia/cosas). Si no contesta o está vacío, sale todo de esta misma web.
+  cosas: "https://reto-cintia-cosas.renclot.workers.dev/",
   // Contador de visitas (GoatCounter, sin cookies). Vacío = no se cuenta nada. Ej.: "https://renclot.goatcounter.com/count"
   contador: "https://renclot.goatcounter.com/count",
   // Servidor de los combates en directo contra un amigo (_claude/cintia/servidor_vs, en Fly.io). Con ?vs-local en tu ordenador, el de pruebas.

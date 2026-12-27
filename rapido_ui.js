@@ -879,7 +879,7 @@ function quePiense(R) {
     }
     piensaEn = id;
     const u = (x) => new URL(x, document.baseURI).href;
-    PENSADOR.postMessage({ id, motor: u(MOTOR), guiones: [...document.querySelectorAll('script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
+    PENSADOR.postMessage({ id, motor: u(MOTOR_USADO), guiones: [...document.querySelectorAll('script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
   } catch (e) { PENSADOR = false; }
 }
 // 27/12: el porqué del fallo, en corto y sin nombres (motivoVs, de vs.js)

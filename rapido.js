@@ -8,10 +8,31 @@
 const RAPIDO_ABIERTO = true;
 // 19/12: el motor va en la propia web y sin los datos que el combate no usa (434 KB en vez de 1 MB; motor.mjs). Si fallara, el de siempre.
 const MOTOR = "./motor.mjs?v=1232i", MOTOR_RESERVA = "https://esm.sh/@pkmn/sim@0.11.3?bundle";
+// 27/12: lo pesado sale de Cloudflare para no pasar el límite de tráfico de GitHub. Se le pregunta una vez, con 2,5 s de margen: hay compañías
+// que lo bloquean los días de fútbol. Si no contesta, o si luego falla algo, se sigue con GitHub y no se le vuelve a preguntar en esa visita
+const COSAS = typeof CONFIG === "undefined" ? "" : /^(localhost|127\.)/.test(location.hostname) ? (location.search.match(/[?&]cosas=(\d+)/) ? `http://127.0.0.1:${location.search.match(/[?&]cosas=(\d+)/)[1]}/` : "") : CONFIG.cosas || "";
+let cosasDonde = null, MOTOR_USADO = MOTOR;
+function dondeCosas() {
+  return cosasDonde || (cosasDonde = !COSAS ? Promise.resolve("") : new Promise((ok) => {
+    const c = new AbortController(), t = setTimeout(() => { c.abort(); ok(""); }, 2500);
+    fetch(COSAS + "ok.txt", { cache: "no-store", signal: c.signal }).then((r) => r.ok ? r.text() : "").then((x) => ok(x.trim() === "ok" ? COSAS : ""), () => ok("")).finally(() => clearTimeout(t));
+  }));
+}
+const sinCosas = () => { cosasDonde = Promise.resolve(""); };
+// Un archivo pesado: de Cloudflare y, si falla o tarda más de 12 s en empezar, de aquí
+async function traePesado(ruta) {
+  const de = await dondeCosas();
+  if (de) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+    try { const r = await fetch(de + ruta, { signal: c.signal }); if (r.ok) return r; } catch (e) {} finally { clearTimeout(t); }
+    sinCosas();
+  }
+  return fetch(ruta);
+}
 let SIM = null;
 let motorEnCamino = null;                            // se puede pedir por adelantado; si falla, la próxima vez se vuelve a intentar
 function cargarMotor() {
-  return motorEnCamino || (motorEnCamino = import(MOTOR).catch(() => import(MOTOR_RESERVA)).then((m) => (SIM = SIM || m), (e) => { motorEnCamino = null; throw e; }));
+  return motorEnCamino || (motorEnCamino = dondeCosas().then((de) => (de ? import(de + MOTOR.slice(2)).then((m) => { MOTOR_USADO = de + MOTOR.slice(2); return m; }).catch(() => { sinCosas(); return import(MOTOR); }) : import(MOTOR))).catch(() => import(MOTOR_RESERVA)).then((m) => (SIM = SIM || m), (e) => { motorEnCamino = null; throw e; }));
 }
 
 // ---------- leer un Pokémon de la partida (236 bytes cifrados de la 4.ª gen.) ----------
