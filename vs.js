@@ -253,6 +253,7 @@ async function tratarVs(m, t0) {
       portadaRetoVs(true); $("vs-caja").classList.remove("vs-error");
       return;
     case "empieza": {
+      V.ido = false;
       const revancha = V.estado === "final"; if (typeof empiezaNombreVs === "function") empiezaNombreVs();
       if (revancha) contar("vs-revancha");
       Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: true, estado: "jugando", rq: null, agotados: 0, fin: null, revMia: false, revSuya: false, revCaducada: false });
@@ -287,7 +288,9 @@ async function tratarVs(m, t0) {
       if (V.sala) { V.sala.acabado = true; guardarSalaVs(); }
       V.rindo = false; contar("vs-acabado");
       return finalVs(!!m.gano, m.motivo, false, m.empate === true);
-    case "revancha": V.revSuya = true; pintarRevanchaVs(); return;
+    case "revancha": V.revSuya = true; V.ido = false; pintarRevanchaVs(); return;
+    case "rival-fuera": V.ido = true; V.revSuya = false; pintarRevanchaVs(); return;      // 27/12: se ha ido del cartel final: no se le espera a ciegas
+    case "rival-dentro": V.ido = false; pintarRevanchaVs(); return;
     case "fuera":
       V.fuera = true; cerrarConexionVs(); V.estado = "nada";
       if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
@@ -392,7 +395,7 @@ function esperandoRivalVs() { P.ocupado = false; ponerBolas(); bloquear(); if (!
 async function rehacerVs(m, t0) {
   if (V.rindo && !m.fin && mandarVs({ t: "rendirse" })) return;
   const queria = V.revMia;
-  Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: false, estado: m.fin ? "final" : "jugando", rq: null, revMia: false, revSuya: false, revCaducada: false });      // la revancha que pediste se retiró al irte; la suya, si la hay, llega detrás
+  Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: false, estado: m.fin ? "final" : "jugando", rq: null, revMia: false, revSuya: false, revCaducada: false, ido: false });      // la revancha que pediste se retiró al irte; la suya, si la hay, llega detrás
   if (V.sala) { V.sala.empezado = true; if (m.fin) V.sala.acabado = true; guardarSalaVs(); }
   if ($("r-juego").hidden) cajaVs("Volviendo al combate…"); pararCuentaVs(); ocultarRelojVs();
   const dex = await motorVs();
@@ -513,10 +516,10 @@ function cartelVs() {
 function pintarRevanchaVs() {
   const b = $("vs-revancha"), t = $("vs-rev");
   if (!b || !t || V.estado !== "final") return;
-  b.disabled = V.revMia || V.revCaducada;
-  b.textContent = V.revCaducada ? "Revancha" : V.revMia ? `Esperando a ${V.rival}…` : V.revSuya ? "¡Revancha!" : "Revancha";
-  t.hidden = !(V.revSuya || V.revCaducada);
-  t.textContent = V.revCaducada ? "La revancha ha caducado." : `${V.rival} quiere la revancha`;
+  const ido = V.ido && !V.revCaducada; b.disabled = V.revMia || V.revCaducada || ido;
+  b.textContent = V.revCaducada ? "Revancha" : ido ? "Revancha" : V.revMia ? `Esperando a ${V.rival}…` : V.revSuya ? "¡Revancha!" : "Revancha";
+  t.hidden = !(V.revSuya || V.revCaducada || ido);
+  t.textContent = V.revCaducada ? "La revancha ha caducado." : ido ? `${V.rival} se ha ido. Si vuelve, podéis jugar la revancha.` : `${V.rival} quiere la revancha`;
 }
 // La frase de la tarjeta, según cómo ha acabado: expresiones de Renclot, sin tacos (la tarjeta sale de la web)
 function fraseVs(a, b) {
@@ -606,7 +609,7 @@ async function compartirVs(boton) {
 // Fuera del combate y del cartel: la sala se olvida y se cierra la conexión (si había revancha pedida, el servidor la retira)
 function limpiarVs() {
   V.aviso = ""; V.arreglos = 0; olvidarSalaVs(); cerrarConexionVs(); ocultarRelojVs(); pararCuentaVs(); abrirReacVs(false);
-  Object.assign(V, { estado: "nada", rq: null, fin: null, revMia: false, revSuya: false, revCaducada: false });
+  Object.assign(V, { estado: "nada", rq: null, fin: null, revMia: false, revSuya: false, revCaducada: false, ido: false });
   quitarRemotoVs();
 }
 function quitarRemotoVs() {
