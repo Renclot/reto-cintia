@@ -238,7 +238,8 @@ function traeDias(que) {
 }
 const UN_MOMENTO = () => (Date.now() - falloDias < 20000 ? "No llego al ranking de los otros días. Prueba en un rato." : "Un momento");
 async function filasMarcador() {
-  try { if (!SERVIDOR) throw new Error("sin servidor"); const r = await baja(SERVIDOR + "/ranking-hoy"); if (!Array.isArray(r.dias)) throw new Error("ranking"); VIVO = r; LIGAS_PUB = r.ligas || null; return juntaPartes(); }      // ligas: [para mirarla, nombre, cuántos son, victorias, código para entrar si es pública]
+  // 27/12: una sola petición con más paciencia (13 s); la copia entera (2 MB) es solo para cuando el servidor no contesta
+  try { if (!SERVIDOR) throw new Error("sin servidor"); const r = await baja(SERVIDOR + "/ranking-hoy", 13000); if (!Array.isArray(r.dias)) throw new Error("ranking"); VIVO = r; LIGAS_PUB = r.ligas || null; return juntaPartes(); }      // ligas: [para mirarla, nombre, cuántos son, victorias, código para entrar si es pública]
   catch (e) {
     if (VIVO) return null;                             // ya hay uno bajado: se sigue con ese
     const r = await (e.estado ? baja(SERVIDOR + "/ranking") : Promise.reject(e)).catch(() => baja("dias/ranking.json", 15000));

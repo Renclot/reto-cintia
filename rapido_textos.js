@@ -74,6 +74,10 @@ const ATAQUE_ES = {
   attract: "Si es del otro sexo, la mitad de las veces no ataca.", batonpass: "Te cambias y el que entra hereda tus subidas y bajadas.", focusenergy: "Das más golpes críticos.", gastroacid: "Anula la habilidad del rival.",
   guardswap: "Intercambias con el rival las subidas y bajadas de las defensas.", powerswap: "Intercambias con el rival las subidas y bajadas de los ataques.", roleplay: "Copias la habilidad del rival.", skillswap: "Intercambias tu habilidad con la del rival.",
   worryseed: "El rival pierde su habilidad y no puede dormir.",
+  // 27/12: decían «Solo hace daño» o se dejaban lo importante
+  knockoff: "Le quita el objeto al rival.", thief: "Si no llevas objeto, le robas el suyo al rival.", covet: "Si no llevas objeto, le robas el suyo al rival.", fakeout: "Pega antes y el rival no ataca ese turno. Solo sale en tu primer turno fuera.", futuresight: "Pega dos turnos después, aunque el rival se cambie.", doomdesire: "Pega dos turnos después, aunque el rival se cambie.",
+  lastresort: "Solo sale si ya has usado todos tus otros ataques.", swagger: "Confunde al rival, pero le sube mucho el Ataque.", flatter: "Confunde al rival, pero le sube el At. Especial.", dreameater: "Solo si el rival está dormido. Recuperas la mitad del daño que haces.",
+  snore: "Solo si estás dormido. 30 % de dejar al rival sin atacar.", bounce: "Subes un turno y pegas al siguiente. 30 % de paralizar.", skyattack: "Tarda un turno en cargar. Más golpes críticos y 30 % de dejar al rival sin atacar.", razorwind: "Tarda un turno en cargar. Más golpes críticos (daño doble).",
   // 18/12: los de los sets de Showdown (Aleatorio y Llorón) que no tenían texto
   substitute: "Gastas un cuarto de tus PS en un muñeco que se lleva los golpes por ti.", rest: "Duermes 2 turnos y recuperas todos los PS y te curas de todo.",
   sleeptalk: "Solo dormido: usa al azar otro de tus ataques.", haze: "Quita todas las subidas y bajadas de los dos.",
@@ -102,7 +106,10 @@ function cambiosTexto(o, sube, baja, cola = "") {    // {spa:-2} → «baja much
   const de = (s, v) => { const k = Object.keys(o).filter((x) => Math.sign(o[x]) === s); return k.length ? `${v} ${Math.abs(o[k[0]]) > 1 ? "mucho " : ""}${k.length === 5 ? "todas las estadísticas" : unir(k.map((x) => STAT_ES[x]))}${cola}` : ""; };
   return unir([de(1, sube), de(-1, baja)].filter(Boolean));
 }
-function efectoAtaque(mv) {
+// «quien»: el Pokémon que lo usa, si se sabe su habilidad (los tuyos). Cabeza Roca y Muro Mágico quitan el retroceso; Encadenado pega siempre 5 veces
+function efectoAtaque(mv, quien) {
+  const hab = quien ? String(quien.ability || "").toLowerCase().replace(/[^a-z0-9]/g, "") : "";
+  if (hab === "skilllink" && ATAQUE_ES[mv.id] === "Pega de 2 a 5 veces.") return "Pega 5 veces, por Encadenado.";
   if (ATAQUE_ES[mv.id]) return ATAQUE_ES[mv.id];
   const t = [], VERBO = { psn: "envenenar", tox: "envenenar gravemente", brn: "quemar", par: "paralizar", frz: "congelar", slp: "dormir", flinch: "dejar al rival sin atacar", confusion: "confundir" };
   for (const s of mv.secondaries || []) {
@@ -115,7 +122,8 @@ function efectoAtaque(mv) {
   if (mv.self && mv.self.boosts) t.push(mayus(cambiosTexto(mv.self.boosts, "te sube", "te baja")));
   if (mv.self && mv.self.volatileStatus === "mustrecharge") t.push("Descansas el turno siguiente");
   if (mv.drain) t.push("Recuperas la mitad del daño que haces");
-  if (mv.recoil) t.push(`Pierdes ${{ 2: "la mitad", 3: "un tercio", 4: "una cuarta parte" }[mv.recoil[1]] || "parte"} del daño que haces`);
+  if (mv.recoil && (hab === "rockhead" || hab === "magicguard")) t.push(`No pierdes PS, por ${hab === "rockhead" ? "Cabeza Roca" : "Muro Mágico"}`);
+  else if (mv.recoil) t.push(`Pierdes ${{ 2: "la mitad", 3: "un tercio", 4: "una cuarta parte" }[mv.recoil[1]] || "parte"} del daño que haces`);
   if (mv.critRatio > 1) t.push("Más golpes críticos (daño doble)");
   if (mv.priority > 0) t.push("Pega antes que el rival");
   if (mv.accuracy === true && mv.category !== "Status") t.push("No falla nunca");

@@ -20,7 +20,7 @@ const SON = (() => {
     if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
     return true;
   }
-  const traer = (n) => pedidos[n] || (pedidos[n] = fetch(`son/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+  const traer = (n) => pedidos[n] || (pedidos[n] = fetch(`son/${n}.mp3${n in BUCLE ? "?v=1228a" : ""}`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
     .then((b) => new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal))).catch(() => { delete pedidos[n]; return null; }));
   async function toca(n, ritmo = 1) {
     if (!on.efectos || !ctx) return;
@@ -47,7 +47,11 @@ const SON = (() => {
   return {
     on, nivel, abrir, toca, musica,
     grito: (n, ritmo) => { if (n > 0 && n < 494) toca("gritos/" + n, ritmo); },
-    preparar: (numeros) => { if (ctx && on.efectos) ["golpe", "golpazo", "golpecito", "boton", "ball", ...numeros.map((n) => "gritos/" + n)].forEach(traer); },
+    preparar: (numeros) => { if (ctx && on.efectos) {
+      const gritos = numeros.map((n) => "gritos/" + n);
+      for (const n in pedidos) if (n.startsWith("gritos/") && !gritos.includes(n)) delete pedidos[n];      // 27/12: los gritos de otros combates se sueltan, o la memoria no para de crecer
+      ["golpe", "golpazo", "golpecito", "boton", "ball", "sube", "baja", "psn", "par", "brn", "frz", "slp", "confuso", "pocosps", "cura", ...gritos].forEach(traer);
+    } },
     para: () => { tema = null; callar(); },
     volumen(k, n) {                                   // la barra: se oye al momento, sin cortes; a 0 se calla del todo
       n = Math.max(0, Math.min(100, Math.round(n))); const antes = on[k];

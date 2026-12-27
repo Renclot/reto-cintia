@@ -11,7 +11,7 @@ const MOTOR = "./motor.mjs?v=1232i", MOTOR_RESERVA = "https://esm.sh/@pkmn/sim@0
 let SIM = null;
 let motorEnCamino = null;                            // se puede pedir por adelantado; si falla, la próxima vez se vuelve a intentar
 function cargarMotor() {
-  return motorEnCamino || (motorEnCamino = import(MOTOR).catch(() => import(MOTOR_RESERVA)).then((m) => (SIM = m), (e) => { motorEnCamino = null; throw e; }));
+  return motorEnCamino || (motorEnCamino = import(MOTOR).catch(() => import(MOTOR_RESERVA)).then((m) => (SIM = SIM || m), (e) => { motorEnCamino = null; throw e; }));
 }
 
 // ---------- leer un Pokémon de la partida (236 bytes cifrados de la 4.ª gen.) ----------

@@ -279,8 +279,8 @@ body :is(b, strong, h3, summary, button, .boton, .tanteo span) { font-stretch: 8
 #r-juego.platino .placa .abajo .tipo { width: calc(32 * var(--u)); height: calc(14 * var(--u)); }
 /* 23/12 (Pau): la ficha se abre solo tocando la caja; los tipos y las chapas cuelgan fuera y no cuentan */
 #r-juego.platino .placa .abajo { pointer-events: none; }
-.chapa { --u: 2px; display: block; flex: none; width: calc(var(--w) * var(--u)); height: calc(12 * var(--u)); background: url(img/platino/chapas.png) calc(var(--cx) * -1 * var(--u)) calc(var(--cy) * -1 * var(--u)) / calc(280 * var(--u)) calc(195 * var(--u)) no-repeat; image-rendering: pixelated; }
-#r-juego.platino .placa .chapa { --u: calc(var(--kc) * 1px); }
+.chapa { --u: 2px; display: block; flex: none; width: calc(var(--w) * var(--u)); height: calc(9 * var(--u)); background: url(img/platino/chapas2.png) calc(var(--cx) * -1 * var(--u)) calc(var(--cy) * -1 * var(--u)) / calc(266 * var(--u)) calc(160 * var(--u)) no-repeat; image-rendering: pixelated; }
+#r-juego.platino .placa .chapa { --u: calc(var(--kc) * var(--mini, 1) * 1px); }
 /* 23/12 (Pau): el equipo rival, suelto encima de su caja: la Ball, o su icono del juego si ya ha salido. --s: píxeles de pantalla por píxel del icono, siempre entero para que salgan nítidos */
 #r-juego.platino { --s: 1px; } @media (min-width: 800px) and (min-height: 560px) { #r-juego.platino { --s: 2px; } }
 #r-juego.platino .r-clima { --p: calc(var(--kc) * 1px); }
@@ -351,7 +351,7 @@ button.hueco:focus-visible { outline: 2px solid #fff; outline-offset: 0; z-index
 .r-ataques .r-va { grid-column: 1 / -1; min-height: 52px; background: var(--oro); color: var(--tinta); align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
 /* 26/12 (Pau): turnos que quedan, pantallas y trampas a la vista (ponerCampo en rapido_ui.js; dibujos: campo_batalla.py, sacados de las partículas del juego) */
 .sprite.quieto { transition: none !important; }
-.chapa.de-campo { background-image: url(img/platino/campo_chapas.png); background-size: calc(160 * var(--u)) calc(52 * var(--u)); } .turnos { display: inline-flex; padding: 0 !important; background: none !important; } .turnos .chapa + .chapa { margin-left: calc(-1 * var(--u)); }
+.chapa.de-campo { height: calc(12 * var(--u)); background-image: url(img/platino/campo_chapas.png); background-size: calc(160 * var(--u)) calc(52 * var(--u)); } .turnos { display: inline-flex; padding: 0 !important; background: none !important; } .turnos .chapa + .chapa { margin-left: calc(-1 * var(--u)); }
 .r-turnos { position: absolute; right: 0; top: 100%; min-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: calc(1 * var(--p)); } .r-turnos > .chapa { margin-right: calc(17 * var(--s) - var(--w) * var(--p) / 2); } .r-turnos .chapa { --u: var(--p); }
 #r-juego.platino .r-clima.sin { height: 0; }
 .r-campo { z-index: 1; pointer-events: none; left: var(--xe); top: var(--te); width: var(--l); height: var(--l); } #r-yo .r-campo { left: var(--xy); top: auto; bottom: 0; }
@@ -379,3 +379,28 @@ button.hueco:focus-visible { outline: 2px solid #fff; outline-offset: 0; z-index
 @keyframes r-destello { 20% { opacity: .6; } }
 @media (max-width: 799px) and (orientation: portrait) { #r-juego.platino #r-ella .r-campo { top: calc(11 * var(--p)); --dy: -3; } #r-juego.platino #r-yo .r-campo { top: calc(73 * var(--p)); bottom: auto; --dy: -7; } }
 @media (prefers-reduced-motion: reduce) { .r-campo, .r-campo *, .r-campo *::before { animation: none !important; } }
+
+/* 27/12: el estado de los tuyos en la fila de abajo y al elegir a quién sacar; las etiquetas son las del juego (23x7) */
+.r-est { --e: 0; display: inline-block; width: 34.5px; height: 10.5px; background: url(img/platino/estados.png) calc(var(--e) * -34.5px) 0 / 172.5px 10.5px no-repeat; image-rendering: pixelated; }
+.r-est.par { --e: 1; } .r-est.slp { --e: 2; } .r-est.frz { --e: 3; } .r-est.brn { --e: 4; }
+.r-equipo button { position: relative; } .r-equipo .r-est { position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); } .r-saca small .r-est { margin-left: 6px; vertical-align: -1px; }
+.r-pot { display: none; }
+@media (max-height: 560px) and (max-width: 799px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) { .r-pot { display: block; width: 100%; font-size: 13px; line-height: 1.2; } }
+@media (orientation: landscape) and (max-height: 520px) { #r-juego.platino .r-saca .tipos { display: flex; gap: 3px; } .r-equipo .r-est { width: 23px; height: 7px; background-size: 115px 7px; background-position-x: calc(var(--e) * -23px); bottom: 12px; } #r-juego.platino .r-saca .tipo { width: 32px; height: 14px; } }
+@media (min-width: 1040px) and (min-height: 780px) and (max-height: 899px) { #r-juego.platino { --kc: 2; } }      /* con 800 de alto, tu caja tapaba al de Cintia */
+.r-yt .r-vsren { display: block; margin: 0; padding: 0; background: none; color: inherit; border: 0; } .r-yt .r-vsren .enlace, .r-yt .r-vsren.gana b { color: inherit; } .r-yt .r-vsren .enlace { padding: 0; }
+/* 27/12 (Pau): las subidas, bajadas y estados, encima de tu caja como antes, pero más pequeñas; en el móvil, un poco más todavía */
+#r-juego.platino .placa .abajo { align-items: center; }
+@media (max-width: 799px) and (orientation: portrait) { #r-juego.platino .placa .chapa { --mini: .75; } }
+/* 27/12, repaso de pantallas pequeñas: el estado entero al elegir relevo, la precisión sin cortar y el final en apaisado */
+.r-ataques .r-saca small { gap: 4px; } .r-saca small .r-est { margin: 0; flex: none; } .r-ataques .r-pot { white-space: normal; }
+@media (max-width: 374px) and (orientation: portrait), (orientation: landscape) and (max-height: 520px) { .r-saca small .r-est { width: 23px; height: 7px; background-size: 115px 7px; background-position-x: calc(var(--e) * -23px); } }
+@media (max-width: 799px) and (max-height: 680px) and (orientation: portrait) { .r-que { font-size: 13px; line-height: 1.13; } .r-ataques button { padding-block: 5px; gap: 3px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .r-ataques b { font-size: 15px; line-height: 1.1; } .r-ataques button { gap: 2px; padding-block: 5px; }
+  .r-final .r-pie { flex-wrap: nowrap; padding-block: 6px; } .r-final .r-pie :is(.boton, .oro + .boton, .enlace) { flex: 0 1 auto; padding: 6px 14px; min-height: 44px; font-size: 16px; text-align: center; } .r-final .r-pie .boton.oro { flex: 1 1 auto; }
+  .r-hoja > .r-final .r-foto .r-carta { height: calc(100dvh - 100px); }
+}
+#r-juego.platino .r-turnos > .chapa { margin-right: max(0px, calc(17 * var(--s) - var(--w) * var(--p) / 2)); }
+.r-final .r-mote .enlace { padding-inline: 0; margin-left: 4px; }
+@media (max-width: 340px) and (orientation: portrait) { .r-que { font-size: 12px; line-height: 1.1; } .r-ataques b { font-size: 15px; line-height: 1.05; } .r-ataques button { padding-block: 4px; gap: 2px; } }
