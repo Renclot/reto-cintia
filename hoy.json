@@ -1,93 +1,94 @@
 {
- "fecha": "2026-12-26",
- "dia": 16,
+ "fecha": "2026-12-27",
+ "dia": 17,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Relicanth",
-   "especie": 369,
-   "pid": 355037187,
+   "n": "Scizor",
+   "especie": 212,
+   "pid": 780509306,
    "t": [
-    "Agua",
-    "Roca"
+    "Bicho",
+    "Acero"
    ],
    "ataques": [
-    "Testarazo",
-    "Doble Filo",
-    "Bostezo",
-    "Trampa Rocas"
+    "Cabeza de Hierro",
+    "Cuchillada",
+    "Tajo Umbrío",
+    "Agilidad"
    ]
   },
   {
-   "n": "Zapdos",
-   "especie": 145,
-   "pid": 1673283155,
+   "n": "Sunflora",
+   "especie": 192,
+   "pid": 2368938096,
    "t": [
-    "Eléctrico",
-    "Volador"
+    "Planta"
    ],
    "ataques": [
-    "Trueno",
-    "Poder Pasado",
-    "Chispazo",
-    "Respiro"
+    "Danza Pétalo",
+    "Bomba Lodo",
+    "Gigadrenado",
+    "Día Soleado"
    ]
   },
   {
-   "n": "Absol",
-   "especie": 359,
-   "pid": 997349643,
+   "n": "Torterra",
+   "especie": 389,
+   "pid": 2700680043,
    "t": [
-    "Siniestro"
+    "Planta",
+    "Tierra"
    ],
    "ataques": [
-    "Golpe Bajo",
-    "Ataque Rápido",
-    "Psicocorte",
-    "Golpe Aéreo"
+    "Mazazo",
+    "Mordisco",
+    "Terremoto",
+    "Avalancha"
    ]
   },
   {
-   "n": "Milotic",
-   "especie": 350,
-   "pid": 1406132667,
+   "n": "Electivire",
+   "especie": 466,
+   "pid": 1142941231,
    "t": [
-    "Agua"
+    "Eléctrico"
    ],
    "ataques": [
-    "Hidrobomba",
-    "Rayo Hielo",
-    "Pulso Dragón",
-    "Recuperación"
-   ]
-  },
-  {
-   "n": "Chimecho",
-   "especie": 358,
-   "pid": 2581361301,
-   "t": [
-    "Psíquico"
-   ],
-   "ataques": [
-    "Psíquico",
     "Onda Voltio",
-    "Energibola",
-    "Bola Sombra"
+    "Terremoto",
+    "Onda Certera",
+    "Chirrido"
    ]
   },
   {
-   "n": "Noctowl",
-   "especie": 164,
-   "pid": 3504208818,
+   "n": "Forretress",
+   "especie": 205,
+   "pid": 1620810887,
    "t": [
-    "Normal",
+    "Bicho",
+    "Acero"
+   ],
+   "ataques": [
+    "Picadura",
+    "Derribo",
+    "Avalancha",
+    "Púas"
+   ]
+  },
+  {
+   "n": "Articuno",
+   "especie": 144,
+   "pid": 3705724394,
+   "t": [
+    "Hielo",
     "Volador"
    ],
    "ataques": [
-    "Tajo Aéreo",
-    "Bola Sombra",
-    "Viento Plata",
-    "Reflejo"
+    "Esquirla Helada",
+    "Golpe Aéreo",
+    "Ida y Vuelta",
+    "Respiro"
    ]
   }
  ]
