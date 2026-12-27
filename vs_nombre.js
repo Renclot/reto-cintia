@@ -132,6 +132,7 @@ function sondearVs(ms) {
 if (typeof CUENTAS !== "undefined" && CUENTAS) {
   sondearVs(4000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "hidden") sondearVs(800); });
-  let antes = enCombateVs(); new MutationObserver(() => { const a = enCombateVs(); if (a === antes) return; antes = a; pintarLlamadaVs(); sondearVs(a ? 1500 : 600); }).observe($("r-juego"), { attributes: true, subtree: true, attributeFilter: ["hidden"] });
+  const donde = () => ($("r-juego").hidden ? "portada" : enCombateVs() ? "combate" : "final"); let antes = donde();
+  new MutationObserver(() => { const a = donde(); if (a === antes) return; antes = a; pintarLlamadaVs(); sondearVs(a === "combate" ? 1500 : 600); }).observe($("r-juego"), { attributes: true, subtree: true, attributeFilter: ["hidden"] });
   document.addEventListener("close", () => setTimeout(pintarLlamadaVs, 0), true);      // había otra ventana abierta: al cerrarla
 }
