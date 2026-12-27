@@ -72,32 +72,32 @@ function esperaNombreVs() {
   if (r.esta === "no") return { titulo: `${esc(r.nombre)} ha dicho que ahora no`, texto: dueloVs(r, 1.5) + "Tu reto sigue abierto. Mándaselo a otro." };
   return { titulo: `Esperando a ${esc(r.nombre)}`, texto: dueloVs(r, 1.5) + (r.esta === 1 ? "Le ha salido el reto en la web. En cuanto acepte, empieza." : r.esta === 2 ? "Está en un combate. Le sale tu reto en cuanto lo acabe." : "Ahora no está en la web. Le sale tu reto si entra en la próxima media hora.") };
 }
-function olvidarMandadosVs() { if (NV.mandados.size && miFicha()) pideVs("vs-retirar").catch(() => {}); NV.mandados.clear(); cerrarNombreVs(); }
+function olvidarMandadosVs() { if (miFicha()) pideVs("vs-retirar").catch(() => {}); NV.mandados.clear(); cerrarNombreVs(); }
 
-function empiezaNombreVs() { olvidarMandadosVs(); NV.ahora = null; pintarLlamadaVs(); }      // arranca un combate: lo que quedara pendiente ya no vale
+function empiezaNombreVs() { const d = $("vs-reto"); if (d) d.remove(); olvidarMandadosVs(); NV.ahora = null; pintarLlamadaVs(); }      // arranca un combate: lo que quedara pendiente ya no vale
 
 // ---------- el retado ----------
 const puedeLlamarVs = () => ["nada", "final", "esperando"].includes(V.estado);
 function contestarVs(r, si) {
   contar(si ? "vs-nombre-aceptado" : "vs-nombre-no"); NV.vistos.add(r.codigo); NV.ahora = null; if (si) apuntaAmigoVs(r.de);
-  pideVs("vs-contestar", { de: r.de, si }).catch(() => {}); pintarLlamadaVs();
+  pideVs("vs-contestar", { de: r.de, si }).then(() => setTimeout(() => NV.vistos.delete(r.codigo), 15000)).catch(() => {}); pintarLlamadaVs();      // pasado un rato te puede volver a retar con el mismo reto abierto
 }
 // La ventana. «sigue»: lo que ibas a hacer (la revancha contra Cintia), que se hace si dices que no
 function ventanaRetoVs(r, sigue) {
   let d = $("vs-reto"); if (d) d.remove();
   d = document.createElement("dialog"); d.id = "vs-reto"; d.className = "vs-reto"; d.setAttribute("aria-label", `${r.de} te reta a un combate`); d.dataset.codigo = r.codigo;
   d.innerHTML = `<p class="vs-reto-t">¡Te han retado!</p>${dueloVs({ nombre: r.de, j: r.j, lleva: r.lleva }, 2.5)}<p>En directo, con seis Pokémon al azar cada uno. 45 segundos por turno.</p><div class="vs-reto-b"><button type="button" class="boton oro">Aceptar</button><button type="button" class="boton">${sigue ? "Ahora no, sigo con Cintia" : "Ahora no"}</button></div>`;
-  let hecho = false; const fuera = (f) => { if (hecho) return; hecho = true; if (d.open) d.close(); d.remove(); f(); };
+  d.sigue = sigue; let hecho = false; const fuera = (f) => { if (hecho) return; hecho = true; if (d.open) d.close(); d.remove(); f(); };
   const [a, b] = d.querySelectorAll("button"), abierta = performance.now(), aTiempo = () => performance.now() - abierta > 350;      // que un toque de antes no conteste por ti
   a.onclick = () => { if (aTiempo()) fuera(() => { contestarVs(r, true); aceptarLlamadaVs(r.codigo); }); };
   b.onclick = () => { if (aTiempo()) fuera(() => { contestarVs(r, false); if (sigue) sigue(); }); };
-  d.addEventListener("cancel", (e) => { e.preventDefault(); fuera(() => { NV.luego.add(r.codigo); pintarLlamadaVs(); if (sigue) sigue(); }); });      // «atrás» o Esc no es un no: queda la franja de arriba
+  const cerrada = (e) => { e.preventDefault(); fuera(() => { NV.luego.add(r.codigo); pintarLlamadaVs(); if (sigue) sigue(); }); }; d.addEventListener("cancel", cerrada); d.addEventListener("close", cerrada);      // «atrás» o Esc no es un no: queda la franja de arriba
   document.body.append(d); d.showModal(); a.focus({ preventScroll: true }); contar("vs-nombre-ventana");
 }
 // En la portada, la ventana. En el cartel final (o si la cerraste sin contestar), una franja arriba. En mitad de un combate, nada
 function pintarLlamadaVs() {
   const f = $("vs-llama"), r = NV.ahora, d = $("vs-reto");
-  if (d && !(r && d.dataset.codigo === r.codigo)) d.remove();      // lo ha retirado
+  if (d && !(r && d.dataset.codigo === r.codigo)) { const s = d.sigue; d.remove(); if (s) return s(); }      // lo ha retirado: si ibas a por la revancha, sigue
   const si = !!r && !$("vs-reto") && !enCombateVs() && puedeLlamarVs();
   if (si && $("r-juego").hidden && !NV.luego.has(r.codigo) && !document.querySelector("dialog[open]")) { f.hidden = true; return ventanaRetoVs(r); }
   f.hidden = !si; if (!si) return;
@@ -129,6 +129,7 @@ function sondearVs(ms) {
   clearTimeout(NV.reloj);
   NV.reloj = setTimeout(async () => { let mal = false; try { await buzonVs(); } catch (e) { mal = true; } sondearVs(mal ? 60000 : enCombateVs() ? 45000 : NV.ahora ? 10000 : V.estado === "esperando" && NV.mandados.size ? 8000 : 30000); }, ms);
 }
+document.body.append($("vs-llama"));      // fuera de la portada, que en el combate queda inerte
 if (typeof CUENTAS !== "undefined" && CUENTAS) {
   sondearVs(4000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "hidden") sondearVs(800); });
