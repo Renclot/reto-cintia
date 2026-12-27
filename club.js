@@ -200,7 +200,7 @@ function clubDe(filas, mio, quien) {
   if (quien && typeof RANKING !== "undefined") for (const top of campeonesSemanas().values()) { const k = top.findIndex(([q]) => q === quien); if (k === 0) c.campeon++; if (k >= 0) c.podio++; }
   for (const [f, d] of dias) {
     let hoyD = 0, acabado = false;
-    for (const [m, x] of Object.entries(d)) {
+    for (const [m, x] of Object.entries(d)) { if (!PB_MODO[m]) continue;
       if (x.d || x.v || x.m >= 0) { acabado = true; c.modos.add(m); }
       hoyD += x.d; if (x.v) c.ganados[m]++;
       c.puntos += PB_MODO[m][0] * Math.max(0, x.m) + PB_MODO[m][1] * x.v + (m === "aleatorio" ? PB_REPE * Math.min(10, Math.max(0, x.w - 1)) : 0);
