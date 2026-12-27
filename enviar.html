@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><link rel="icon" href="img/platino/icono.png"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="dark"><meta name="darkreader-lock"><title>Mandar el enlace</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<!-- 27/12 (Pau): la abre en Chrome la hoja de compartir cuando la web está dentro de Instagram o TikTok, que no tienen el menú del móvil. Solo comparte y te devuelve -->
+<style>
+body { margin: 0; min-height: 100dvh; display: grid; align-content: center; justify-items: center; box-sizing: border-box; padding: 24px 18px; background: #110713; color: #fff; font: 500 18px/1.4 system-ui, sans-serif; text-align: center; }
+main { width: 100%; max-width: 420px; } img { width: 100%; image-rendering: pixelated; border: 4px solid #ffe05a; box-sizing: border-box; display: block; } h1 { margin: 20px 0 6px; font-size: 28px; line-height: 1.15; } p { margin: 0 0 18px; }
+button { display: block; width: 100%; min-height: 58px; border: 0; font: 800 20px system-ui, sans-serif; cursor: pointer; } #manda { background: #ffe05a; color: #211629; } #copia { margin-top: 10px; background: #3b2c47; color: #fff; font-size: 17px; min-height: 50px; } button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+textarea { width: 100%; box-sizing: border-box; margin-top: 10px; font: 16px system-ui, sans-serif; } [hidden] { display: none; }
+</style></head><body><main>
+<img src="img/reto_amigo/0.png" alt="Un combate Pokémon entre dos amigos" width="1200" height="630" style="height:auto">
+<h1 id="titulo">Elige a quién se lo mandas</h1><p id="nota" role="status">Cuando lo mandes, vuelve a la app donde estabas: ahí sigue todo.</p>
+<button id="manda" type="button">Abrir el menú de compartir</button><button id="copia" type="button">Copiar el mensaje</button>
+</main><script>
+(() => {
+  const $ = (x) => document.getElementById(x), q = new URLSearchParams(location.search), AQUI = new URL("./", location.href).href;
+  // Solo enlaces de esta web: que nadie use la página para mandar otra cosa
+  let url = AQUI; try { const u = new URL(q.get("u") || AQUI); if (u.href.startsWith(AQUI)) url = u.href; } catch (e) {}
+  const texto = url === AQUI && q.get("u") !== AQUI ? "" : (q.get("t") || "").slice(0, 400);
+  const listo = () => { $("titulo").textContent = "¡Enviado!"; $("nota").textContent = "Vuelve a la app donde estabas: ahí sigue todo."; $("manda").textContent = "Mandarlo a otro"; };
+  if (!navigator.share) { $("manda").hidden = true; $("titulo").textContent = "Copia el mensaje y pégalo donde quieras"; }
+  $("manda").onclick = async () => { try { await navigator.share({ text: texto, url }); listo(); } catch (e) { if (e.name !== "AbortError") $("nota").textContent = "No se ha podido abrir el menú. Copia el mensaje."; } };
+  $("copia").onclick = async () => { const t = (texto + " " + url).trim(); try { await navigator.clipboard.writeText(t); $("copia").textContent = "Copiado"; } catch (e) { const c = document.createElement("textarea"); c.value = t; c.rows = 5; $("copia").after(c); c.select(); } };
+})();
+</script></body></html>
