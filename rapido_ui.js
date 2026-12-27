@@ -399,6 +399,8 @@ function cuentaNueva(que, quien) {
   const C = P.campo, n = C.mueve === quien ? C.quien : "", ya = C.lleva[quien + n], v = P.visto["p2" + n];      // quien lo puso, no quien está ahora en el campo: al volver a un combate a medias puede ser otro
   const p = P.R.b.sides[quien === "p1" ? 0 : 1].pokemon.find((q) => q.name === n);
   const lleva = ya !== undefined ? ya : quien === "p1" ? (p ? aId(p.set.item) : null) : v && v.obj && !v.obj.gastado ? aId(v.obj.n) : null;
+  if (lleva === roca && C.embargo && C.embargo[quien]) return { van: 0, min: 5, max: 5 };      // con Embargo el objeto no hace nada
+  if (lleva === roca && (quien === "p1" && p ? aId(p.ability || p.set.ability) === "klutz" : /^(Buneary|Lopunny)$/.test(n))) return { van: 0, min: 5, max: quien === "p1" ? 5 : 8 };      // ni con Zoquete
   return lleva === null ? { van: 0, min: 5, max: 8 } : lleva === roca ? { van: 0, min: 8, max: 8 } : { van: 0, min: 5, max: 5 };
 }
 // "3", "4-7" o "∞". Si ya tendría que haberse acabado y sigue, es que llevaba la roca
@@ -412,7 +414,8 @@ function seguirCampo([k, x, y, ...r]) {
   if (k === "move") { C.mueve = lado(x); C.quien = nom(x).replace(" enemigo", ""); C.ult = id; }
   else if (k === "-item") C.lleva[lado(x) + nom(x).replace(" enemigo", "")] = id;
   else if (k === "-enditem") C.lleva[lado(x) + nom(x).replace(" enemigo", "")] = "";
-  else if (k === "switch" || k === "drag") C.ult = "";
+  else if (k === "switch" || k === "drag") { C.ult = ""; if (C.embargo) C.embargo[lado(x)] = false; }
+  else if ((k === "-start" || k === "-end") && id === "embargo") (C.embargo = C.embargo || {})[lado(x)] = k === "-start";
   else if (k === "-weather") {
     if (x === "none") C.clima = null;
     else if (y === "[upkeep]") { if (C.clima) C.clima.van++; }
