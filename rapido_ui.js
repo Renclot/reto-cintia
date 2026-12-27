@@ -1076,7 +1076,10 @@ function dialogoRapido(titulo, texto, botones, extra = "") {
 const avisar = (t, mal) => { $("r-estado").className = "estado" + (mal ? " mal" : ""); $("r-estado").textContent = t; };
 // Se va trayendo todo mientras la gente lee, para que al darle ya esté: el motor, el equipo del modo elegido y sus dibujos
 const EQUIPOS = {};
+// 27/12: el equipo viene dentro de hoy.json («pk»). GitHub guarda cada archivo hasta 10 min por su cuenta y, al cambiar el día, llegaba el día nuevo con la partida vieja
+const equipoJunto = (m) => { const q = DIA && DIA.pk && DIA.pk[m === "normal" ? "normal" : "tope"]; return q && q.length === DIA.equipo.length ? q.map((x) => leerPK4(b64(x), 0)) : null; };
 function traerEquipo(m) {
+  try { const eq = equipoJunto(m); if (eq && esDeHoy(eq)) return Promise.resolve(eq); } catch (e) {}      // si algo no cuadra, por el camino de siempre
   return EQUIPOS[m] || (EQUIPOS[m] = fresco(m === "normal" ? "hoy_normal.sav" : "hoy_tope.sav").then(async (r) => {
     if (!r.ok) throw new Error("no está el equipo de hoy");
     return leerEquipo(new Uint8Array(await r.arrayBuffer()));
