@@ -448,7 +448,7 @@ function igualar(d, quiero) {                          // solo se toca lo que ca
   }
 }
 // 27/12: el cristal es como el que dibuja el juego en Reflejo y Pantalla de Luz (plano, con su marco y sus vetas), píxel a píxel y a la medida de cada Pokémon
-const CRISTAL = { reflect: ["22,74,168", "92,168,255", "222,240,255"], lightscreen: ["158,96,0", "255,196,40", "255,247,210"], safeguard: ["24,120,92", "90,226,176", "226,255,243"], mist: ["78,96,128", "186,206,232", "246,250,255"], luckychant: ["160,48,110", "255,138,196", "255,232,244"] }, HOJAS = new Map(), MEDIDAS = new Map();
+const CRISTAL = { reflect: ["22,74,168", "92,168,255", "222,240,255"], lightscreen: ["158,96,0", "255,196,40", "255,247,210"], safeguard: ["24,120,92", "90,226,176", "226,255,243"], mist: ["78,96,128", "186,206,232", "246,250,255"], luckychant: ["160,48,110", "255,138,196", "255,232,244"], tailwind: ["24,92,108", "96,200,212", "222,250,252"] }, HOJAS = new Map(), MEDIDAS = new Map();
 function hojaCristal(q, w, h, tipo) {                  // tipo: "delante" del Pokémon (casi limpio), "atras", o "marco" (el segundo, que solo asoma)
   const k = [q, w, h, tipo].join(); if (HOJAS.has(k)) return HOJAS.get(k);
   const l = document.createElement("canvas"), x = l.getContext("2d"), [os, me, cl] = CRISTAL[q], [fondo, veta] = { delante: [.1, .3], atras: [.24, .55], marco: [0, 0] }[tipo]; l.width = w; l.height = h;
@@ -484,24 +484,24 @@ function frenar(L, g) {
 }
 const CIFRAS = {"1": ".#.|##.|.#.|.#.|.#.|.#.|###", "2": ".###.|#...#|....#|..##.|.#...|#....|#####", "3": "####.|....#|....#|.###.|....#|....#|####.", "4": "...#.|..##.|.#.#.|#..#.|#####|...#.|...#.", "5": "#####|#....|####.|....#|....#|#...#|.###.", "6": ".###.|#....|#....|####.|#...#|#...#|.###.", "7": "#####|....#|...#.|..#..|..#..|.#...|.#...", "8": ".###.|#...#|#...#|.###.|#...#|#...#|.###."};
 CIFRAS["-"] = "...|...|...|###|...|...|...";
-function letras(x, t, a, b, z, color) { for (const n of t) { const f = CIFRAS[n].split("|"); f.forEach((l, j) => [...l].forEach((q, i) => { if (q === "#") { x.fillStyle = color; x.fillRect(a + i * z, b + j * z, z, z); } })); a += (f[0].length + 1) * z; } return a; }
-const anchoLetras = (t, z) => [...t].reduce((n, c) => n + (CIFRAS[c].split("|")[0].length + 1) * z, -z);
-function turnosCristal(q, c, modo) {      // [dibujo, ancho, alto]
-  const t = quedan(c), l = document.createElement("canvas"), x = l.getContext("2d"), [os, me, cl] = CRISTAL[q].map((v) => `rgb(${v})`);
-  if (modo === "a") { const w = anchoLetras(t, 1) + 8; l.width = w; l.height = 13; x.fillStyle = os; x.fillRect(1, 0, w - 2, 13); x.fillRect(0, 1, w, 11); x.fillStyle = cl; x.fillRect(1, 1, w - 2, 11); x.fillStyle = os; x.fillRect(2, 2, w - 4, 9); letras(x, t, 4, 3, 1, "#fff"); }
-  if (modo === "b") { const [a, b] = t.includes("-") ? t.split("-").map(Number) : [+t, +t], n = c.max; l.width = 7; l.height = n * 5 + 1; for (let i = 0; i < n; i++) { const y = (n - 1 - i) * 5; x.fillStyle = os; x.fillRect(0, y, 7, 6); x.fillStyle = i < a ? "#fff" : i < b ? cl : "rgba(20,14,30,.85)"; x.fillRect(1, y + 1, 5, 4); if (i < a) { x.fillStyle = me; x.fillRect(1, y + 4, 5, 1); } else if (i < b) { x.fillStyle = os; x.fillRect(2, y + 2, 3, 2); } } }
-  if (modo === "c") { const w = anchoLetras(t, 2) + 4; l.width = w; l.height = 18; for (const [i, j] of [[0, 2], [4, 2], [2, 0], [2, 4], [0, 0], [4, 4], [4, 0], [0, 4]]) letras(x, t, i, j, 2, os); letras(x, t, 2, 2, 2, "#fff"); }
-  return [l.toDataURL(), l.width, l.height];
+// 27/12 (Pau): los turnos van en una placa en el borde del propio cristal, de su color: a la izquierda en el del rival, a la derecha en el tuyo
+const PLACAS = new Map();
+function placaTurnos(q, t) {                           // [dibujo, ancho]
+  const k = q + t; if (PLACAS.has(k)) return PLACAS.get(k);
+  const f = [...t].map((n) => CIFRAS[n].split("|")), w = f.reduce((n, c) => n + c[0].length + 1, 7), l = document.createElement("canvas"), x = l.getContext("2d"), [os, , cl] = CRISTAL[q].map((v) => `rgb(${v})`); l.width = w; l.height = 13;
+  x.fillStyle = os; x.fillRect(1, 0, w - 2, 13); x.fillRect(0, 1, w, 11); x.fillStyle = cl; x.fillRect(1, 1, w - 2, 11); x.fillStyle = os; x.fillRect(2, 2, w - 4, 9); x.fillStyle = "#fff";
+  let a = 4; for (const c of f) { c.forEach((r, j) => [...r].forEach((v, i) => { if (v === "#") x.fillRect(a + i, 3 + j, 1, 1); })); a += c[0].length + 1; }
+  PLACAS.set(k, [l.toDataURL(), w]); return PLACAS.get(k);
 }
-function pintaTurnos(L, c, F, pant, z) {
-  let d = c.querySelector(".r-tc"); if (!d) { d = document.createElement("div"); d.className = "r-tc r-campo delante"; c.querySelector(".r-hab").before(d); }
-  d.innerHTML = pant.map((q, i) => { const [s, w, h] = turnosCristal(q, F[q], TP), dx = (L === "p1" ? 5 : -5) * i, m = z.x + z.w / 2;
-    const lado0 = L === "p1" ? z.x + z.w + dx - 1 : z.x + dx + 1;      // el borde de fuera: el derecho del tuyo, el izquierdo del rival
-    const [a, b] = TP === "a" ? [(L === "p1" ? z.x + z.w - 1 : z.x + 1) + dx - w / 2, Math.max(L === "p1" ? 12 : 4, z.y + 5) + i * 16] : [lado0 - w / 2, z.y - 5 * i + 5];
-    return `<img src="${s}" alt="" style="position:absolute;image-rendering:pixelated;left:calc(${Math.round(a)}*var(--p));top:calc(${Math.round(b)}*var(--p));width:calc(${w}*var(--p));height:calc(${h}*var(--p))">`; }).join("");
+function ponerPlacas(L, c, F, pant) {                  // detrás de las del cristal, las de lo que no lo lleva (Viento Afín), con su dibujo
+  const todos = [...pant, ...Object.keys(F).filter((q) => CRISTAL[q] && !pant.includes(q))], z = todos.length ? sitioCristal(L, pant.length || 1) : null, s = L === "p1" ? 1 : -1;
+  let d = c.querySelector(".r-placas"); if (!d) { d = document.createElement("div"); d.className = "r-campo r-placas"; d.setAttribute("aria-hidden", "true"); c.querySelector(".r-hab").before(d); }
+  igualar(d, new Map(todos.map((q, i) => {
+    const t = quedan(F[q]), [src, w] = placaTurnos(q, t), solo = !pant.includes(q);
+    const x = Math.round((s > 0 ? z.x + z.w - 1 : z.x + 1) + 5 * s * Math.min(i, Math.max(0, pant.length - 1)) - w / 2), y = Math.max(s > 0 ? 12 : 4, z.y + 5) + i * 16;
+    return [q + t, ["quedaturnos", `--x:${x};--y:${y};--w:${w}`, `<img src="${src}" alt="">` + (solo ? `<img class="que" src="img/platino/campo_e_${q}.png" alt="">` : "")]];
+  })));
 }
-var TP = "a";
-const TURNOS_PANTALLA = false;      // 27/12 (Pau): no le gusta cómo se ven ni dónde están; mientras elige otra forma, solo se ve el cristal
 function ponerCampo() {
   for (const L of ["p1", "p2"]) {
     const F = P.campo ? P.campo[L] : {}, c = caja(L), atras = new Map(), delante = new Map(), lugar = L === "p1" ? "cerca" : "lejos";
@@ -513,14 +513,12 @@ function ponerCampo() {
     // el cristal está entre los dos: el del rival, delante de él; el tuyo, detrás de tu Pokémon (lo ves de espaldas), así no lo tiñe
     pant.forEach((q, i) => (L === "p1" ? atras : delante).set(q, ["barrera", `--n:${i};--x:${z.x};--y:${z.y};--w:${z.w};--h:${z.h}`, `<img alt=""><b></b>`]));
     igualar(capaCampo(c, "atras"), atras); igualar(capaCampo(c, "delante"), delante);
-    pintaTurnos(L, c, F, pant, z);
+    ponerPlacas(L, c, F, pant);
     pant.forEach((q, i) => { const g = c.querySelector(`.barrera[data-q="${q}"] img`), s = hojaCristal(q, z.w, z.h, i ? "marco" : L === "p1" ? "atras" : "delante"); if (g.src !== s) g.src = s; });
     const hay = Object.keys(F).map((q) => (TRAMPAS[q] ? { spikes: "Púas", toxicspikes: "Púas Tóxicas", stealthrock: "Trampa Rocas" }[q] + (F[q] > 1 ? ` (${F[q]} capas)` : "") : `${CAMPO_ES[q]}: ${turnosEs(quedan(F[q]))}`));
     let r = c.querySelector(".r-duran");
     if (!r) { r = document.createElement("div"); r.className = "r-duran"; r.setAttribute("role", "img"); c.querySelector(".r-hab").before(r); }
-    r.classList.toggle("junto", !!z); if (z) r.style.cssText = `--izq:${z.x - (pant.length - 1) * 5};--der:${z.x + z.w + (pant.length - 1) * 5};--y:${Math.max(L === "p1" ? 15 : 3, z.y)}`;      // los turnos, pegados al cristal
     r.hidden = !hay.length; r.setAttribute("aria-label", hay.join(". "));
-    igualar(r, new Map(Object.keys(F).filter((q) => TURNOS_PANTALLA && CAMPO_ES[q]).map((q) => [q + quedan(F[q]), ["dura " + q, "", `<img src="img/platino/campo_e_${q}.png" alt="">${chapaCampo(quedan(F[q]))}`]])));
   }
 }
 function ponerClima() {
