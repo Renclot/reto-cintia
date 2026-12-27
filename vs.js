@@ -31,7 +31,7 @@ const V = {
   mia: null, aviso: "", arreglos: 0,      // tu reto sin aceptar mientras miras el de otro; fallos seguidos al pintar
   sala: null,                         // { codigo, llave, lado, empezado, acabado, orden } (también en localStorage)
   pendiente: null,                    // lo que se manda en cuanto abre la conexión (crear, aceptar o mirar)
-  rival: "", yo: "", de: "", nuevo: false, rq: null, vence: 0, raf: 0, cuenta: 0, tope: 0, reintento: 0, intentos: 0, fuera: false,
+  rindo: false, rival: "", yo: "", de: "", nuevo: false, rq: null, vence: 0, raf: 0, cuenta: 0, tope: 0, reintento: 0, intentos: 0, fuera: false,
   cola: Promise.resolve(), tanda: 0, silencio: false, ultimaReac: 0, agotados: 0, cancelando: 0,
   fin: null, revMia: false, revSuya: false, revCaducada: false, oculto: 0, deFondo: 0,
   ultimo: 0, otro: "",      // cuándo habló el servidor por última vez; el reto de un enlace que espera a que se resuelva tu combate de antes
@@ -104,6 +104,14 @@ function volverAlMioVs(aviso) {
   const s = V.mia; if (!s) return false;
   cerrarConexionVs(); V.mia = null; V.sala = s; guardarSalaVs(); V.estado = "esperando"; V.aviso = aviso; V.intentos = 0;
   cajaVs("Volviendo a tu reto…"); conectarVs(); V.tope = setTimeout(sinServidorVs, SIN_SERVIDOR); return true;
+}
+// 27/12: con la conexión muerta (abierta en apariencia) «Rendirme» no hacía nada. Si en 4 s no contesta, se conecta otra vez y se repite; a los 12 s se sale igual
+function rendirseVs() {
+  const fuera = () => { V.rindo = false; limpiarVs(); cerrarRapido(); };
+  V.rindo = true; if (!mandarVs({ t: "rendirse" })) return fuera();
+  $("r-texto").textContent = "Te rindes…"; P.ocupado = true; bloquear();
+  setTimeout(() => { if (V.rindo && V.estado === "jugando") renovarVs(); }, 4000);
+  setTimeout(() => { if (V.rindo && V.estado === "jugando") fuera(); }, 12000);
 }
 // A mitad de un combate y la conexión se cae: se dice hasta que vuelve (al volver, «todo» lo pinta de nuevo)
 function sinConexionVs() {
@@ -188,7 +196,7 @@ function cajaVs(titulo, botones = [], texto = "") {
 // También mientras esperas tú. Al acabar se deja como estaba, por si la portada ya hablaba de otro reto
 let ANTES_VS = null;
 function portadaRetoVs(si) {
-  const c = document.body.classList;
+  const c = document.body.classList; c.toggle("reto-mira", si && (V.estado === "mirando" || V.estado === "aceptando"));      // 27/12: mirando un reto no hay otro «Jugar ya» debajo de «Aceptar»
   if (si) { if (ANTES_VS === null) ANTES_VS = [c.contains("con-reto"), $("ir-rapido").className]; c.add("con-reto", "reto-vs"); $("ir-rapido").className = "boton linea"; }
   else if (ANTES_VS) { c.toggle("con-reto", ANTES_VS[0]); c.remove("reto-vs"); $("ir-rapido").className = ANTES_VS[1]; ANTES_VS = null; }
 }
@@ -213,7 +221,7 @@ function pantallaEsperaVs() {
     ["Copiar el enlace", "", async (b) => { const bien = await alPortapapeles(enlace, b); b.textContent = bien ? "Copiado" : "Cópialo de aquí"; }],
     // Con la conexión abierta, se cancela por ella; además, por otra aparte y sin asiento, que se reintenta si no hay red
     botonCancelarVs,
-  ], `<span class="vs-codigo">${esc(enlace.replace(/^https?:\/\//, ""))}</span><br>Mándalo y vuelve a esta misma página: el combate empieza aquí.`);
+  ], `<span class="vs-codigo">${esc(enlace.replace(/^https?:\/\//, ""))}</span><br>Mándalo y vuelve a esta misma página: el combate empieza aquí. Mientras, puedes jugar contra Cintia: si entra, te llevo con tu amigo.`);
   V.aviso = "";
   $("vs-caja").classList.remove("vs-error");
 }
@@ -232,12 +240,16 @@ async function tratarVs(m, t0) {
       return;
     }
     case "espera":
-      if (m.rival) { V.estado = "esperaVuelta"; V.rival = m.rival; portadaRetoVs(true); cajaVs(`Esperando a que ${esc(m.rival)} vuelva…`, [botonCancelarVs], "Avísale: en cuanto entre en la página, empieza el combate."); $("vs-caja").classList.remove("vs-error"); }
+      if (m.rival) { V.estado = "esperaVuelta"; V.rival = m.rival; portadaRetoVs(true); contar("vs-espera-rival"); cajaVs(`Esperando a que ${esc(m.rival)} vuelva…`, [["Avisarle", "oro", async (b) => {
+        const t = "Ya he aceptado tu reto Pokémon. Vuelve a la página donde lo creaste, que empieza el combate.";
+        if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e.name === "AbortError") return; } }
+        b.textContent = await alPortapapeles(t, b) ? "Copiado. Pégaselo" : "Avísale tú";
+      }], botonCancelarVs], "En cuanto vuelva a la página, empieza el combate."); $("vs-caja").classList.remove("vs-error"); }
       else if (V.sala) pantallaEsperaVs();
       return;
     case "reto":
       V.pendiente = null; V.estado = "mirando"; V.de = m.de;
-      cajaVs(`<b>${esc(m.de)}</b> te reta a un combate`, [["Aceptar", "oro", () => VS.aceptar(VS_CODIGO)], ...(V.mia ? [["Volver a mi reto", "", () => volverAlMioVs("")]] : [])], "En directo, con seis Pokémon al azar cada uno. Tienes 45 segundos por turno.");
+      cajaVs(`<b>${esc(m.de)}</b> te reta a un combate`, [["Aceptar", "oro", () => VS.aceptar(VS_CODIGO)], ...(V.mia ? [["Volver a mi reto", "", () => volverAlMioVs("")]] : [])], "En directo, con seis Pokémon al azar cada uno. Tienes 45 segundos por turno.<br>¿Es tu reto? Vuelve a la página donde lo creaste.");
       portadaRetoVs(true); $("vs-caja").classList.remove("vs-error");
       return;
     case "empieza": {
@@ -245,7 +257,7 @@ async function tratarVs(m, t0) {
       if (revancha) contar("vs-revancha");
       Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: true, estado: "jugando", rq: null, agotados: 0, fin: null, revMia: false, revSuya: false, revCaducada: false });
       if (V.sala) { Object.assign(V.sala, { empezado: true, acabado: false, orden: null }); guardarSalaVs(); }
-      V.arreglos = 0; if ($("r-juego").hidden) cajaVs("Entrando en el combate…");      // se quita al abrir la escena
+      contar("vs-empieza"); V.rindo = false; V.arreglos = 0; if ($("r-juego").hidden) cajaVs("Entrando en el combate…");      // se quita al abrir la escena
       if (revancha && !$("r-hoja").hidden) cerrarHoja();
       return;
     }
@@ -273,7 +285,7 @@ async function tratarVs(m, t0) {
       return;
     case "fin":
       if (V.sala) { V.sala.acabado = true; guardarSalaVs(); }
-      contar("vs-acabado");
+      V.rindo = false; contar("vs-acabado");
       return finalVs(!!m.gano, m.motivo, false, m.empate === true);
     case "revancha": V.revSuya = true; pintarRevanchaVs(); return;
     case "fuera":
@@ -286,6 +298,7 @@ async function tratarVs(m, t0) {
 }
 function errorDelServidorVs(e) {
   const est = V.estado;
+  if ((e === "ocupado" || e === "caducado") && /^(mirando|aceptando|esperando|esperaVuelta)$/.test(est)) contar(`vs-${e}-${est}`);      // 27/12: dónde se pierden los retos
   if (e === "mal" && est === "jugando" && V.rq !== null) {      // esa elección no vale: otra
     P.ocupado = false; pedirJugada(); $("r-texto").textContent = "Eso ahora no se puede. Elige otra cosa."; if (V.vence) relojVs(V.vence - performance.now(), performance.now());
     return;
@@ -377,6 +390,8 @@ function trasTurnoVs(m, t0) {
 function esperandoRivalVs() { P.ocupado = false; ponerBolas(); bloquear(); if (!V.cuenta) $("r-texto").textContent = `Esperando a ${V.rival}…`; }
 // Al volver (recarga, cobertura, otra pestaña): todo el combate de golpe, sin repetir animaciones, como al seguir uno guardado
 async function rehacerVs(m, t0) {
+  if (V.rindo && !m.fin && mandarVs({ t: "rendirse" })) return;
+  const queria = V.revMia;
   Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: false, estado: m.fin ? "final" : "jugando", rq: null, revMia: false, revSuya: false, revCaducada: false });      // la revancha que pediste se retiró al irte; la suya, si la hay, llega detrás
   if (V.sala) { V.sala.empezado = true; if (m.fin) V.sala.acabado = true; guardarSalaVs(); }
   if ($("r-juego").hidden) cajaVs("Volviendo al combate…"); pararCuentaVs(); ocultarRelojVs();
@@ -397,7 +412,7 @@ async function rehacerVs(m, t0) {
     if (p.fainted) { caja(L).querySelector(".sprite").classList.add("ko"); caja(L).classList.add("vacia"); }
   }
   if (P.R !== R) return;
-  if (m.fin) return finalVs(!!m.fin.gano, m.fin.motivo, true, m.fin.empate === true);
+  if (m.fin) { finalVs(!!m.fin.gano, m.fin.motivo, true, m.fin.empate === true); if (queria && mandarVs({ t: "revancha" })) { V.revMia = true; pintarRevanchaVs(); } return; }      // 27/12: la revancha que pediste antes de salir se vuelve a pedir
   trasTurnoVs(m, t0);
 }
 
@@ -484,7 +499,7 @@ function cartelVs() {
       <p class="r-cuando">Contra amigos no cuenta para el ranking ni para las palizas.</p></div>
     <div class="r-pie"></div>`;
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f, id) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = () => f(x); if (id) x.id = id; pie.append(x); return x; };
-  const rev = pon("Revancha", "boton oro", () => { if (V.revMia || V.revCaducada) return; if (mandarVs({ t: "revancha" })) { V.revMia = true; pintarRevanchaVs(); } }, "vs-revancha");
+  const rev = pon("Revancha", "boton oro", () => { if (V.revMia || V.revCaducada) return; if (mandarVs({ t: "revancha" })) { contar("vs-revancha-pedida"); V.revMia = true; pintarRevanchaVs(); } }, "vs-revancha");
   pon("Compartir", "boton", (x) => compartirVs(x));
   pon("Reta a otro amigo", "boton", () => { limpiarVs(); cerrarRapido(); VS.retar(); });
   pon("Salir", "enlace", () => VS.salir());
@@ -607,9 +622,17 @@ const VS = {
     cajaVs("Preparando el reto…"); $("vs-caja").classList.remove("vs-error");
     pedirVs({ t: "crear", nombre: nombreGuardado() });
   },
-  aceptar(codigo) {
+  async aceptar(codigo) {
     if (!codigo || V.estado === "aceptando") return;
     SON.abrir(); nombreSiFalta(); V.estado = "aceptando";      // sin preguntar el nombre: quien viene por un enlace, juega
+    if (!SIM) {      // 27/12: antes de sentarse, el motor bajado. Si no, con mala red el combate empezaba sin verlo y se perdían turnos
+      cajaVs("Preparando el combate…", [], "Un momento, que baja lo que falta.");
+      try { await motorListo(45000); } catch (e) {
+        console.error(e); contar("vs-motor-no"); if (V.estado !== "aceptando") return;
+        V.estado = "mirando"; cajaVs("No ha bajado bien", [["Probar otra vez", "oro", () => VS.aceptar(codigo)]], "Mira tu conexión. El reto de tu amigo sigue abierto."); return;
+      }
+      if (V.estado !== "aceptando") return;
+    }
     cajaVs("Entrando…");
     pedirVs({ t: "aceptar", codigo, nombre: nombreGuardado() });
   },
@@ -627,7 +650,7 @@ const VS = {
     if (V.estado === "jugando") {
       dialogoRapido("¿Te rindes?", `Si sales ahora, gana ${esc(V.rival)}.`, [
         ["Seguir jugando", "oro", () => {}],
-        ["Rendirme", "linea", () => { if (!mandarVs({ t: "rendirse" })) { limpiarVs(); cerrarRapido(); } }],
+        ["Rendirme", "linea", rendirseVs],
       ]);
       P.alCerrar = cerrarHoja;
       return;

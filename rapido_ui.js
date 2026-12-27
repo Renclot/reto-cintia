@@ -74,7 +74,8 @@ function frase(l) {
     case "-crit": return "¡Un golpe crítico!";
     case "-miss": return /^p\d/.test(y || "") ? `¡${El(y)} lo ha esquivado!` : `¡El ataque ${de(x)} ha fallado!`;
     case "-immune": return `No afecta ${a(x)}…${hab}`;
-    case "-fail": return /^unboost/.test(y || "") ? `Las estadísticas ${de(x)} no bajan.` : "Pero ha fallado…";
+    case "-fail": return /^unboost/.test(y || "") ? `Las estadísticas ${de(x)} no bajan.` : { par: `${El(x)} ya está paralizado.`, brn: `${El(x)} ya está quemado.`, psn: `${El(x)} ya está envenenado.`, tox: `${El(x)} ya está envenenado.`, slp: `${El(x)} ya está dormido.`, frz: `${El(x)} ya está congelado.`, heal: `${El(x)} ya tiene todos los PS.` }[y] || "Pero ha fallado…";
+    case "-hint": return /first turn out/i.test(x || "") ? "Solo sale en el primer turno que está fuera." : "";
     case "-notarget": return "Pero ha fallado…";
     case "-hitcount": return `Golpes: ${y}.`;
     case "-ohko": return "¡Es un K.O. en un golpe!";
@@ -97,7 +98,7 @@ function frase(l) {
     case "-curestatus": return { slp: `¡${El(x)} se ha despertado!`, frz: `¡${El(x)} ya no está congelado!` }[y] || `${El(x)} se ha curado.`;
     case "-cureteam": return "¡El equipo se ha curado!";
     case "cant": return { par: `¡${El(x)} está paralizado! ¡No se puede mover!`, slp: `${El(x)} está dormido como un tronco.`, frz: `¡${El(x)} está congelado!`,
-      flinch: `¡${El(x)} ha retrocedido!`, recharge: `${El(x)} necesita descansar.`, Attract: `¡El enamoramiento no deja atacar ${a(x)}!`, nopp: "¡No quedan PP!",
+      flinch: `¡${El(x)} ha retrocedido!`, recharge: `${El(x)} necesita descansar.`, Attract: `¡El enamoramiento no deja atacar ${a(x)}!`, nopp: "¡No quedan PP!", "Focus Punch": `¡${El(x)} ha perdido la concentración!`,
       "ability: Truant": `${El(x)} está holgazaneando.` }[y] || `${El(x)} no puede usar ${l[3] ? efecto(l[3]) : "ese ataque"}${y ? ` (${efecto(y)})` : ""}.`;
     case "-boost": case "-unboost": {
       const n = +l[3], sube = k === "-boost";
@@ -236,7 +237,11 @@ function ponerBolas(aMedias) {                         // aMedias: en plena anim
 }
 // Subidas, bajadas y estados que duran, siempre a la vista en la placa
 const CORTO = { atk: "Ataque", def: "Defensa", spa: "At. Esp.", spd: "Def. Esp.", spe: "Velocidad", accuracy: "Precisión", evasion: "Evasión" };
-const DURAN = { confusion: ["Confuso", 0, 156, 48], attract: ["Enamorado", 49, 156, 30], leechseed: ["Drenadoras", 80, 156, 48], substitute: ["Sustituto", 129, 156, 58], encore: ["Otra vez", 188, 156, 51], disable: ["Anulado", 0, 169, 48], flashfire: ["Fuego potenciado", 49, 169, 36], uproar: ["Alboroto", 86, 169, 54], destinybond: ["Mismo destino", 141, 169, 46] };
+const DURAN = { confusion: ["Confuso", 0, 156, 48], attract: ["Enamorado", 49, 156, 30], leechseed: ["Drenadoras", 80, 156, 48], substitute: ["Sustituto", 129, 156, 58], encore: ["Otra vez", 188, 156, 51], disable: ["Anulado", 0, 169, 48], flashfire: ["Fuego potenciado", 49, 169, 36], uproar: ["Alboroto", 86, 169, 54], destinybond: ["Mismo destino", 141, 169, 46],
+  taunt: ["Mofa: solo ataques que hagan daño", 188, 169, 30], yawn: ["Bostezo: se va a dormir", 219, 169, 48], perish3: ["Canto Mortal: 3 turnos", 0, 182, 45], perish2: ["Canto Mortal: 2 turnos", 46, 182, 45], perish1: ["Canto Mortal: 1 turno", 92, 182, 44],
+  curse: ["Maldito", 137, 182, 46], torment: ["Tormento: no puede repetir ataque", 184, 182, 54], partiallytrapped: ["Atrapado", 0, 195, 54], nightmare: ["Pesadilla", 55, 195, 58] };      // 27/12
+// Lo que lleva encima según el motor. El Canto Mortal guarda los turnos aparte: contra un amigo solo llega que lo tiene, y se sigue la cuenta de los textos
+function loQueLleva(vol, antes) { const s = new Set(Object.keys(vol)); if (s.has("perishsong")) { const n = vol.perishsong.duration || +([...(antes || [])].find((x) => /^perish\d/.test(x)) || "perish3").slice(6); s.add("perish" + Math.min(3, n)); } return s; }
 const CLIMA_ES = { RainDance: ["Lluvia", "water"], SunnyDay: ["Sol", "fire"], Sandstorm: ["Tormenta de arena", "ground"], Hail: ["Granizo", "ice"] };
 const CLIMA_IMG = { RainDance: "lluvia", SunnyDay: "sol", Sandstorm: "arena", Hail: "granizo" };
 const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
@@ -528,6 +533,7 @@ function ponerClima() {
   $("r-clima").innerHTML = (c ? `<img src="img/platino/clima_${CLIMA_IMG[P.clima]}.png" alt="${c[0]}" title="${c[0]}" width="34" height="34">` : "") + `<span class="r-turnos">${n ? chapaCampo(n, `${c[0]}: ${turnosEs(n)}`) : ""}${todo.map((q) => chapaTurnos(q, C.todo[q])).join("")}</span>`;
   ponerCampo(); }      // 23/12 (Pau): un dibujo en vez del letrero
 const aId = (t) => (t || "").replace(/^(move|ability|item): ?/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const ATRAPAN = new Set(["wrap", "bind", "clamp", "whirlpool", "firespin", "sandtomb", "magmastorm"]);
 function apuntarCambio([k, x, y, z]) {               // sigue el registro línea a línea, para que cambie a la vez que el texto
   const L = lado(x), v = P.ver[L];
   if (k === "-clearallboost") { for (const q of ["p1", "p2"]) { P.ver[q].boosts = {}; ponerEtiquetas(q); } return; }
@@ -536,7 +542,9 @@ function apuntarCambio([k, x, y, z]) {               // sigue el registro línea
   else if (k === "-setboost") v.boosts[y] = +z;
   else if (k === "-clearboost") v.boosts = {};
   else if (k === "-transform") v.boosts = { ...(P.ver[lado(y)] || {}).boosts };
-  else if (k === "-start") v.duran.add(aId(y));
+  else if (k === "-start") { if (/^perish\d/.test(y)) for (const q of [...v.duran]) if (/^perish/.test(q)) v.duran.delete(q); v.duran.add(aId(y)); }
+  else if (k === "-activate" && ATRAPAN.has(aId(y))) v.duran.add("partiallytrapped");
+  else if (k === "-end" && (z || "").includes("partiallytrapped")) v.duran.delete("partiallytrapped");
   else if (k === "-end") v.duran.delete(aId(y));
   else return;
   ponerEtiquetas(L);
@@ -723,7 +731,11 @@ async function mostrar(lineas) {
       if (l.golpe && !animado) { mover(mia ? "p2" : "p1", mia ? "pega-ella" : "pega-yo"); await espera(200); if (P.R !== R) return; }
       if (k === "-damage") { golpear(L, l.golpe); frenar(L, l.golpe); }
       ponerPS(L, p.ps, p.max || P.ver[L].max, p.ps ? p.estado : undefined);
-      await espera(t ? 1050 : 750);
+      // 27/12: lo que se repite cada turno (Restos, veneno, arena…) se lee entero la primera vez del combate; después, más rápido
+      const cada = (l.find((q) => /^\[from\]/.test(q)) || "").slice(6).trim(), va = /^(psn|tox|brn|Sandstorm|Hail|Leech Seed|item: (Leftovers|Black Sludge|Life Orb))$/.test(cada) && cada + L;
+      if (k === "-damage" && /^(psn|tox|brn)$/.test(cada)) SON.toca(cada === "brn" ? "brn" : "psn");
+      const visto = va && (P.visto.cada = P.visto.cada || new Set()).has(va); if (va) P.visto.cada.add(va);
+      await espera(visto ? 650 : t ? 1050 : 750);
     } else if (k === "faint") {
       caja(x).querySelector(".sprite").classList.add("ko"); vibrar(130); SON.grito((R.b.sides[mia ? 0 : 1].pokemon.find((p) => p.name === nom(x).replace(" enemigo", "")) || { species: {} }).species.num, 0.82);
       await espera(mia ? 1100 : 750); if (P.R !== R) return;
@@ -735,6 +747,8 @@ async function mostrar(lineas) {
       }
     } else {
       const enCampo = /^p\d\w:/.test(x || "") && P.ver[L] && P.ver[L].max;
+      const suena = k === "-boost" ? +z && "sube" : k === "-unboost" ? +z && "baja" : k === "-status" ? (y === "tox" ? "psn" : y) : k === "cant" ? (/^(par|slp|frz)$/.test(y) ? y : "") : (k === "-start" || k === "-activate") && y === "confusion" ? "confuso" : k === "restaurar" ? "cura" : "";
+      if (suena) SON.toca(suena);                      // 27/12: el sonido que pone el juego
       if (k === "-status" && enCampo) ponerPS(L, P.ver[L].ps, P.ver[L].max, y);
       if (k === "-curestatus" && enCampo) ponerPS(L, P.ver[L].ps, P.ver[L].max, "");
       if (k === "-transform") { const e = R.b.dex.species.get((R.b.sides[mia ? 0 : 1].active[0] || {}).species).num; if (e) vestir(L, e); }
@@ -746,6 +760,9 @@ async function mostrar(lineas) {
 // ---------- botones ----------
 const barra = (p) => { const v = p.maxhp ? Math.max(p.hp > 0 ? 1 : 0, Math.round(p.hp * 48 / p.maxhp)) / 48 * 100 : 0; return `<span class="ps"><i class="${v > 50 ? "" : v > 20 ? "medio" : "poco"}" style="width:${v}%"></i></span>`; };
 // 21/12: barra() redondea como la escena (48 píxeles), para que cambie de color en el mismo punto
+// 27/12: el estado de cada uno de los tuyos, con las etiquetas del juego, sin abrir su ficha
+const ESTADO_LARGO = { par: "paralizado", brn: "quemado", psn: "envenenado", tox: "gravemente envenenado", slp: "dormido", frz: "congelado" };
+const suEstado = (p) => (p.status && !p.fainted && ESTADO_LARGO[p.status] ? `<i class="r-est ${p.status}" title="${ESTADO_LARGO[p.status]}"></i>` : "");
 const nombreAtaque = (mv) => NOMBRES_ES.ataques[mv.num] || mv.name;
 function pintarBotones() {
   const { b } = P.R, s = b.sides[0], act = s.active[0], pet = s.activeRequest, cambio = s.requestState === "switch";
@@ -754,22 +771,22 @@ function pintarBotones() {
   const orden = P.eq.map((p) => NOMBRES_ES.pokemon[p.especie]), equipo = s.pokemon.map((p, i) => ({ p, n: i + 1 })).sort((x, y) => orden.indexOf(x.p.name) - orden.indexOf(y.p.name));
   $("r-juego").classList.toggle("cambia", cambio);      // al elegir a quién sacar, el equipo entero ocupa el sitio de los ataques
   $("r-ataques").innerHTML = cambio ? equipo.map(({ p, n }) => `<button class="r-saca${p.fainted ? " caido" : ""}" data-saca="${n}" ${p.isActive ? "disabled" : ""}${p.fainted ? ' aria-label="' + esc(p.name) + ', debilitado: ver su ficha"' : ""}><img src="${sprite(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b>
-      ${p.fainted ? "<small>Debilitado</small>" : `<span class="tipos">${p.getTypes().map(chipTipo).join("")}</span>${barra(p)}<small>${p.hp}/${p.maxhp}</small>`}</span></button>`).join("") : ops.map((m, i) => {
+      ${p.fainted ? "<small>Debilitado</small>" : `<span class="tipos">${p.getTypes().map(chipTipo).join("")}</span>${barra(p)}<small>${p.hp}/${p.maxhp}${suEstado(p)}</small>`}</span></button>`).join("") : ops.map((m, i) => {
     const mv = conHP(b.dex.moves.get(m.id), act), sl = act.moveSlots.find((q) => q.id === m.id), descansa = m.id === "recharge", falla = mv.accuracy !== true && mv.accuracy < 100;
     return `<button data-mov="${i + 1}" class="t-${mv.type.toLowerCase()}" ${m.disabled ? "disabled" : ""}><b>${descansa ? "Descansar" : nombreAtaque(mv)}</b>
-      <small>${descansa ? "" : chipTipo(mv.type) + chipClase(mv.category)}${sl ? `<span class="r-pp">PP ${sl.pp}/${sl.maxpp}</span>` : ""}</small>
-      ${descansa ? "" : `<span class="r-que"><i>${[sl ? `PP ${sl.pp}/${sl.maxpp}` : "", mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</i> ${efectoAtaque(mv)}</span>`}</button>`;
+      <small>${descansa ? "" : chipTipo(mv.type) + chipClase(mv.category)}${sl ? `<span class="r-pp">PP ${sl.pp}/${sl.maxpp}</span>` : ""}${descansa ? "" : `<span class="r-pot">${[mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</span>`}</small>
+      ${descansa ? "" : `<span class="r-que"><i>${[sl ? `PP ${sl.pp}/${sl.maxpp}` : "", mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</i> ${efectoAtaque(mv, act)}</span>`}</button>`;
   }).join("") + (ops.length ? '<button class="r-explica" data-explica="1">¿Qué hace cada ataque?</button>' : "");      // solo se ve en pantallas bajitas, donde la explicación no cabe en los botones
   $("r-equipo").innerHTML = equipo.map(({ p, n }) => `<button data-poke="${esc(p.name)}" data-n="${n}" class="${p.fainted ? "caido" : p.isActive ? "activo" : ""}"
-    aria-label="${esc(p.name)}, ${p.fainted ? "debilitado" : `${p.hp} de ${p.maxhp} PS`}"><img src="${sprite(p.baseSpecies.num)}" alt="">${barra(p)}</button>`).join("");
+    aria-label="${esc(p.name)}, ${p.fainted ? "debilitado" : `${p.hp} de ${p.maxhp} PS${ESTADO_LARGO[p.status] ? ", " + ESTADO_LARGO[p.status] : ""}`}"><img src="${sprite(p.baseSpecies.num)}" alt="">${suEstado(p)}${barra(p)}</button>`).join("");
 }
 function bloquear() { $("r-juego").classList.add("mira"); document.querySelectorAll("#r-ataques button, #r-equipo button").forEach((x) => (x.disabled = true)); }
 const detras = (quieto) => { if (quieto) cerrarMini(); for (const x of $("r-juego").children) if (x.id !== "r-hoja") x.inert = quieto; };      // con un cartel abierto, el teclado no llega a los botones de detrás
 const aparte = (si) => { for (const x of document.querySelectorAll("header.barra, #reto, section.portada, main > :not(dialog), footer")) x.inert = si; };      // y en el combate, ni a la portada
 function cerrarHoja() { $("r-hoja").hidden = true; P.hoja = 0; P.alCerrar = null; detras(false); }
 const STATS_FICHA = [["hp", "PS"], ["spe", "Velocidad"], ["atk", "Ataque"], ["def", "Defensa"], ["spa", "At. Esp."], ["spd", "Def. Esp."]];
-function filaAtaque(mv, pp) {
-  const ef = efectoAtaque(mv);
+function filaAtaque(mv, pp, de) {
+  const ef = efectoAtaque(mv, de);
   return `<li><div><b>${nombreAtaque(mv)}</b></div><span>${mv.basePower > 1 ? mv.basePower : "—"}</span><span>${mv.accuracy === true ? "—" : mv.accuracy}</span><span>${pp}</span><p><span class="r-chips">${chipTipo(mv.type)}${chipClase(mv.category)}</span><span>${ef || ""}</span></p></li>`;
 }
 const CAB_MOVS = '<li class="cab"><span>Ataque</span><span>Potencia</span><span>Precisión</span><span>PP</span></li>';
@@ -780,7 +797,7 @@ const cabecera = (p, vida, hab, extra, obj) => `<div class="r-ficha"><img src="$
   ${extra ? `<div class="etiquetas">${extra}</div>` : ""}<p class="r-habilidad">${hab}</p>${obj ? `<p class="r-habilidad r-objeto">${obj}</p>` : ""}`;
 const textoHab = (h) => `<b>${efecto("ability:" + h.name)}</b>${HAB_ES[h.num] || ""}`;
 const textoObj = (p) => (p.item ? `<b>${efecto("item:" + p.item)}</b>${OBJ_ES[p.item] || ""}` : p.set.item ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + p.set.item)}.` : "");
-const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, Object.keys(p.volatiles)) : "");
+const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, loQueLleva(p.volatiles, (P.ver.p1 || {}).duran)) : "");
 function abrirHoja(html, botones) {
   cerrarMini();
   $("r-hoja-dentro").className = "";
@@ -802,7 +819,7 @@ function verPoke(i) {
       const v = ahora(p, k), base = k === "hp" ? v : p.storedStats[k];
       return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;
     }).join("")}</dl>
-    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${p.fainted ? '<p class="r-ko">Está debilitado: no puede volver a salir en este combate.</p>' : otro && !puede && !P.eligiendo ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
+    <ul class="r-movs" aria-label="Ataques">${CAB_MOVS}${(p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => filaAtaque(conHP(b.dex.moves.get(m.id), p), `${m.pp}/${m.maxpp}`, p)).join("")}</ul>${palabras((p.isActive ? p.moveSlots : p.baseMoveSlots).map((m) => b.dex.moves.get(m.id)))}${p.fainted ? '<p class="r-ko">Está debilitado: no puede volver a salir en este combate.</p>' : otro && !puede && !P.eligiendo ? "<p>Ahora mismo no puedes cambiar.</p>" : ""}`,
   [["Volver", "linea", cerrarHoja], ...(P.eligiendo ? [[`Abrir con ${p.name}`, "oro", () => P.eligiendo && P.eligiendo.ok(i - 1)]] : puede ? [[`Sacar a ${p.name}`, "oro", () => { cerrarHoja(); elegir("switch " + i); }]] : [])]);
 }
 function verRival(cual) {                              // de Cintia solo se enseña lo que ya se ha visto en el combate. Con nombre, uno de los que ya sacó
@@ -831,12 +848,13 @@ function pedirJugada() {
   $("r-juego").classList.remove("mira"); P.ocupado = false; P.libre = performance.now(); ponerBolas(); pintarBotones();
   if (typeof ANIM !== "undefined") ANIM.traer(((P.R.b.sides[0].active[0] || {}).moveSlots || []).map((m) => m.id));      // solo las del tuyo: pedir las de Cintia por adelantado chivaría sus ataques
   P.R.b.sides.forEach((q, k) => { const p = q.active[0]; if (!p || p.fainted) return;
-    const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: new Set(Object.keys(p.volatiles)) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes());
+    const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: loQueLleva(p.volatiles, P.ver[L].duran) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes());
     const im = caja(L).querySelector(".sprite"); if (+im.dataset.e !== p.species.num) vestir(L, p.species.num); im.classList.remove("fuera", "ko"); im.style.visibility = ""; caja(L).classList.remove("vacia"); });   // por si alguna línea rara no movió la barra
   const nuevo = !ALMACEN.getItem("reto-cintia-rapido-sabe") && P.R.b.turn;      // en el primer combate de cada uno, dos pistas
   $("r-texto").textContent = s.requestState === "switch" ? "¿A quién sacas? Tócalo y te enseño lo que tiene." : nuevo === 1 ? "Elige un ataque, o toca a uno de tu equipo para verlo y sacarlo." :
     nuevo === 2 ? "Si tocas aquí mientras pelean, va más rápido. ¿Qué ataque ahora?" : porQueApagados(s) || `¿Qué debería hacer ${s.active[0].name.toUpperCase()}?`;
   if (nuevo > 2) ALMACEN.setItem("reto-cintia-rapido-sabe", "1");
+  const mio = s.active[0]; if (mio && !mio.fainted && s.requestState === "move" && mio.hp <= mio.maxhp / 5) SON.toca("pocosps");      // 27/12: el aviso de pocos PS, una vez por turno
 }
 // 24/12 (Pau): Cintia piensa en un hilo aparte desde que se juega un turno hasta que eliges el siguiente. Nunca se la espera
 // 25/12: la marca está puesta solo mientras piensa con la página a la vista. Si al cargar sigue ahí, el móvil cerró la página de golpe (memoria): esta vez, sin ese hilo
@@ -860,6 +878,8 @@ function quePiense(R) {
     PENSADOR.postMessage({ id, motor: u(MOTOR), guiones: [...document.querySelectorAll('script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
   } catch (e) { PENSADOR = false; }
 }
+// 27/12: el porqué del fallo, en corto y sin nombres (motivoVs, de vs.js)
+const porQue = (e) => { try { return motivoVs(e); } catch (x) { return "sin-motivo"; } };
 async function elegir(que) {
   if (P.R && P.R.remoto) return VS.elegir(que);      // contra un amigo, el turno lo juega el servidor (vs.js)
   if (P.ocupado || !P.R || !$("r-hoja").hidden) return;
@@ -868,7 +888,7 @@ async function elegir(que) {
   if (enOtraPestana(R)) return;
   let l;
   try { l = jugarTurno(R, que); } catch (e) {
-    console.error(e); bloquear(); contar("rapido-error"); borrarCombate();
+    console.error(e); bloquear(); contar("rapido-error"); contar("rapido-motivo-turno-" + porQue(e)); borrarCombate();
     $("r-texto").textContent = "El combate se ha roto. Sal y empieza otro, que esto no es culpa tuya."; P.roto = true; return;
   }
   if (!l) { pintarBotones(); $("r-texto").textContent = "Eso ahora no se puede. Elige otra cosa."; return; }
@@ -934,8 +954,9 @@ async function motorListo(tope) {
   if (SIM) return;
   const relojes = [], uno = cargarMotor(), limite = new Promise((_, no) => relojes.push(setTimeout(() => no(new Error("el motor tarda")), tope)));
   try {
-    if (await Promise.race([uno, limite, new Promise((ok) => relojes.push(setTimeout(ok, 10000, "tarda")))]) !== "tarda") return;
-    contar("motor-tarda");
+    const como = await Promise.race([uno.then(() => "", () => "falla"), limite, new Promise((ok) => relojes.push(setTimeout(ok, 10000, "tarda")))]);
+    if (!como) return;
+    contar("motor-" + como); if (como === "falla") await new Promise((ok) => setTimeout(ok, 1200));      // 27/12: si falla deprisa (un corte de red), también se pide otra vez por otra dirección
     const ya = new Promise((ok) => relojes.push(setInterval(() => SIM && ok(), 250)));      // vale cualquiera de las pedidas, también una de antes
     await Promise.race([ya, limite, motorVeces < 2 ? motorDeNuevo(uno) : uno]);      // dos de más como mucho: con internet muy lento, se estorbarían
   } finally { relojes.forEach((x) => { clearTimeout(x); clearInterval(x); }); }
@@ -1169,7 +1190,7 @@ async function empezarRapido(reto = null) {
     avisar("");
     abrirRapido();
   } catch (e) {
-    console.error(e); contar("rapido-error");
+    console.error(e); contar("rapido-error"); contar("rapido-motivo-empezar-" + porQue(e));
     if (P.vez !== vez) return;
     cerrarRapido();
     avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : /motor tarda/.test(e.message) ? "Sigue cargando. Espera un poco y dale otra vez." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
@@ -1323,7 +1344,7 @@ function rota(monton, lista) {
 }
 function queDecir(gano, { tumbados: n, verdugo }) {
   const m = P.modo, monton = gano ? (m === "lloron" ? "ganoLloron" : "gano") : n === 6 ? "empate" : n === 5 ? "uno" : n > 2 ? "casi" : n ? "algo" : "cero";
-  const mias = !gano && n < 5 && !conSuEquipo() && FINAL["en_" + m] || [], lista = [...FINAL[monton], ...mias];
+  const mias = !gano && n < 5 && !conSuEquipo() && FINAL["en_" + m] || [], lista = [...FINAL[monton], ...mias].filter((t) => !(gano && m === "tope" && suResultado() === 6 && /Yo no puedo/.test(t[1])));      // 27/12: si yo también le he ganado hoy, no se dice que no puedo
   const pon = (t) => t.replace("{n}", n).replace("{faltan}", 6 - n).replace("{verdugo}", verdugo ? verdugo.n : "Garchomp");
   return rota(monton, lista).map(pon);
 }
@@ -1332,7 +1353,7 @@ async function retar(gano, tumbados, boton) {
   const azar = alAzar(P.modo), v = azar ? { gano, n: tumbados } : comoVas(gano, tumbados);      // con el equipo del día, lo mejor que llevas hoy
   contar("rapido-retar");
   const r = P.reto || contestaA(), n = v.gano ? 6 : azar ? tumbados : v.n, otro = r && (r.gano ? 6 : r.n);
-  const empieza = !r ? (v.gano ? "Le he ganado a Cintia. A que tú no." : `Le he tumbado ${n} de 6 a Cintia. A que no me superas.`) : r.tarde ? `${r.de}, te contesto con el equipo de hoy: ${n} de 6. Te toca.` : n > otro ? `${r.de}, te he superado: ${n} a ${otro}. Te toca.` : n < otro ? `${r.de}, me ganas ${otro} a ${n}. Dame la revancha.` : `${r.de}, empate a ${n}. Hay que desempatar.`;
+  const empieza = !r ? (v.gano ? "Le he ganado a Cintia. A que tú no." : n ? `Le he tumbado ${n} de 6 a Cintia. A que no me superas.` : "Cintia me ha barrido, 0 de 6. Peor que yo no lo haces.") : r.tarde ? `${r.de}, te contesto con el equipo de hoy: ${n} de 6. Te toca.` : n > otro ? `${r.de}, te he superado: ${n} a ${otro}. Te toca.` : n < otro ? `${r.de}, me ganas ${otro} a ${n}. Dame la revancha.` : `${r.de}, empate a ${n}. Hay que desempatar.`;
   return compartir(`${empieza}\n${textoPresumir(gano, tumbados, azar)}`, enlaceReto(v.gano, v.n), boton);
 }
 async function compartir(texto, enlace, boton, cuenta = "retar-enviado") {
@@ -1355,13 +1376,15 @@ function acabar(gano) {
   const van = cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, carta = gano && van < 2;      // a partir de la segunda del día en Aleatorio, el cartel corto: lo suyo es seguir
   P.alFinal = P.adios = false; const otroModo = ofertaModo(contarSeguidas(gano));
   const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Esta no, pero hoy ya le ganaste una. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
+  // 27/12: al ganar, el nombre va pegado a la carta: casi la mitad la compartía como «Entrenador1234»
+  const mote = moteAuto() && !conSuEquipo() ? `<p class="r-mote">${PUNTOS[P.modo] && !tengoCuenta() ? "Te llamas" : gano ? "Sales como" : "Sales en el ranking como"} <b>${esc(nombreGuardado())}</b>. <button type="button" class="enlace" id="r-mote">Ponte tu nombre</button></p>` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img ${caraAlAzar(gano)} alt="" width="528" height="400"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
-    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${contraRenclot(gano, tumbados)}${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + cartelPremio(P.premio, otroModo ? "" : ofertaCampeon() || ofertaMeta() || ofertaRopa()) : ofertaCampeon() + resumenDerrota(tumbados)}
+    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + mote : ""}
       <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
-        <p>${gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE)}</p>
+        <p>${contraRenclot(gano, tumbados) || (gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE))}</p>
         <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
-      ${moteAuto() && !conSuEquipo() ? `<p class="r-mote">${PUNTOS[P.modo] && !tengoCuenta() ? "Te llamas" : "Sales en el ranking como"} <b>${esc(nombreGuardado())}</b>. <button type="button" class="enlace" id="r-mote">Ponte tu nombre</button></p>` : ""}
+      ${gano ? cartelPremio(P.premio, otroModo ? "" : ofertaCampeon() || ofertaMeta() || ofertaRopa()) : ofertaCampeon() + resumenDerrota(tumbados) + mote}
       ${gano ? cartelResumen(gano) : ""}${!otroModo && laLiga() ? cartelLiga() : ""}
       ${gano && P.premio && P.premio.racha ? cartelRacha() : ""}<p class="r-cuando">${!gano && (P.modo === "tope" || P.modo === "aleatorio") ? palizaNumero() : ""}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
     <div class="r-pie"></div>`;

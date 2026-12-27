@@ -116,7 +116,7 @@ function hojaAdios(titulo, texto, dentro, boton, f, enlace) {
 const vecesAdios = (k) => Number(ALMACEN.getItem("reto-cintia-veces-" + k) || 0);
 function salirFinal() {
   if (P.adios || !P.R || P.repe || cuantasHoy() >= 1) return cerrarRapido();
-  const c = miClub(), k = ["aviso", "ropa", "cuenta", "liga"].filter((x) => vecesAdios(x) < 2 && ADIOS[x].toca(c)).sort((a, b) => vecesAdios(a) - vecesAdios(b))[0]; if (!k) return cerrarRapido();
+  const c = miClub(), k = ["aviso", "ropa", "cuenta", "liga"].filter((x) => vecesAdios(x) < 2 && ADIOS[x].toca(c)).sort((a, b) => (EN_APP ? (b === "cuenta") - (a === "cuenta") : 0) || vecesAdios(a) - vecesAdios(b))[0]; if (!k) return cerrarRapido();
   P.adios = true; unaVezHoy(k); ALMACEN.setItem("reto-cintia-veces-" + k, String(vecesAdios(k) + 1)); ALMACEN.setItem("reto-cintia-adios", `${hoy}|${cuantasHoy() + 1}`); contar("adios-" + k); ADIOS[k].pinta(c);
 }
 $("r-hoja").addEventListener("click", tocaOferta);
