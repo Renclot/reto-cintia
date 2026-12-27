@@ -237,9 +237,9 @@ function ponerBolas(aMedias) {                         // aMedias: en plena anim
 }
 // Subidas, bajadas y estados que duran, siempre a la vista en la placa
 const CORTO = { atk: "Ataque", def: "Defensa", spa: "At. Esp.", spd: "Def. Esp.", spe: "Velocidad", accuracy: "Precisión", evasion: "Evasión" };
-const DURAN = { confusion: ["Confuso", 0, 156, 48], attract: ["Enamorado", 49, 156, 30], leechseed: ["Drenadoras", 80, 156, 48], substitute: ["Sustituto", 129, 156, 58], encore: ["Otra vez", 188, 156, 51], disable: ["Anulado", 0, 169, 48], flashfire: ["Fuego potenciado", 49, 169, 36], uproar: ["Alboroto", 86, 169, 54], destinybond: ["Mismo destino", 141, 169, 46],
-  taunt: ["Mofa: solo ataques que hagan daño", 188, 169, 30], yawn: ["Bostezo: se va a dormir", 219, 169, 48], perish3: ["Canto Mortal: 3 turnos", 0, 182, 45], perish2: ["Canto Mortal: 2 turnos", 46, 182, 45], perish1: ["Canto Mortal: 1 turno", 92, 182, 44],
-  curse: ["Maldito", 137, 182, 46], torment: ["Tormento: no puede repetir ataque", 184, 182, 54], partiallytrapped: ["Atrapado", 0, 195, 54], nightmare: ["Pesadilla", 55, 195, 58] };      // 27/12
+const DURAN = { confusion: ["Confuso", 0, 120, 46], attract: ["Enamorado", 47, 120, 28], leechseed: ["Drenadoras", 76, 120, 46], substitute: ["Sustituto", 123, 120, 56], encore: ["Otra vez", 180, 120, 49], disable: ["Anulado", 0, 130, 46], flashfire: ["Fuego potenciado", 47, 130, 34], uproar: ["Alboroto", 82, 130, 52], destinybond: ["Mismo destino", 135, 130, 44],
+  taunt: ["Mofa: solo ataques que hagan daño", 180, 130, 28], yawn: ["Bostezo: se va a dormir", 209, 130, 46], perish3: ["Canto Mortal: 3 turnos", 0, 140, 43], perish2: ["Canto Mortal: 2 turnos", 44, 140, 43], perish1: ["Canto Mortal: 1 turno", 88, 140, 42],
+  curse: ["Maldito", 131, 140, 44], torment: ["Tormento: no puede repetir ataque", 176, 140, 52], partiallytrapped: ["Atrapado", 0, 150, 52], nightmare: ["Pesadilla", 53, 150, 56] };      // 27/12
 // Lo que lleva encima según el motor. Los turnos del Canto Mortal, contra un amigo, salen del último aviso del combate
 function loQueLleva(vol, L) {
   const s = new Set(Object.keys(vol));
@@ -251,7 +251,7 @@ const CLIMA_IMG = { RainDance: "lluvia", SunnyDay: "sol", Sandstorm: "arena", Ha
 const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
 // 23/12 (Pau: «más estilo Pokémon»): chapas como las del juego (ENV, PAR…), cortas y con flecha. La hoja la hace _claude/cintia/graficos_batalla.py
 const chapa = (t, x, y, w) => `<i class="chapa" role="img" aria-label="${t}" title="${t}" style="--cx:${x};--cy:${y};--w:${w}"></i>`;
-const chapaStat = (k, n) => { const i = Object.keys(CORTO).indexOf(k), a = Math.abs(n); return chapa(`${CORTO[k]} ${conSigno(n)}`, i * 40, ((n < 0 ? 6 : 0) + a - 1) * 13, (a === 1 ? [37, 37, 39, 39, 37, 37, 37] : [38, 38, 40, 40, 38, 38, 38])[i]); };
+const chapaStat = (k, n) => { const i = Object.keys(CORTO).indexOf(k), a = Math.abs(n); return chapa(`${CORTO[k]} ${conSigno(n)}`, i * 38, ((n < 0 ? 6 : 0) + a - 1) * 10, (a === 1 ? [35, 35, 37, 37, 35, 35, 35] : [36, 36, 38, 38, 36, 36, 36])[i]); };
 const etiquetas = (boosts, duran) => Object.keys(CORTO).filter((k) => boosts[k]).map((k) => chapaStat(k, boosts[k]))
   .concat([...duran].filter((v) => DURAN[v]).map((v) => chapa(...DURAN[v]))).join("");
 function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquetas").innerHTML = etiquetas(v.boosts, v.duran); }
