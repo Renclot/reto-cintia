@@ -24,8 +24,7 @@ async function traePesado(ruta) {
   const de = await dondeCosas();
   if (de) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
-    try { const r = await fetch(de + ruta, { signal: c.signal }); if (r.ok) return r; } catch (e) {} finally { clearTimeout(t); }
-    sinCosas();
+    try { const r = await fetch(de + ruta, { signal: c.signal }); if (r.ok) return r; if (r.status !== 404) sinCosas(); } catch (e) { sinCosas(); } finally { clearTimeout(t); }      // 404: falta ese archivo; ese, de aquí, y los demás siguen igual
   }
   return fetch(ruta);
 }
