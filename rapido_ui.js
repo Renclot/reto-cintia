@@ -796,7 +796,7 @@ function filaAtaque(mv, pp, de) {
 const CAB_MOVS = '<li class="cab"><span>Ataque</span><span>Potencia</span><span>Precisión</span><span>PP</span></li>';
 const cabecera = (p, vida, hab, extra, obj) => `<div class="r-ficha"><img src="${sprite(p.species.num)}" alt=""><div>
     <h2>${esc(p.name)} <small>Nv ${p.level} ${{ F: "hembra", M: "macho" }[p.gender] || ""}</small></h2>
-    <p class="r-tipos">${p.getTypes().map(chipTipo).join("")}${p.status && !p.fainted ? `<span class="estado-poke ${p.status}">${ESTADO_ES[p.status]}</span>` : ""}</p>
+    <p class="r-tipos">${p.getTypes().map(chipTipo).join("")}${suEstado(p)}</p>
     <div class="r-vida">${barra(p)}<b>${vida}</b></div></div></div>
   ${extra ? `<div class="etiquetas">${extra}</div>` : ""}<p class="r-habilidad">${hab}</p>${obj ? `<p class="r-habilidad r-objeto">${obj}</p>` : ""}`;
 const textoHab = (h) => `<b>${efecto("ability:" + h.name)}</b>${HAB_ES[h.num] || ""}`;
