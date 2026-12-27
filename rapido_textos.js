@@ -75,7 +75,7 @@ const ATAQUE_ES = {
   guardswap: "Intercambias con el rival las subidas y bajadas de las defensas.", powerswap: "Intercambias con el rival las subidas y bajadas de los ataques.", roleplay: "Copias la habilidad del rival.", skillswap: "Intercambias tu habilidad con la del rival.",
   worryseed: "El rival pierde su habilidad y no puede dormir.",
   // 27/12: decían «Solo hace daño» o se dejaban lo importante
-  knockoff: "Le quita el objeto al rival.", fakeout: "Pega antes y el rival no ataca ese turno. Solo sale en tu primer turno fuera.", futuresight: "Pega dos turnos después, aunque el rival se cambie.", doomdesire: "Pega dos turnos después, aunque el rival se cambie.",
+  knockoff: "Le quita el objeto al rival.", thief: "Si no llevas objeto, le robas el suyo al rival.", covet: "Si no llevas objeto, le robas el suyo al rival.", fakeout: "Pega antes y el rival no ataca ese turno. Solo sale en tu primer turno fuera.", futuresight: "Pega dos turnos después, aunque el rival se cambie.", doomdesire: "Pega dos turnos después, aunque el rival se cambie.",
   lastresort: "Solo sale si ya has usado todos tus otros ataques.", swagger: "Confunde al rival, pero le sube mucho el Ataque.", flatter: "Confunde al rival, pero le sube el At. Especial.", dreameater: "Solo si el rival está dormido. Recuperas la mitad del daño que haces.",
   snore: "Solo si estás dormido. 30 % de dejar al rival sin atacar.", bounce: "Subes un turno y pegas al siguiente. 30 % de paralizar.", skyattack: "Tarda un turno en cargar. Más golpes críticos y 30 % de dejar al rival sin atacar.", razorwind: "Tarda un turno en cargar. Más golpes críticos (daño doble).",
   // 18/12: los de los sets de Showdown (Aleatorio y Llorón) que no tenían texto

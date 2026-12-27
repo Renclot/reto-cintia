@@ -241,7 +241,7 @@ async function filasMarcador() {
   // 27/12: si va lento se espera más. La copia entera (2 MB) es solo para cuando el servidor falla: con mala red era lo peor que se podía bajar
   try { if (!SERVIDOR) throw new Error("sin servidor"); const r = await baja(SERVIDOR + "/ranking-hoy").catch((e) => { if (e.name !== "AbortError") throw e; return baja(SERVIDOR + "/ranking-hoy", 25000); }); if (!Array.isArray(r.dias)) throw new Error("ranking"); VIVO = r; LIGAS_PUB = r.ligas || null; return juntaPartes(); }      // ligas: [para mirarla, nombre, cuántos son, victorias, código para entrar si es pública]
   catch (e) {
-    if (VIVO || e.name === "AbortError") return null;                             // ya hay uno bajado: se sigue con ese
+    if (VIVO) return null;                             // ya hay uno bajado: se sigue con ese
     const r = await (e.estado ? baja(SERVIDOR + "/ranking") : Promise.reject(e)).catch(() => baja("dias/ranking.json", 15000));
     CON_CUENTA = null; LIGAS_PUB = r.ligas || null; return abrirResumen(r);
   }

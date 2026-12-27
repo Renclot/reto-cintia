@@ -64,6 +64,7 @@ function conectarVs() {
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (!m || typeof m.t !== "string") return;
     clearTimeout(V.tope); V.deFondo = 0; V.ultimo = performance.now();
+    if (m.t === "fin" || m.fin) V.rindo = false;       // 27/12: ya ha contestado, aunque las animaciones vayan por detrás
     if (m.t === "fuera") V.fuera = true;               // 26/12: ya, sin esperar a las animaciones; si no, esta pestaña volvería a conectar y echaría a la otra
     if (m.t === "reaccion") return bocadilloVs(m.lado, m.n);      // las reacciones no esperan a las animaciones
     const t0 = performance.now(), tanda = V.tanda;      // 26/12: lo que quede en la cola de una conexión soltada a propósito ya no vale: la nueva lo manda todo
@@ -412,7 +413,7 @@ async function rehacerVs(m, t0) {
     if (p.fainted) { caja(L).querySelector(".sprite").classList.add("ko"); caja(L).classList.add("vacia"); }
   }
   if (P.R !== R) return;
-  if (m.fin) { finalVs(!!m.fin.gano, m.fin.motivo, true, m.fin.empate === true); if (queria && mandarVs({ t: "revancha" })) { V.revMia = true; pintarRevanchaVs(); } return; }      // 27/12: la revancha que pediste antes de salir se vuelve a pedir
+  if (m.fin) { finalVs(!!m.fin.gano, m.fin.motivo, true, m.fin.empate === true); if (queria && document.visibilityState !== "hidden" && mandarVs({ t: "revancha" })) { V.revMia = true; pintarRevanchaVs(); } return; }      // 27/12: la revancha que pediste antes de salir se vuelve a pedir
   trasTurnoVs(m, t0);
 }
 
@@ -626,12 +627,14 @@ const VS = {
     if (!codigo || V.estado === "aceptando") return;
     SON.abrir(); nombreSiFalta(); V.estado = "aceptando";      // sin preguntar el nombre: quien viene por un enlace, juega
     if (!SIM) {      // 27/12: antes de sentarse, el motor bajado. Si no, con mala red el combate empezaba sin verlo y se perdían turnos
-      cajaVs("Preparando el combate…", [], "Un momento, que baja lo que falta.");
+      const vez = V.vez = (V.vez || 0) + 1, sigo = () => V.estado === "aceptando" && V.vez === vez, mio = V.mia ? [["Volver a mi reto", "", () => volverAlMioVs("")]] : [];
+      cajaVs("Preparando el combate…", [...mio, ["Cancelar", "enlace", mirarVs]], "Un momento, que baja lo que falta.");
       try { await motorListo(45000); } catch (e) {
-        console.error(e); contar("vs-motor-no"); if (V.estado !== "aceptando") return;
-        V.estado = "mirando"; cajaVs("No ha bajado bien", [["Probar otra vez", "oro", () => VS.aceptar(codigo)]], "Mira tu conexión. El reto de tu amigo sigue abierto."); return;
+        console.error(e); contar("vs-motor-no"); if (!sigo()) return;
+        V.estado = "mirando"; cajaVs("No ha bajado bien", [["Probar otra vez", "oro", () => VS.aceptar(codigo)], ...mio], "Mira tu conexión. El reto de tu amigo sigue abierto."); return;
       }
-      if (V.estado !== "aceptando") return;
+      if (!sigo()) return;
+      if (V.ws && performance.now() - V.ultimo > 12000) { const ws = V.ws; V.ws = null; try { ws.close(); } catch (e) {} }      // tanto rato callada, puede estar muerta: se abre otra
     }
     cajaVs("Entrando…");
     pedirVs({ t: "aceptar", codigo, nombre: nombreGuardado() });

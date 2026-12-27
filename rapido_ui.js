@@ -240,8 +240,12 @@ const CORTO = { atk: "Ataque", def: "Defensa", spa: "At. Esp.", spd: "Def. Esp."
 const DURAN = { confusion: ["Confuso", 0, 156, 48], attract: ["Enamorado", 49, 156, 30], leechseed: ["Drenadoras", 80, 156, 48], substitute: ["Sustituto", 129, 156, 58], encore: ["Otra vez", 188, 156, 51], disable: ["Anulado", 0, 169, 48], flashfire: ["Fuego potenciado", 49, 169, 36], uproar: ["Alboroto", 86, 169, 54], destinybond: ["Mismo destino", 141, 169, 46],
   taunt: ["Mofa: solo ataques que hagan daño", 188, 169, 30], yawn: ["Bostezo: se va a dormir", 219, 169, 48], perish3: ["Canto Mortal: 3 turnos", 0, 182, 45], perish2: ["Canto Mortal: 2 turnos", 46, 182, 45], perish1: ["Canto Mortal: 1 turno", 92, 182, 44],
   curse: ["Maldito", 137, 182, 46], torment: ["Tormento: no puede repetir ataque", 184, 182, 54], partiallytrapped: ["Atrapado", 0, 195, 54], nightmare: ["Pesadilla", 55, 195, 58] };      // 27/12
-// Lo que lleva encima según el motor. El Canto Mortal guarda los turnos aparte: contra un amigo solo llega que lo tiene, y se sigue la cuenta de los textos
-function loQueLleva(vol, antes) { const s = new Set(Object.keys(vol)); if (s.has("perishsong")) { const n = vol.perishsong.duration || +([...(antes || [])].find((x) => /^perish\d/.test(x)) || "perish3").slice(6); s.add("perish" + Math.min(3, n)); } return s; }
+// Lo que lleva encima según el motor. Los turnos del Canto Mortal, contra un amigo, salen del último aviso del combate
+function loQueLleva(vol, L) {
+  const s = new Set(Object.keys(vol));
+  if (s.has("perishsong")) { let n = vol.perishsong.duration || 0; const log = P.R.b.log || []; for (let i = log.length - 1; i >= 0 && !n; i--) n = +(new RegExp(`^\\|-start\\|${L}\\w: [^|]*\\|perish(\\d)`).exec(log[i]) || [])[1] || 0; s.add("perish" + Math.min(3, n || 3)); }
+  return s;
+}
 const CLIMA_ES = { RainDance: ["Lluvia", "water"], SunnyDay: ["Sol", "fire"], Sandstorm: ["Tormenta de arena", "ground"], Hail: ["Granizo", "ice"] };
 const CLIMA_IMG = { RainDance: "lluvia", SunnyDay: "sol", Sandstorm: "arena", Hail: "granizo" };
 const conSigno = (n) => (n > 0 ? "+" : "−") + Math.abs(n);
@@ -797,7 +801,7 @@ const cabecera = (p, vida, hab, extra, obj) => `<div class="r-ficha"><img src="$
   ${extra ? `<div class="etiquetas">${extra}</div>` : ""}<p class="r-habilidad">${hab}</p>${obj ? `<p class="r-habilidad r-objeto">${obj}</p>` : ""}`;
 const textoHab = (h) => `<b>${efecto("ability:" + h.name)}</b>${HAB_ES[h.num] || ""}`;
 const textoObj = (p) => (p.item ? `<b>${efecto("item:" + p.item)}</b>${OBJ_ES[p.item] || ""}` : p.set.item ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + p.set.item)}.` : "");
-const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, loQueLleva(p.volatiles, (P.ver.p1 || {}).duran)) : "");
+const misEtiquetas = (p) => (p.isActive && !p.fainted ? etiquetas(p.boosts, loQueLleva(p.volatiles, P.R.b.sides[0].pokemon.includes(p) ? "p1" : "p2")) : "");
 function abrirHoja(html, botones) {
   cerrarMini();
   $("r-hoja-dentro").className = "";
@@ -848,7 +852,7 @@ function pedirJugada() {
   $("r-juego").classList.remove("mira"); P.ocupado = false; P.libre = performance.now(); ponerBolas(); pintarBotones();
   if (typeof ANIM !== "undefined") ANIM.traer(((P.R.b.sides[0].active[0] || {}).moveSlots || []).map((m) => m.id));      // solo las del tuyo: pedir las de Cintia por adelantado chivaría sus ataques
   P.R.b.sides.forEach((q, k) => { const p = q.active[0]; if (!p || p.fainted) return;
-    const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: loQueLleva(p.volatiles, P.ver[L].duran) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes());
+    const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: loQueLleva(p.volatiles, L) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes());
     const im = caja(L).querySelector(".sprite"); if (+im.dataset.e !== p.species.num) vestir(L, p.species.num); im.classList.remove("fuera", "ko"); im.style.visibility = ""; caja(L).classList.remove("vacia"); });   // por si alguna línea rara no movió la barra
   const nuevo = !ALMACEN.getItem("reto-cintia-rapido-sabe") && P.R.b.turn;      // en el primer combate de cada uno, dos pistas
   $("r-texto").textContent = s.requestState === "switch" ? "¿A quién sacas? Tócalo y te enseño lo que tiene." : nuevo === 1 ? "Elige un ataque, o toca a uno de tu equipo para verlo y sacarlo." :
