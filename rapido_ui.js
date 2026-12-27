@@ -779,7 +779,7 @@ function pintarBotones() {
     const mv = conHP(b.dex.moves.get(m.id), act), sl = act.moveSlots.find((q) => q.id === m.id), descansa = m.id === "recharge", falla = mv.accuracy !== true && mv.accuracy < 100;
     return `<button data-mov="${i + 1}" class="t-${mv.type.toLowerCase()}" ${m.disabled ? "disabled" : ""}><b>${descansa ? "Descansar" : nombreAtaque(mv)}</b>
       <small>${descansa ? "" : chipTipo(mv.type) + chipClase(mv.category)}${sl ? `<span class="r-pp">PP ${sl.pp}/${sl.maxpp}</span>` : ""}${descansa ? "" : `<span class="r-pot">${[mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</span>`}</small>
-      ${descansa ? "" : `<span class="r-que"><i>${[sl ? `PP ${sl.pp}/${sl.maxpp}` : "", mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</i> ${efectoAtaque(mv, act)}</span>`}</button>`;
+      ${descansa ? "" : `<span class="r-que"><i>${sl ? `<span class="q-pp">PP ${sl.pp}/${sl.maxpp}${mv.basePower > 1 || falla ? ", " : ""}</span>` : ""}${[mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</i> <span class="q-ef">${efectoAtaque(mv, act)}</span></span>`}</button>`;
   }).join("") + (ops.length ? '<button class="r-explica" data-explica="1">¿Qué hace cada ataque?</button>' : "");      // solo se ve en pantallas bajitas, donde la explicación no cabe en los botones
   $("r-equipo").innerHTML = equipo.map(({ p, n }) => `<button data-poke="${esc(p.name)}" data-n="${n}" class="${p.fainted ? "caido" : p.isActive ? "activo" : ""}"
     aria-label="${esc(p.name)}, ${p.fainted ? "debilitado" : `${p.hp} de ${p.maxhp} PS${ESTADO_LARGO[p.status] ? ", " + ESTADO_LARGO[p.status] : ""}`}"><img src="${sprite(p.baseSpecies.num)}" alt="">${suEstado(p)}${barra(p)}</button>`).join("");
@@ -1522,20 +1522,17 @@ function mandarRecords() {
   $("r-otra").onclick = reiniciar;
   // 20/12 (Pau): en el móvil en vertical la escena va con las proporciones de la DS: todo a ancho / 256 (con el campeón de otro juego, lo mismo)
   const escalaDS = () => { const j = $("r-juego"), w = innerWidth, d = devicePixelRatio || 1;
-    if (!(w < 800 && innerHeight > w)) { j.style.removeProperty("--k"); return; }
-    // 20/12 (Pau): nítida como en el emulador. Cada píxel de la DS = un número entero de puntos de la pantalla; si así queda
-    // demasiado estrecha (menos del 85 % del ancho, p. ej. iPhone de 375 con 2 puntos por píxel), se queda al ancho entero.
-    const entera = Math.floor(w * d / 256) / d; let k = entera * 256 >= w * 0.85 ? entera : w / 256;
-    // 21/12 (revisión): en móviles bajitos (iPhone SE, Android con barra) la escena también se ajusta al alto, para que debajo
-    // quepan enteros los ataques y la fila del equipo. Al elegir a quién sacar (sin fila del equipo) solo puede crecer, para que no salte.
-    if (j.offsetHeight) { const alto = (x) => (x ? x.getBoundingClientRect().height : 0), cambia = j.classList.contains("cambia");
-      const r = alto(j.querySelector(".r-arriba")) + $("r-ataques").scrollHeight + (cambia ? 0 : alto(j.querySelector(".r-equipo"))) + 4;
-      restoDS = cambia ? Math.max(restoDS, r) : r; }
-    if (restoDS) k = Math.max(1, Math.min(k, (innerHeight - restoDS) / 192));
-    j.style.setProperty("--k", String(k)); };
-  let restoDS = 0;
+    if (!(w < 800 && innerHeight > w)) { j.style.removeProperty("--k"); j.style.removeProperty("--kc"); return; }
+    // 20/12 (Pau): nítida como en el emulador. Las cajas y el texto (--kc), a un número entero de puntos por píxel de la DS;
+    // si así quedan demasiado estrechos (menos del 85 % del ancho), al ancho entero.
+    const entera = Math.floor(w * d / 256) / d, kc = entera * 256 >= w * 0.85 ? entera : w / 256; j.style.setProperty("--kc", String(kc));
+    // 27/12 (Pau): el combate, más grande. La escena (--k) ocupa todo el ancho y el alto que dejan libre los ataques, que miden siempre lo
+    // mismo (--ab): así no cambia de tamaño de un turno a otro ni al sacar a otro. Los lados del fondo se recortan; los Pokémon, nunca.
+    const alto = (x) => (x ? x.getBoundingClientRect().height : 0), ab = parseFloat(getComputedStyle(j).getPropertyValue("--ab")) || 90, pie = parseFloat(getComputedStyle(j).getPropertyValue("--pie")) || 66;
+    const libre = innerHeight - (alto(j.querySelector(".r-arriba")) || 52) - 47 * kc - (2 * ab + 18) - pie, tope = Math.min(libre / 144, w / 166), nitida = Math.floor(tope * d) / d;
+    j.style.setProperty("--k", String(Math.max(1, nitida >= tope * .93 ? nitida : tope))); };
   addEventListener("resize", escalaDS); escalaDS();
-  if (window.ResizeObserver) new ResizeObserver(() => escalaDS()).observe($("r-ataques"));
+  if (window.ResizeObserver) new ResizeObserver(() => escalaDS()).observe($("r-juego").querySelector(".r-arriba"));
   { const tx = $("r-texto"), ajusta = () => { tx.classList.remove("largo"); if (tx.scrollHeight > tx.clientHeight + 1) tx.classList.add("largo"); };      // 20/12: si no cabe en 2 líneas, letra algo menor
     new MutationObserver(ajusta).observe(tx, { childList: true, characterData: true, subtree: true }); addEventListener("resize", ajusta); }      // 20/12: fuera de Ajustes, a la vista en la barra de arriba
   $("r-ajustes").onclick = () => { if (!$("r-menu").hidden) return cerrarMenu(); $("r-menu").hidden = false; $("r-ajustes").setAttribute("aria-expanded", "true"); };
