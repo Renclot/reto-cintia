@@ -29,9 +29,9 @@ function contraMala(c, nombre) {
 }
 
 // El equipo de rescate: seis distintos, en orden. Sin los Nidoran, que escritos son iguales.
-const SUELTO = new Map(NOMBRES_ES.pokemon.map((n, i) => [igualado(n), i]).filter(([, i]) => i > 0 && i !== 29 && i !== 32));
+let SUELTOS = null; const suelto = () => SUELTOS || (SUELTOS = new Map(NOMBRES_ES.pokemon.map((n, i) => [igualado(n), i]).filter(([, i]) => i > 0 && i !== 29 && i !== 32)));      // 28/12: al usarlo, por si rapido_nombres.js aún no ha bajado (sin esto se rompía toda la cuenta)
 function equipoRescate() {
-  const pool = [...SUELTO.values()], sale = [], x = new Uint32Array(1), tope = Math.floor(2 ** 32 / pool.length) * pool.length;
+  const pool = [...suelto().values()], sale = [], x = new Uint32Array(1), tope = Math.floor(2 ** 32 / pool.length) * pool.length;
   while (sale.length < 6) { crypto.getRandomValues(x); const e = pool[x[0] % pool.length]; if (x[0] < tope && !sale.includes(e)) sale.push(e); }
   return sale;
 }
@@ -124,7 +124,7 @@ const cNombre = (v = "", mas = "") => `<label for="c-nombre">Nombre</label><inpu
 const cContra = (id, que, auto, nota = "") => `<label for="${id}">${que}</label><span class="c-contra"><input id="${id}" class="campo" type="password" maxlength="72" autocomplete="${auto}"><button type="button" data-ver="${id}" aria-label="Ver la contraseña" aria-pressed="false">Ver</button></span>${nota ? `<small>${nota}</small>` : ""}`;
 const cMal = `<p class="estado mal" id="c-mal" role="alert"></p>`;
 const cBoton = (t, v, clase = "") => `<button type="button" class="boton ${clase}" data-va="${v}">${t}</button>`;
-const cSeis = () => `<fieldset class="c-seis"><legend>Tu equipo de rescate, en orden</legend>${[1, 2, 3, 4, 5, 6].map((k) => `<input class="campo" list="c-pokes" aria-label="Pokémon ${k}" placeholder="${k}" autocomplete="off" spellcheck="false">`).join("")}</fieldset><datalist id="c-pokes">${[...SUELTO.values()].map((i) => `<option value="${esc(NOMBRES_ES.pokemon[i])}">`).join("")}</datalist>`;
+const cSeis = () => `<fieldset class="c-seis"><legend>Tu equipo de rescate, en orden</legend>${[1, 2, 3, 4, 5, 6].map((k) => `<input class="campo" list="c-pokes" aria-label="Pokémon ${k}" placeholder="${k}" autocomplete="off" spellcheck="false">`).join("")}</fieldset><datalist id="c-pokes">${[...suelto().values()].map((i) => `<option value="${esc(NOMBRES_ES.pokemon[i])}">`).join("")}</datalist>`;
 const cEquipo = (e) => `<ol class="c-equipo">${e.map((i, k) => `<li><img src="${sprite(i)}" alt="" width="80" height="80"><b>${k + 1}. ${esc(NOMBRES_ES.pokemon[i])}</b></li>`).join("")}</ol>`;
 let pendiente = null, cerrable = true;
 const VISTAS = {
@@ -154,7 +154,7 @@ const valor = (id) => $(id).value;
 function nombreBien() { const n = limpiarNombre(valor("c-nombre")); if (!n || normaCuenta(n).length < 2) { malCuenta(PEGAS.nombre); $("c-nombre").focus(); return ""; } return n; }
 function contraBien(n) { const c = valor("c-contra"), mal = contraMala(c, n); if (mal) { malCuenta(mal); $("c-contra").focus(); return ""; } return c; }
 function seisBien() {
-  const l = [...document.querySelectorAll(".c-seis input")], e = l.map((x) => SUELTO.get(igualado(x.value.trim()))), k = e.findIndex((x) => !x);
+  const l = [...document.querySelectorAll(".c-seis input")], e = l.map((x) => suelto().get(igualado(x.value.trim()))), k = e.findIndex((x) => !x);
   if (k < 0) return e;
   malCuenta(l[k].value.trim() ? `No conozco a ningún «${l[k].value.trim()}».` : `Falta el Pokémon ${k + 1}.`); l[k].focus(); return null;
 }

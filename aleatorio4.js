@@ -12,5 +12,10 @@ const OBJ4_HACE = { choiceband: "Pega un 50 % más fuerte con ataques físicos, 
   chestoberry: "Le despierta si se duerme. Un solo uso.", quickpowder: "Dobla la Velocidad de Ditto.", custapberry: "Con pocos PS, ataca primero una vez. Un solo uso.",
   blackglasses: "Sus ataques siniestros pegan un 20 % más.", souldew: "Más Ataque Especial y Defensa Especial para Latios y Latias.", lustrousorb: "Potencia los ataques de agua y dragón de Palkia.",
   griseousorb: "Potencia los ataques de fantasma y dragón de Giratina.", plate: "Sus ataques de ese tipo pegan un 20 % más y cambia el tipo de Arceus." };
-Object.assign(NOMBRES_ES.objetos, OBJ4_NOMBRE);
-for (const k of Object.keys(OBJ4_NOMBRE)) OBJ_ES[k] = OBJ4_HACE[k] || OBJ4_HACE.plate;
+// 28/12: si rapido_nombres.js no ha bajado, se apuntan cuando llegue (piezasListas)
+function ponObjetos4() {
+  if (typeof NOMBRES_ES === "undefined" || typeof OBJ_ES === "undefined") return;
+  Object.assign(NOMBRES_ES.objetos, OBJ4_NOMBRE);
+  for (const k of Object.keys(OBJ4_NOMBRE)) OBJ_ES[k] = OBJ4_HACE[k] || OBJ4_HACE.plate;
+}
+ponObjetos4();

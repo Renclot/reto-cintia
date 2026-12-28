@@ -966,16 +966,17 @@ async function motorListo(tope) {
   } finally { relojes.forEach((x) => { clearTimeout(x); clearInterval(x); }); }
 }
 // 26/12: a alguien le empezó un combate sin club.js (aún bajando, o cortado por la red). Antes de empezar se mira que estén todas las piezas y la que falte se pide otra vez
-const PIEZAS = { "victoria.js": () => typeof guardarVictoria, "club.js": () => typeof vestirCombate, "presumir.js": () => typeof cartelPresumir, "carta.js": () => typeof ponerCarta, "cuenta.js": () => typeof abreCuenta, "ligas.js": () => typeof cartelLiga, "volver.js": () => typeof ofertaModo };
+const PIEZAS = { "rapido_nombres.js": () => typeof NOMBRES_ES === "object" && "function", "victoria.js": () => typeof guardarVictoria, "club.js": () => typeof vestirCombate, "presumir.js": () => typeof cartelPresumir, "carta.js": () => typeof ponerCarta, "cuenta.js": () => typeof abreCuenta, "ligas.js": () => typeof cartelLiga, "volver.js": () => typeof ofertaModo };
 async function piezasListas() {
   const faltan = () => Object.keys(PIEZAS).filter((f) => { try { return PIEZAS[f]() !== "function"; } catch (e) { return true; } });
   if (!faltan().length) return;
   contar("pieza-tarda");
   for (let i = 0; document.readyState === "loading" && faltan().length && i < 80; i++) await espera(100);      // 8 s de margen si la página aún está cargando
-  for (const f of faltan()) await new Promise((ok) => {
+  for (const vez of [1, 2]) for (const f of faltan()) await new Promise((ok) => {      // dos intentos: con mala red puede fallar también el primero
     const v = document.querySelector(`script[src^="${f}"]`), s = document.createElement("script");
-    s.src = `${v ? v.getAttribute("src") : f + "?v=0"}&r=1`; s.onload = s.onerror = ok; setTimeout(ok, 8000); document.head.append(s);
+    s.src = `${v ? v.getAttribute("src") : f + "?v=0"}&r=${vez}`; s.onload = s.onerror = ok; setTimeout(ok, 8000); document.head.append(s);
   });
+  if (typeof ponObjetos4 === "function") ponObjetos4();
 }
 const motorConTope = () => Promise.all([motorListo(45000), piezasListas()]);      // sigue bajando por detrás: al reintentar, ya está o le falta menos
 // 26/12: mientras entra el combate contra un amigo no se abre otro encima: su reloj ya corre
@@ -1087,8 +1088,9 @@ function traerEquipo(m) {
 }
 function porAdelantado() {
   if (navigator.connection && navigator.connection.saveData) return;      // quien ahorra datos, solo si juega
-  const m = modoElegido(), cintia = NOMBRES_ES.cintia[DIFICULTAD[m].cintia];
   cargarMotor().catch(() => {});
+  if (typeof NOMBRES_ES === "undefined") return;      // no ha bajado: se pide otra vez al empezar
+  const m = modoElegido(), cintia = NOMBRES_ES.cintia[DIFICULTAD[m].cintia];
   cintia.forEach((p) => traerImg(sprite(p.especie)));
   if (!alAzar(m)) traerEquipo(m).then((eq) => eq.forEach((p) => { traerImg(sprite(p.especie)); traerImg(spriteEspalda(p.especie)); }), () => {});
 }
