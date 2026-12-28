@@ -24,7 +24,7 @@
 <link rel="icon" href="img/platino/icono.png">
 <link rel="stylesheet" href="estilo.css?v=1230b">
 <link rel="stylesheet" href="rapido.css?v=1229c">
-<link rel="stylesheet" href="vs.css?v=1229c">
+<link rel="stylesheet" href="vs.css?v=1428a">
 </head>
 <body>
 
@@ -67,10 +67,10 @@
       <p id="liga-aviso" class="aviso-carga" role="status"></p>
     </div>
     <div id="vs-llama" class="vs-llama" role="alert" hidden></div>
-    <div id="vs-caja" class="reto-caja ventana vs-caja" role="region" aria-label="Combate contra un amigo" aria-live="polite" hidden></div>
+    <div id="vs-caja" class="reto-caja ventana vs-caja" role="region" aria-label="Combate contra otra persona" aria-live="polite" hidden></div>
     <div class="jugar-ya solo-rapido" hidden>
       <div class="jugar-fila"><button class="boton oro" id="ir-rapido">Jugar ya</button><a href="#club" id="ir-club" class="ir-club" hidden></a></div>
-      <button class="boton vs-ir" id="vs-ir" type="button" hidden>Reta a un amigo</button>
+      <div class="vs-dos" id="vs-dos" hidden><button class="boton" id="vs-buscar" type="button">Buscar rival</button><button class="boton" id="vs-ir" type="button">Reta a un amigo</button></div>
       <p id="ir-rapido-aviso" class="aviso-carga" role="status"></p>
       <p id="mi-liga" hidden></p>
       <p>Sin instalar nada y sin cuenta.</p>
@@ -383,13 +383,13 @@ addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "S
 <script src="animaciones.js?v=1256a"></script>
 <script src="rapido_ui.js?v=1256a"></script>
 <script src="vs_vista.js?v=1234a"></script>
-<script src="vs.js?v=1256a"></script>
+<script src="vs.js?v=1428a"></script>
 <script src="victoria.js?v=1256a"></script>
 <script src="club.js?v=1254a"></script>
 <script src="presumir.js?v=1230a"></script>
 <script src="carta.js?v=1235c"></script>
 <script src="cuenta.js?v=1225c"></script>
-<script src="vs_nombre.js?v=1229c"></script>
+<script src="vs_nombre.js?v=1428a"></script>
 <script src="ligas.js?v=1225c"></script>
 <script src="volver.js?v=1228d"></script>
 <script src="clics.js?v=1244b"></script>
