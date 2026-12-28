@@ -208,3 +208,6 @@ dialog.cuenta { margin: auto; width: min(100% - 24px, 420px); max-width: none; f
 /* 27/12: el aviso de la hoja de compartir (Instagram y «Más apps») */
 .comparte-nota { margin: 0; font-weight: 700; } .comparte-nota:empty { display: none; }
 .dia-nota { margin: 0 0 10px; font-weight: 800; font-size: 20px; line-height: 1.2; color: #fff; } .dia-nota:empty { display: none; }
+/* 28/12: el Pokémon de los días con equipo especial, al lado del entrenador */
+.mitad.tu #reto-poke { width: calc(56 * var(--p)); left: calc(50 * var(--p)); top: auto; bottom: calc(-9 * var(--p)); }
+@media (min-width: 800px) { .mitad.tu #reto-poke { width: calc(46 * var(--p)); left: auto; right: calc(9 * var(--p)); bottom: calc(-7 * var(--p)); } }
