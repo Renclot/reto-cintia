@@ -582,12 +582,13 @@ function buscarEnSalon(sav, dias) {
 }
 
 // ---------- revelar el equipo (después del resultado) ----------
-// 28/12 (Pau): si la nota del día dice «… con el equipo de X», va en el titular y su primer Pokémon sale en la portada. Todo viene en hoy.json: no se ve antes de su hora
+// 28/12 (Pau): si la nota del día dice «… con el equipo de X», va en el titular y en la portada sale su cara (DIA.cara, una imagen dentro del propio hoy.json) o, si no hay, su primer Pokémon. Todo viene en hoy.json: no se ve antes de su hora
 function verEspecial() {
   const x = /\bcon (el equipo de .+?)\.?$/.exec(DIA.nota || ""), h = document.querySelector(".portada h1"), m = document.querySelector(".vs-portada .mitad.tu"); let p = $("reto-poke");
   h.dataset.normal = h.dataset.normal || h.textContent; h.textContent = x ? `¿Le ganas a Cintia con ${x[1]}?` : h.dataset.normal; $("dia-nota").hidden = !!x;
-  const e = x && DIA.equipo && DIA.equipo[0] && +DIA.equipo[0].especie; if (!e) { if (p) p.remove(); return; }
-  if (!p) { p = document.createElement("img"); p.id = "reto-poke"; p.alt = ""; p.onerror = () => p.remove(); m.append(p); } if (p.src !== sprite(e)) p.src = sprite(e);
+  const c = x && /^data:image\/webp;base64,/.test(DIA.cara || "") ? DIA.cara : "", e = x && DIA.equipo && DIA.equipo[0] && +DIA.equipo[0].especie, src = c || (e ? sprite(e) : "");
+  m.classList.toggle("especial", !!c); if (!src) { if (p) p.remove(); return; }      // aparte de la imagen de siempre, que club.js cambia por la skin de cada uno
+  if (!p) { p = document.createElement("img"); p.id = "reto-poke"; p.alt = ""; p.onerror = () => { p.remove(); m.classList.remove("especial"); }; m.append(p); } if (p.src !== src) p.src = src;
 }
 const sprite = (e) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iv/platinum/${e}.png`;
 function revelar(nv, equipo = DIA.equipo) {
