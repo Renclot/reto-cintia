@@ -614,6 +614,7 @@ async function arrancar() {
   }
   $("bajar").disabled = false;
   $("dia-num").textContent = `DÍA ${DIA.dia}`;
+  $("dia-nota").textContent = DIA.nota || "";      // 27/12 (Pau): los días con un equipo especial lo dicen aquí; viene en hoy.json, así no se ve antes de su hora
   $("dia-fecha").textContent = `Cambia a las ${horaAqui().hora}${horaCambio() ? ", con mi vídeo" : ""}.`;
   verDias();
   trasMotor().then(() => { verMarcador(); verVideos(); });

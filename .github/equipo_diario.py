@@ -93,7 +93,8 @@ def hacer(fecha):
               for i, v, p in zip(ids, var, pids)]
     open(ruta("hoy_tope.sav"), "wb").write(poner(base, tope))
     open(ruta("hoy_normal.sav"), "wb").write(poner(base, normal))
-    escribir({"fecha": hoy, "dia": dia, "cambia": 0, "equipo": equipo}, "hoy.json")
+    escribir({"fecha": hoy, "dia": dia, "cambia": 0, "equipo": equipo,
+              "pk": {"tope": [base64.b64encode(c).decode() for c in tope], "normal": [base64.b64encode(c).decode() for c in normal]}}, "hoy.json")
     indice = [d for d in indice if d["fecha"] != hoy and d["dia"] != dia]
     indice.append({"fecha": hoy, "dia": dia, "pids": pids, "especies": [i + 1 for i in ids]})
     escribir(indice, "dias", "indice.json")
