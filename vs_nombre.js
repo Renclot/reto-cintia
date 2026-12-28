@@ -77,7 +77,7 @@ function olvidarMandadosVs() { if (miFicha()) pideVs("vs-retirar").catch(() => {
 function empiezaNombreVs() { const d = $("vs-reto"); if (d) d.remove(); olvidarMandadosVs(); NV.ahora = null; pintarLlamadaVs(); }      // arranca un combate: lo que quedara pendiente ya no vale
 
 // ---------- el retado ----------
-const puedeLlamarVs = () => ["nada", "final", "esperando"].includes(V.estado);
+const puedeLlamarVs = () => ["nada", "final", "esperando", "buscando"].includes(V.estado);
 function contestarVs(r, si) {
   contar(si ? "vs-nombre-aceptado" : "vs-nombre-no"); NV.vistos.add(r.codigo); NV.ahora = null; if (si) apuntaAmigoVs(r.de);
   pideVs("vs-contestar", { de: r.de, si }).then(() => setTimeout(() => NV.vistos.delete(r.codigo), 15000)).catch(() => {}); pintarLlamadaVs();      // pasado un rato te puede volver a retar con el mismo reto abierto
@@ -113,6 +113,7 @@ function aceptarLlamadaVs(codigo) {
   if (V.estado === "final") limpiarVs();
   if (!$("r-juego").hidden) cerrarRapido();
   if (V.sala && !V.sala.empezado) { V.mia = V.sala; V.sala = null; }      // tú también tenías uno abierto: solo se cancela si este sale bien
+  if (V.estado === "buscando") mandarVs({ t: "cancelar" });
   cerrarConexionVs(); V.otro = ""; VS_CODIGO = codigo; portadaRetoVs(true); VS.aceptar(codigo);
 }
 async function buzonVs() {
