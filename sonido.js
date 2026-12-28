@@ -20,7 +20,7 @@ const SON = (() => {
     if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
     return true;
   }
-  const traer = (n) => pedidos[n] || (pedidos[n] = fetch(`son/${n}.mp3${n in BUCLE ? "?v=1228a" : ""}`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+  const traer = (n) => pedidos[n] || (pedidos[n] = traePesado(`son/${n}.mp3?v=1228a`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
     .then((b) => new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal))).catch(() => { delete pedidos[n]; return null; }));
   async function toca(n, ritmo = 1) {
     if (!on.efectos || !ctx) return;

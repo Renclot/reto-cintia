@@ -11,7 +11,9 @@ const letraDe = ([quien, que]) => {
   return que === "restaurar" ? "Z" : que === "default" ? "Y" : k === "move" ? "ABCD"[n - 1] : "JKLMNO"[n - 1];
 };
 const huellaCorta = (R) => { let h = 2166136261; for (const c of huella(R)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
-function empaquetar(R, eq) {
+// Aleatorio (27/12): 4~semilla~jugadas~reglas_sorteo~huella. Solo qué salió en el sorteo (número.variante): el equipo se monta con aleatorio4.js
+function empaquetar(R, eq, sorteo) {
+  if (sorteo) return ["4", String(R.semilla).replace(/,/g, "_"), R.hechos.map(letraDe).join(""), [R.reglas, ...sorteo.ids.map((i, k) => i.toString(36) + "." + sorteo.variantes[k].toString(36))].join("_"), huellaCorta(R)].join("~");
   const poke = (p) => [p.objeto || 0, p.especie, p.nat, p.hab, p.sexo, ...p.iv, ...p.ataques].map((n) => n.toString(36)).join(".");
   return [R.reglas > 3 ? "3" : "2", String(R.semilla).replace(/,/g, "_"), R.hechos.map(letraDe).join(""), eq.map(poke).join("_"), huellaCorta(R)].join("~");
 }
@@ -22,6 +24,6 @@ async function cerrarConLlave(texto) {
   const aes = await c.importKey("raw", await c.deriveBits({ name: "ECDH", public: suya }, mia.privateKey, 256), "AES-GCM", false, ["encrypt"]);
   return aTexto(await c.exportKey("raw", mia.publicKey)) + "." + aTexto(await c.encrypt({ name: "AES-GCM", iv: new Uint8Array(12) }, aes, new TextEncoder().encode(texto)));
 }
-async function guardarVictoria(R, eq, modo) {
-  try { registrar("rapido-repe-" + await cerrarConLlave(empaquetar(R, eq)), modo); } catch (e) { /* sin ella, la victoria cuenta igual */ }
+async function guardarVictoria(R, eq, modo, sorteo) {
+  try { registrar("rapido-repe-" + await cerrarConLlave(empaquetar(R, eq, sorteo)), modo); } catch (e) { /* sin ella, la victoria cuenta igual */ }
 }

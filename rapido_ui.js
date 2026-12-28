@@ -879,7 +879,7 @@ function quePiense(R) {
     }
     piensaEn = id;
     const u = (x) => new URL(x, document.baseURI).href;
-    PENSADOR.postMessage({ id, motor: u(MOTOR), guiones: [...document.querySelectorAll('script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
+    PENSADOR.postMessage({ id, motor: u(MOTOR_USADO), guiones: [...document.querySelectorAll('script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
   } catch (e) { PENSADOR = false; }
 }
 // 27/12: el porqué del fallo, en corto y sin nombres (motivoVs, de vs.js)
@@ -1336,6 +1336,7 @@ function apuntarFinal(R) {
   else if (ALMACEN.getItem(k) !== "1" || (cuentanTodas(P.modo) && !P.reto)) {      // en Aleatorio (17/12), Normal y Llorón (18/12) cuentan todas
     apuntar("victoria"); ALMACEN.setItem(k, "1");
     if (P.modo === "tope" && R.reglas >= 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
+    else if (P.modo === "aleatorio" && !P.reto && RAPIDO_ABIERTO && tengoCuenta() && P.sorteo && P.sorteo.v === 4) guardarVictoria(R, P.eq, "aleatorio", P.sorteo);      // 27/12: para comprobar los trofeos antes de dar el premio
   }
   P.premio = premioDelCombate(antes, R, gano);
   if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(() => { if ($("r-juego").hidden || !P.R || P.R.b.ended) verMarcador(); }, 4000);      // nunca a mitad del siguiente combate: daba tirones. Al salir se pone al día (cerrarRapido)

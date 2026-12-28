@@ -346,7 +346,7 @@
 <script>/* 27/12: si al abrir no baja uno de los archivos sin los que no se puede jugar, la página se recarga sola una vez (como mucho una por minuto) */
 addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "SCRIPT" && (t.getAttribute("src") || ""); if (!f || !/^(config|app|sonido|platino_alturas|rapido|rapido_nombres|rapido_textos|rapido_ui|aleatorio4|clics)\.js\?v=\w+$/.test(f)) return;
   try { if (Date.now() - (+sessionStorage.getItem("reto-cintia-recarga") || 0) < 60000) return; sessionStorage.setItem("reto-cintia-recarga", Date.now()); setTimeout(() => location.reload(), 800); } catch (x) {} }, true);</script>
-<script src="config.js?v=1234a"></script>
+<script src="config.js?v=1256a"></script>
 <div id="r-juego" class="r-juego platino" role="dialog" aria-modal="true" aria-label="Combate contra Cintia" hidden>
   <div class="r-arriba"><div class="r-izq"><button id="r-salir">Salir</button><button id="r-otra" aria-label="Empezar de cero"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reiniciar</span></button></div><p id="r-num" aria-live="off"></p><div class="r-der"><button id="vs-cara" aria-expanded="false" aria-controls="vs-reac" aria-label="Reacciones" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/><path d="M8 14.2c1 1.7 2.4 2.6 4 2.6s3-.9 4-2.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="r-vel" aria-label="Combate más rápido">x2</button><button id="r-ajustes" aria-expanded="false" aria-controls="r-menu" aria-label="Volumen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
     <div id="vs-reac" class="r-menu vs-reac" hidden></div>
@@ -372,19 +372,19 @@ addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "S
     <div class="ventana"><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=1230b"></script>
+<script src="app.js?v=1256a"></script>
 <script src="movil.js?v=1232c"></script>
-<script src="sonido.js?v=1228d"></script>
+<script src="sonido.js?v=1256a"></script>
 <script src="platino_alturas.js?v=1232c"></script>
 <script src="rapido_nombres.js?v=1237a"></script>
-<script src="rapido.js?v=1229c"></script>
+<script src="rapido.js?v=1256a"></script>
 <script src="rapido_textos.js?v=1228d"></script>
 <script src="aleatorio4.js?v=1232c"></script>
-<script src="animaciones.js?v=1227i"></script>
-<script src="rapido_ui.js?v=1255a"></script>
+<script src="animaciones.js?v=1256a"></script>
+<script src="rapido_ui.js?v=1256a"></script>
 <script src="vs_vista.js?v=1234a"></script>
-<script src="vs.js?v=1229c"></script>
-<script src="victoria.js?v=1237a"></script>
+<script src="vs.js?v=1256a"></script>
+<script src="victoria.js?v=1256a"></script>
 <script src="club.js?v=1254a"></script>
 <script src="presumir.js?v=1230a"></script>
 <script src="carta.js?v=1235c"></script>
