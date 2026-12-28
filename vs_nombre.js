@@ -113,6 +113,7 @@ function aceptarLlamadaVs(codigo) {
   if (V.estado === "final") limpiarVs();
   if (!$("r-juego").hidden) cerrarRapido();
   if (V.sala && !V.sala.empezado) { V.mia = V.sala; V.sala = null; }      // tú también tenías uno abierto: solo se cancela si este sale bien
+  if (V.estado === "buscando") mandarVs({ t: "cancelar" });
   cerrarConexionVs(); V.otro = ""; VS_CODIGO = codigo; portadaRetoVs(true); VS.aceptar(codigo);
 }
 async function buzonVs() {

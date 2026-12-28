@@ -67,7 +67,7 @@ function conectarVs() {
     if (V.ws !== ws) return;                           // una conexión vieja que aún habla
     let m; try { m = JSON.parse(e.data); } catch (x) { return; }
     if (!m || typeof m.t !== "string") return;
-    clearTimeout(V.tope); V.deFondo = 0; V.ultimo = performance.now();
+    clearTimeout(V.tope); V.deFondo = 0; V.sinCola = 0; V.ultimo = performance.now();
     if (m.t === "fin" || m.fin) V.rindo = false;       // 27/12: ya ha contestado, aunque las animaciones vayan por detrás
     if (m.t === "fuera") V.fuera = true;               // 26/12: ya, sin esperar a las animaciones; si no, esta pestaña volvería a conectar y echaría a la otra
     if (m.t === "reaccion") return bocadilloVs(m.lado, m.n);      // las reacciones no esperan a las animaciones
@@ -84,7 +84,7 @@ function conectarVs() {
     if (V.mandado && V.pendiente && (V.pendiente.t === "crear" || V.pendiente.t === "aceptar")) return sinServidorVs();
     if (V.estado === "jugando") sinConexionVs();
     else if (V.estado === "nada" && aMediasVs(V.sala)) cajaVs(`Tienes un combate a medias${azarVs() ? "" : " con un amigo"}. Volviendo a conectar…`);      // al recargar a mitad de un combate, con el servidor sin contestar
-    if (V.estado === "buscando") { clearTimeout(V.tope); if (!esperaOcultaVs()) V.tope = setTimeout(sinServidorVs, 20000); }      // 20 s sin poder volver a la cola: se dice
+    if (V.estado === "buscando" && !esperaOcultaVs() && performance.now() - (V.sinCola = V.sinCola || performance.now()) > 20000) return sinServidorVs();      // 20 s sin poder volver a la cola: se dice
     if (hayQueSeguir()) reintentarVs();
   };
   ws.onerror = () => {};
@@ -93,6 +93,13 @@ function conectarVs() {
 function renovarVs() { const ws = V.ws; V.ws = null; V.tanda++; if (ws) try { ws.close(); } catch (e) {} V.intentos = 0; conectarVs(); }
 // En combate el servidor habla cada 45 s como mucho (60 si el otro se ha ido). Si calla más, esa conexión está muerta
 setInterval(() => { if (V.estado === "jugando" && !V.fuera && V.ws && document.visibilityState !== "hidden" && performance.now() - V.ultimo > (V.cuenta ? 65000 : 50000)) renovarVs(); }, 5000);
+// Buscando rival no hay turnos que esperar: cada 25 s se pregunta si seguimos en la cola y, si no contesta, se conecta otra vez
+setInterval(() => {
+  if (V.estado !== "buscando" || !V.pendiente || !V.ws || document.visibilityState === "hidden") return;
+  const callado = performance.now() - V.ultimo;
+  if (callado > 40000) { if (V.sinCola && performance.now() - V.sinCola > 20000) return sinServidorVs(); V.sinCola = V.sinCola || performance.now(); renovarVs(); }
+  else if (callado > 25000) mandarVs(V.pendiente);
+}, 5000);
 // Esperas a tu amigo con la página oculta (estás en WhatsApp): no se conecta, o el combate empezaría sin ti
 const esperaOcultaVs = () => document.visibilityState === "hidden" && (V.estado === "esperando" || V.estado === "esperaVuelta" || V.estado === "buscando");
 // Si falla al pintar un turno, se vuelve a entrar y el servidor manda el combate entero. El reloj no se reinicia: lo lleva él
@@ -244,7 +251,7 @@ function pantallaBuscaVs() {
   const pinta = () => {
     const s = Math.floor((performance.now() - V.buscaDesde) / 1000), l = $("vs-lleva"), t = $("vs-busca-nota"); if (V.estado !== "buscando" || !l || !t) return pararBuscaVs();
     l.textContent = ` ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    const nota = s < 25 ? "En cuanto haya alguien, empieza el combate. No cierres esta página." : "Ahora hay poca gente buscando. Juega contra Cintia mientras: en cuanto salga un rival, te llevo con él y tu combate se queda guardado.";
+    const nota = s < 25 ? "En cuanto haya alguien, empieza el combate. Quédate en esta página: si cambias de app, dejas de buscar hasta que vuelvas." : "Ahora hay poca gente buscando. Juega contra Cintia mientras: en cuanto salga un rival, te llevo con él y tu combate se queda guardado.";
     if (t.textContent !== nota) t.textContent = nota;
   };
   pararBuscaVs(); V.reloj = setInterval(pinta, 1000); pinta();
@@ -282,7 +289,7 @@ async function tratarVs(m, t0) {
     case "empieza": {
       V.ido = false;
       const revancha = V.estado === "final"; if (typeof empiezaNombreVs === "function") empiezaNombreVs();
-      if (revancha) contar("vs-revancha");
+      if (revancha) contar("vs-revancha"); else V.silencio = false;      // silenciar a uno no silencia al siguiente
       Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: true, estado: "jugando", rq: null, agotados: 0, fin: null, revMia: false, revSuya: false, revCaducada: false });
       if (V.sala) { Object.assign(V.sala, { empezado: true, acabado: false, orden: null }); guardarSalaVs(); }
       contar("vs-empieza"); V.rindo = false; V.arreglos = 0; if ($("r-juego").hidden) cajaVs(azarVs() ? `¡Rival encontrado! ${esc(m.rival)}` : "Entrando en el combate…");      // se quita al abrir la escena
@@ -654,7 +661,7 @@ const VS = {
     if (V.estado === "buscando" || V.estado === "creando" || entrandoVs() || volverAlMioVs("")) return;
     if (V.sala && V.estado !== "nada" && V.estado !== "final") return VS.volverSiHay(true);
     V.otro = ""; limpiarVs(); SON.abrir(); nombreSiFalta(); contar("vs-azar-busca");
-    const vez = V.vez = (V.vez || 0) + 1; V.estado = "buscando"; V.de = ""; V.buscaDesde = performance.now(); pantallaBuscaVs();
+    const vez = V.vez = (V.vez || 0) + 1; V.estado = "buscando"; V.de = ""; V.buscaDesde = performance.now(); V.sinCola = 0; pantallaBuscaVs();
     if (!SIM) try { await motorListo(45000); } catch (e) { console.error(e); contar("vs-motor-no"); if (V.estado === "buscando" && V.vez === vez) sinServidorVs(); return; }
     if (V.estado === "buscando" && V.vez === vez) { const m = { t: "buscar", nombre: nombreGuardado(), yo: yoVs() }; if (document.visibilityState === "hidden") V.pendiente = m; else pedirVs(m); }
   },
@@ -708,7 +715,7 @@ const VS = {
   // Al cargar, al volver a la pestaña, al recuperar la red: si hay un reto o un combate abierto, se vuelve a él
   volverSiHay(forzar = false) {
     if ((V.fuera && !forzar) || esperaOcultaVs()) return;
-    if (V.estado === "buscando") { V.oculto = 0; if (V.pendiente) { V.intentos = 0; conectarVs(); } return; }      // vuelves a la página: a la cola otra vez
+    if (V.estado === "buscando") { V.oculto = 0; V.sinCola = 0; if (V.pendiente) { V.intentos = 0; conectarVs(); } return; }      // vuelves a la página: a la cola otra vez
     if (V.estado === "mirando") {      // vuelves al aviso del reto un rato después: conexión nueva, para que «Aceptar» no se quede colgado
       if (V.oculto && performance.now() - V.oculto > 15000 && V.ws) { const ws = V.ws; V.ws = null; try { ws.close(); } catch (e) {} if (V.pendiente) conectarVs(); }
       V.oculto = 0; return;
@@ -746,7 +753,7 @@ const VS = {
     // Un reto sin empezar y te vas a WhatsApp: el móvil congela la pestaña sin cerrar el socket y el servidor te daría por
     // conectado hasta 35 s; si tu amigo aceptara entonces, empezaría un combate que no ves. Se suelta la conexión: el
     // servidor sabe que no estás (y espera 10 min a que vuelvas) y al volver se reconecta con «volver»
-    if (esperaOcultaVs()) { const ws = V.ws; V.ws = null; clearTimeout(V.reintento); if (ws) try { ws.close(); } catch (e) {} }
+    if (esperaOcultaVs()) { const ws = V.ws; V.ws = null; clearTimeout(V.reintento); if (V.estado === "buscando") clearTimeout(V.tope); if (ws) try { ws.close(); } catch (e) {} }
   });
   addEventListener("online", () => { if (V.estado === "buscando" && V.pendiente && !esperaOcultaVs()) renovarVs(); else if (!V.fuera && V.sala && ["jugando", "esperando", "esperaVuelta"].includes(V.estado) && !esperaOcultaVs()) renovarVs(); else VS.volverSiHay(); if (porCancelarVs().length) cancelarAparteVs(null); });
   addEventListener("pageshow", (e) => { if (e.persisted) VS.volverSiHay(); });
