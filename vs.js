@@ -246,7 +246,7 @@ function pararBuscaVs() { clearInterval(V.reloj); V.reloj = 0; }
 function dejarDeBuscarVs() { contar("vs-azar-cancela"); V.vez = (V.vez || 0) + 1; mandarVs({ t: "cancelar" }); pararBuscaVs(); cerrarConexionVs(); V.estado = "nada"; ocultarCajaVs(); }
 function pantallaBuscaVs() {
   portadaRetoVs(true);
-  cajaVs('Buscando rival<span class="vs-lleva" id="vs-lleva" aria-hidden="true"></span>', [["Cancelar", "enlace", dejarDeBuscarVs]], `${typeof dueloVs === "function" ? dueloVs(null, 1.5) : ""}<span id="vs-busca-nota"></span>`);
+  cajaVs('Buscando rival<span class="vs-lleva" id="vs-lleva" aria-hidden="true"></span>', [["Cancelar", "enlace", dejarDeBuscarVs]], `${typeof dueloVs === "function" ? dueloVs(null, 1.5) : ""}<span id="vs-busca-nota"></span> <span class="vs-premio">${typeof notaRv === "function" ? notaRv() : ""}</span>`);
   $("vs-caja").classList.remove("vs-error");
   const pinta = () => {
     const s = Math.floor((performance.now() - V.buscaDesde) / 1000), l = $("vs-lleva"), t = $("vs-busca-nota"); if (V.estado !== "buscando" || !l || !t) return pararBuscaVs();
@@ -266,7 +266,7 @@ async function tratarVs(m, t0) {
       if (V.mia) { cancelarAparteVs(V.mia); V.mia = null; }      // has aceptado otro reto: el tuyo se cancela
       if (VS_CODIGO) { const u = new URL(location.href); u.searchParams.delete("vs"); history.replaceState(history.state, "", u); }      // si el móvil recarga, se vuelve por lo guardado y no por el enlace
       pararBuscaVs();
-      V.sala = { codigo: m.codigo, llave: m.llave, lado: m.lado, azar: m.azar === true, empezado: false, acabado: false, desde: Date.now() };
+      V.sala = { codigo: m.codigo, llave: m.llave, lado: m.lado, azar: m.azar === true, puntua: m.puntua === true, rev: false, empezado: false, acabado: false, desde: Date.now() };
       guardarSalaVs();
       contar(m.azar ? "vs-azar-rival" : crea ? "vs-creado" : "vs-aceptado");      // solo cuántos, sin nombres (en mi ordenador GoatCounter no cuenta)
       return;
@@ -291,7 +291,7 @@ async function tratarVs(m, t0) {
       const revancha = V.estado === "final"; if (typeof empiezaNombreVs === "function") empiezaNombreVs();
       if (revancha) contar("vs-revancha"); else V.silencio = false;      // silenciar a uno no silencia al siguiente
       Object.assign(V, { rival: m.rival, yo: m.yo, nuevo: true, estado: "jugando", rq: null, agotados: 0, fin: null, revMia: false, revSuya: false, revCaducada: false });
-      if (V.sala) { Object.assign(V.sala, { empezado: true, acabado: false, orden: null }); guardarSalaVs(); }
+      if (V.sala) { Object.assign(V.sala, { empezado: true, acabado: false, orden: null, rev: revancha }); guardarSalaVs(); } V.puntos = null;
       contar("vs-empieza"); V.rindo = false; V.arreglos = 0; if ($("r-juego").hidden) cajaVs(azarVs() ? `¡Rival encontrado! ${esc(m.rival)}` : "Entrando en el combate…");      // se quita al abrir la escena
       if (revancha && !$("r-hoja").hidden) cerrarHoja();
       return;
@@ -322,6 +322,7 @@ async function tratarVs(m, t0) {
       if (V.sala) { V.sala.acabado = true; guardarSalaVs(); }
       V.rindo = false; contar("vs-acabado");
       return finalVs(!!m.gano, m.motivo, false, m.empate === true);
+    case "puntos": V.puntos = m; if (typeof RIVALES !== "undefined") { RIVALES.t = 0; if (azarVs()) pintarTrofeosRv(); } return;      // rivales.js
     case "revancha": V.revSuya = true; V.ido = false; pintarRevanchaVs(); return;
     case "rival-fuera": V.ido = true; V.revSuya = false; pintarRevanchaVs(); return;      // 27/12: se ha ido del cartel final: no se le espera a ciegas
     case "rival-dentro": V.ido = false; pintarRevanchaVs(); return;
@@ -537,7 +538,7 @@ function cartelVs() {
   d.innerHTML = `<div class="vs-marcador"><span>${esc(V.yo)}</span>${motivo === "ko" ? `<b aria-label="A ti te ${quedanVs(a)} y a ${riv} le ${quedanVs(b)}">${a}-${b}</b>` : "<b>VS</b>"}<span>${riv}</span></div>
     <div class="vs-fin-texto"><h2>${titulo}</h2><p>${por}</p>${cartelResumen(gano)}
       <p class="vs-rev" id="vs-rev" role="status" hidden></p>
-      <p class="r-cuando">${azarVs() ? "No" : "Contra amigos no"} cuenta para el ranking ni para las palizas.</p></div>
+      <p class="r-cuando" id="${azarVs() ? "rv-cuando" : "vs-cuando"}">${azarVs() ? "" : "Contra amigos no cuenta para el ranking ni para las palizas."}</p></div>
     <div class="r-pie"></div>`;
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f, id) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = () => f(x); if (id) x.id = id; pie.append(x); return x; };
   const otro = azarVs() && pon("Buscar otro rival", "boton oro", () => { contar("vs-azar-otro"); limpiarVs(); cerrarRapido(); VS.buscar(); });
@@ -547,7 +548,7 @@ function cartelVs() {
   pon("Salir", "enlace", () => VS.salir());
   P.hoja = 0; $("r-hoja").hidden = false; detras(true); d.scrollTop = 0; (otro || rev).focus({ preventScroll: true });
   d.style.pointerEvents = "none"; setTimeout(() => (d.style.pointerEvents = ""), 450);      // quien venía tocando para ir rápido no pulsa nada sin querer
-  pintarRevanchaVs();
+  pintarRevanchaVs(); if (azarVs() && typeof pintarTrofeosRv === "function") pintarTrofeosRv();
 }
 function pintarRevanchaVs() {
   const b = $("vs-revancha"), t = $("vs-rev");
@@ -645,7 +646,7 @@ async function compartirVs(boton) {
 // Fuera del combate y del cartel: la sala se olvida y se cierra la conexión (si había revancha pedida, el servidor la retira)
 function limpiarVs() {
   V.aviso = ""; V.arreglos = 0; olvidarSalaVs(); cerrarConexionVs(); ocultarRelojVs(); pararCuentaVs(); abrirReacVs(false);
-  Object.assign(V, { estado: "nada", rq: null, fin: null, revMia: false, revSuya: false, revCaducada: false, ido: false });
+  Object.assign(V, { estado: "nada", rq: null, fin: null, puntos: null, revMia: false, revSuya: false, revCaducada: false, ido: false });
   quitarRemotoVs();
 }
 function quitarRemotoVs() {
@@ -663,7 +664,7 @@ const VS = {
     V.otro = ""; limpiarVs(); SON.abrir(); nombreSiFalta(); contar("vs-azar-busca");
     const vez = V.vez = (V.vez || 0) + 1; V.estado = "buscando"; V.de = ""; V.buscaDesde = performance.now(); V.sinCola = 0; pantallaBuscaVs();
     if (!SIM) try { await motorListo(45000); } catch (e) { console.error(e); contar("vs-motor-no"); if (V.estado === "buscando" && V.vez === vez) sinServidorVs(); return; }
-    if (V.estado === "buscando" && V.vez === vez) { const m = { t: "buscar", nombre: nombreGuardado(), yo: yoVs() }; if (document.visibilityState === "hidden") V.pendiente = m; else pedirVs(m); }
+    if (V.estado === "buscando" && V.vez === vez) { const pase = typeof paseRv === "function" ? await paseRv() : ""; if (V.estado !== "buscando" || V.vez !== vez) return; const m = { t: "buscar", nombre: nombreGuardado(), yo: yoVs(), ...(pase ? { pase } : {}) }; if (document.visibilityState === "hidden") V.pendiente = m; else pedirVs(m); }
   },
   retar() {
     if (V.estado === "creando" || volverAlMioVs("")) return;

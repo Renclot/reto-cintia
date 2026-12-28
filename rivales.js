@@ -1,0 +1,49 @@
+// El ranking de «Buscar rival» (28/12, Pau): trofeos de la semana por ganar a gente al azar, con el mismo premio que Renclot y Aleatorio. Los apunta el servidor
+// de combates, no la web (rivales.js del servidor de cuentas). Aquí: el pase para puntuar, la tabla y lo que te ha movido el combate.
+let RIVALES = { t: 0, semana: "", filas: [] }, PASE_RV = { de: "", hasta: 0, pase: "" }, SIN_PASE = "";      // SIN_PASE: por qué no hay pase teniendo cuenta (codigo o red)
+const premioRv = () => (hoy ? premioSemana(semanaDe(hoy))[2] : "la skin de la semana");
+// Quién eres, firmado, para el servidor de combates. Sin cuenta o si no llega, se juega igual y no puntúa
+async function paseRv() {
+  const f = miFicha(); SIN_PASE = ""; if (!f) return "";
+  if (PASE_RV.de === f && PASE_RV.hasta > Date.now() + 36e5) return PASE_RV.pase;
+  try { const r = await Promise.race([pideVs("vs-pase"), new Promise((_, no) => setTimeout(no, 5000, new Error("red")))]); PASE_RV = { de: f, hasta: r.hasta, pase: r.pase }; return r.pase; } catch (e) { SIN_PASE = e.message === "codigo" ? "codigo" : "red"; return ""; }
+}
+const notaRv = () => (miFicha() ? `Si ganas, sumas trofeos. El 1.º de la semana en Rivales se lleva a ${premioRv()}.` : `Con cuenta sumas trofeos: el 1.º de la semana en Rivales se lleva a ${premioRv()}.`);
+
+// ---------- lo que te ha movido el ranking, en el cartel final ----------
+const NO_RV = { "sin-cuenta": "Sin cuenta no sumas trofeos.", "rival-sin-cuenta": "Tu rival juega sin cuenta: este combate no da trofeos.", "misma-red": "Estáis en la misma conexión: este combate no da trofeos.",
+  repetido: "Contra la misma persona solo cuenta el primer combate del día.", cerrada: "La semana ya ha acabado. El próximo cuenta para la nueva." };
+function trofeosRv() {
+  const p = V.puntos; if (V.sala && V.sala.rev) return "La revancha es por orgullo: no da trofeos.";
+  if (!p) return V.sala && V.sala.puntua ? "Apuntando tus trofeos…" : "No cuenta para el ranking ni para las palizas.";
+  if (p.no === "sin-cuenta" && miFicha()) return SIN_PASE === "codigo" ? "Tu cuenta comparte código con otra más antigua y no puede sumar trofeos." : "No he podido comprobar tu cuenta: este combate no da trofeos.";
+  if (p.no) return NO_RV[p.no] || "Este combate no da trofeos.";
+  return `<span class="rv-tro"><b>${miles(p.total)}</b> trofeos <em class="${p.d < 0 ? "baja" : "sube"}">${p.d > 0 ? "+" : p.d < 0 ? "−" : "±"}${Math.abs(p.d)}</em></span>${V.fin && V.fin.gano && p.d === 5 ? "Tu rival se ha ido enseguida: solo sumas 5. " : V.fin && V.fin.gano && p.d === 0 ? "Hoy ya has sumado tus 20 victorias. " : ""}${p.puesto ? `Vas ${miles(p.puesto)}.º de la semana en Rivales.` : ""}`;
+}
+function pintarTrofeosRv() {
+  const x = $("rv-cuando"); if (!x) return; x.innerHTML = trofeosRv();
+  if (!V.puntos && V.sala && V.sala.puntua && !V.sala.rev) setTimeout(() => { if (!V.puntos && $("rv-cuando") === x) x.textContent = "Tus trofeos tardan un poco. Los verás en el ranking."; }, 9000);
+  if (V.puntos && V.puntos.no === "sin-cuenta" && !miFicha()) { const b = document.createElement("button"); b.type = "button"; b.className = "enlace"; b.textContent = laCuenta() ? "Entrar" : "Crear cuenta"; b.onclick = () => conCuenta({}, () => { x.textContent = "Hecho. Desde el próximo combate, sumas."; }); x.append(" ", b); }
+}
+
+// ---------- la tabla ----------
+async function traeRivales() {
+  if (Date.now() - RIVALES.t < 20000 || RIVALES.trayendo) return; RIVALES.trayendo = true;
+  try { const r = await baja(SERVIDOR + "/ranking-rival", 9000); RIVALES = { t: Date.now(), semana: r.semana, filas: r.filas, mal: false }; } catch (e) { RIVALES.mal = true; RIVALES.t = Date.now() - 12000; }
+  RIVALES.trayendo = false; if (RK("rk-modo") === "rival" && RK("rk-cuando") !== "ligas" && rkRapido) verRankingRivales();
+}
+function verRankingRivales() {
+  traeRivales(); const l = RIVALES.filas, yo = idJugador(), mio = l.findIndex(([j]) => j === yo), hay = !!RIVALES.semana;
+  const premio = $("rk-premio"), [, s, n] = premioSemana(semanaDe(hoy)); premio.hidden = false;
+  premio.innerHTML = `<span class="cara">${ent(s, 2)}</span><span><b>Premio de la semana: ${n}</b><small>Skin exclusiva para el 1.º, con título y corona. No se puede comprar.</small></span>`;
+  const fila = ([j, nombre, p, g, d], n) => {
+    const v = clubDeOtro(j).lleva, mia = n === mio, que = `${miles(p)} trofeos<span class="rv-mas">, ${g} ${g === 1 ? "victoria" : "victorias"} y ${d} ${d === 1 ? "derrota" : "derrotas"}</span>`;
+    return `<li class="banda${n === 0 ? " k1" : ""}${mia ? " yo" : ""}${mia && n > 10 && !rkTodos ? " aparte" : ""}" style="${banda(n === 0 && v.b === "azul" ? "cintia" : v.b)}"><span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${ballDe(v.p)}</span><div class="t"><b class="${colorDe(v)}">${coronaDe(j)}${esc(nombre)}</b>${tituloHtml(v.t)}<small>${que}</small></div>${ent(+v.s, n === 0 ? 3 : 2)}</li>`;
+  };
+  $("ranking-filas").innerHTML = l.map((r, n) => (n < (rkTodos ? 200 : 10) || n === mio ? fila(r, n) : "")).join("") || `<li class="nadie" role="status">${hay ? "Esta semana no ha jugado nadie todavía. El primero que gane, primero." : RIVALES.mal ? "No ha cargado. Mira tu conexión y prueba en un rato." : UN_MOMENTO()}</li>`;
+  const falta = mio > 0 ? l[mio - 1][2] - l[mio][2] + 1 : 0;
+  $("ranking-cuantos").textContent = `${reinicioSemana()}.${l.length ? ` ${miles(l.length)} ${l.length === 1 ? "jugador" : "jugadores"}.` : ""}${mio >= 0 ? ` Vas ${miles(mio + 1)}.º${falta ? `: ${miles(falta)} ${falta === 1 ? "trofeo" : "trofeos"} más y pasas a ${l[mio - 1][1]}` : ""}.` : ""}`;
+  $("ranking-nota").innerHTML = `Dale a «Buscar rival» y juega contra gente al azar. Ganar da entre 20 y 40 trofeos, más si tu rival va por delante; perder quita la mitad de lo que gana él. Hace falta cuenta en los dos lados, y contra la misma persona cuenta un combate al día. Si tu rival se va sin jugar 5 turnos, solo sumas 5. Suman 20 victorias al día. Los retos a amigos no cuentan. Cada domingo a las 19:00, todos a 1.000.`;
+  vestirBoton(); $("ranking-mas").hidden = l.length <= 10; $("ranking-mas").textContent = rkTodos ? "Ver solo los 10 primeros" : l.length > 200 ? "Ver los 200 primeros" : `Ver los ${l.length}`;
+  $("rk-que").textContent = "Ver el ranking de quienes juegan con el Platino de verdad";
+}

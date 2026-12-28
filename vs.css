@@ -70,3 +70,7 @@
 @media (prefers-reduced-motion: reduce) { .vs-reto[open], .vs-reto .vs-duelo .ent { animation: none !important; } }
 .vs-llama { position: fixed; z-index: 1100; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: var(--noche); color: #fff; border-bottom: 4px solid var(--oro); font: 500 18px/1.2 var(--leer); } .vs-llama[hidden] { display: none; }
 .vs-llama p { margin: 0; flex: 1 1 300px; max-width: 520px; overflow-wrap: anywhere; } .vs-llama b { color: var(--oro); } .vs-llama .boton { flex: 1 1 130px; max-width: 220px; min-height: 46px; padding: 0 16px; margin: 0; font-size: 17px; } .vs-llama .boton:not(.oro) { background: var(--panel); color: #fff; }
+/* 28/12: los trofeos de «Buscar rival» */
+.vs-premio { display: block; margin-top: 10px; color: var(--oro); font-weight: 700; } .rv-tro { display: block; margin-bottom: 2px; font-size: 19px; color: var(--tinta); } .rv-tro b { font: 400 40px/36px var(--pix); } .rv-tro em { font-style: normal; font-weight: 800; } .rv-tro .sube { color: #1d7a3c; } .rv-tro .baja { color: #b4232d; }
+@media (max-width: 480px) { .rk-modos:not(.liga-cual) span { padding: 0 4px; } } @media (max-width: 380px) { .rk-modos:not(.liga-cual) span { font-size: 15px; } }
+@media (max-width: 480px) { .rv-mas { display: none; } }

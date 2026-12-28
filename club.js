@@ -33,7 +33,7 @@ const CATALOGO = {
     ["63", "El rival", { si: (c) => c.logros.size >= 20, como: "Consigue 20 logros" }],
     ["69", "Cintia", { si: (c) => c.ganados.tope >= 1, como: "Gánale en modo Renclot" }],
     ["111", "Iris", { si: (c) => c.premios.has("111"), como: "Premio al 1.º de la semana del 18 al 27 de diciembre" }],
-    ["112", "Lance", { si: (c) => c.premios.has("112"), como: "Acaba 1.º la semana en Renclot o en Aleatorio" }]],      // 19/12 (Pau): premio al campeón semanal
+    ["112", "Lance", { si: (c) => c.premios.has("112"), como: "Acaba 1.º la semana en Renclot, Aleatorio o Rivales" }]],      // 19/12 (Pau): premio al campeón semanal
   b: [["azul", "Azul", 0], ["verde", "Verde", 20], ["roja", "Roja", 20], ["amarilla", "Amarilla", 20], ["rosa", "Rosa", 20], ["morada", "Morada", 20], ["turquesa", "Turquesa", 20], ["marron", "Marrón", 20],
     ["pradera", "Pradera", 45], ["mar", "Mar abierto", 45], ["bosque", "Bosque", 45], ["montana", "Montaña", 45], ["nieve", "Nieve", 45], ["cueva", "Cueva", 45],
     ["am1", "Zigzag verde", 100], ["am2", "Zigzag azul", 100], ["am3", "Zigzag dorado", 100], ["am4", "Zigzag rojo", 100],
@@ -47,7 +47,7 @@ const CATALOGO = {
     ...[["20", "Nadie me juzga", "sinjuicio"], ["21", "Cabeza de Shuckle", "cabezon"], ["22", "A esto he venido", "cien"], ["23", "Vivo aquí", "quinientas"], ["24", "Casi", "cinco"], ["25", "A la primera", "primera"],
       ["26", "De milagro", "milagro"], ["27", "Ni un rasguño", "intocable"], ["28", "Toda la semana", "semana"], ["29", "Pesadilla de Cintia", "tresreyes"], ["30", "A estas horas", "noche"]]
       .map(([id, n, l]) => [id, n, { si: (c) => c.logros.has(l), como: () => `Logro «${(LOGRO.get(l) || {}).n}»` }]),
-    ["31", "Campeón de la semana", { si: (c) => c.campeon >= 1, como: "Acaba 1.º la semana en Renclot o en Aleatorio" }], ["32", "En el podio", { si: (c) => c.podio >= 1, como: "Acaba una semana entre los 3 primeros de Renclot o Aleatorio" }]],
+    ["31", "Campeón de la semana", { si: (c) => c.campeon >= 1, como: "Acaba 1.º la semana en Renclot, Aleatorio o Rivales" }], ["32", "En el podio", { si: (c) => c.podio >= 1, como: "Acaba una semana entre los 3 primeros de Renclot, Aleatorio o Rivales" }]],
   n: [["0", "Blanco", 0], ...[["oro", "Oro"], ["naranja", "Naranja"], ["rojo", "Rojo"], ["rosa", "Rosa"], ["morado", "Morado"], ["azul", "Azul"], ["turquesa", "Turquesa"], ["verde", "Verde"]].map(([id, n]) => [id, n, { si: (c) => c.logros.has("cuenta"), como: "Con tu cuenta" }])],
 };
 // Colores del nombre: solo con cuenta. Los mismos, más oscuros sobre papel, en estilo.css (.nc-…)
@@ -158,7 +158,7 @@ const ganadas1 = (quien) => [...campeonesSemanas()].filter(([, top]) => top[0] &
 let CORONAS = null, CORONAS_DE = null, CORONAS_HOY = "";
 function conCorona(quien) {
   if (!VIVO || !VIVO.campeones || !hoy || semanaDe(hoy) === PRIMERA_SEMANA) return false; const de = VIVO;      // solo con la foto fija del servidor
-  if (CORONAS_DE !== de || CORONAS_HOY !== hoy) { const s = semanaDe(masDias(semanaDe(hoy), -1)), c = campeonesSemanas(); CORONAS = new Set([s, s + "|tope"].map((k) => c.get(k)).filter((t) => t && t[0]).map((t) => t[0][0])); CORONAS_DE = de; CORONAS_HOY = hoy; }
+  if (CORONAS_DE !== de || CORONAS_HOY !== hoy) { const s = semanaDe(masDias(semanaDe(hoy), -1)), c = campeonesSemanas(); CORONAS = new Set([s, s + "|tope", s + "|rival"].map((k) => c.get(k)).filter((t) => t && t[0]).map((t) => t[0][0])); CORONAS_DE = de; CORONAS_HOY = hoy; }
   return CORONAS.has(quien);
 }
 const coronaDe = (quien) => (conCorona(quien) ? '<img class="corona" src="img/club/corona.png" width="21" height="22" alt="Campeón de la semana pasada" title="Campeón de la semana pasada">' : "");
