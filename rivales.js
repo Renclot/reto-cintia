@@ -35,20 +35,23 @@ function pintarTrofeosRv() {
 // ---------- la tabla ----------
 async function traeRivales() {
   if (Date.now() - RIVALES.t < 20000 || RIVALES.trayendo) return; RIVALES.trayendo = true;
-  try { const r = await baja(SERVIDOR + "/ranking-rival", 9000); RIVALES = { t: Date.now(), semana: r.semana, filas: r.filas, mal: false }; } catch (e) { RIVALES.mal = true; RIVALES.t = Date.now() - 12000; }
+  try { const r = await baja(SERVIDOR + "/ranking-rival", 9000); const yo = idJugador(), dentro = r.filas.some(([j]) => j === yo);
+    // 29/12: la lista trae los 1.000 primeros; quien va por debajo pide su puesto aparte
+    const mio = !dentro && r.total > r.filas.length && yo ? await baja(SERVIDOR + "/puesto-rival?j=" + yo, 6000).catch(() => null) : null;
+    RIVALES = { t: Date.now(), semana: r.semana, filas: r.filas, total: r.total || r.filas.length, mio: mio && mio.puesto > r.filas.length ? mio : null, mal: false }; } catch (e) { RIVALES.mal = true; RIVALES.t = Date.now() - 12000; }
   RIVALES.trayendo = false; if (RK("rk-modo") === "rival" && RK("rk-cuando") !== "ligas" && rkRapido) verRankingRivales();
 }
 function verRankingRivales() {
-  traeRivales(); const l = RIVALES.filas, yo = idJugador(), mio = l.findIndex(([j]) => j === yo), hay = !!RIVALES.semana;
+  traeRivales(); const l = RIVALES.filas, yo = idJugador(), mio = l.findIndex(([j]) => j === yo), lejos = mio < 0 ? RIVALES.mio : null, hay = !!RIVALES.semana;
   const premio = $("rk-premio"), [, s, n] = premioSemana(semanaDe(hoy)); premio.hidden = false;
   premio.innerHTML = `<span class="cara">${ent(s, 2)}</span><span><b>Premio de la semana: ${n}</b><small>Skin exclusiva para el 1.º, con título y corona. No se puede comprar.</small></span>`;
   const fila = ([j, nombre, p, g, d], n) => {
-    const v = clubDeOtro(j).lleva, mia = n === mio, que = `${miles(p)} trofeos<span class="rv-mas">, ${g} ${g === 1 ? "victoria" : "victorias"} y ${d} ${d === 1 ? "derrota" : "derrotas"}</span>`;
+    const v = clubDeOtro(j).lleva, mia = j === yo, que = `${miles(p)} trofeos<span class="rv-mas">, ${g} ${g === 1 ? "victoria" : "victorias"} y ${d} ${d === 1 ? "derrota" : "derrotas"}</span>`;
     return `<li class="banda${n === 0 ? " k1" : ""}${mia ? " yo" : ""}${mia && n > 10 && !rkTodos ? " aparte" : ""}" style="${banda(n === 0 && v.b === "azul" ? "cintia" : v.b)}"><span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${ballDe(v.p)}</span><div class="t"><b class="${colorDe(v)}">${coronaDe(j)}${esc(nombre)}</b>${tituloHtml(v.t)}<small>${que}</small></div>${ent(+v.s, n === 0 ? 3 : 2)}</li>`;
   };
-  $("ranking-filas").innerHTML = l.map((r, n) => (n < (rkTodos ? 200 : 10) || n === mio ? fila(r, n) : "")).join("") || `<li class="nadie" role="status">${hay ? "Esta semana no ha jugado nadie todavía. El primero que gane, primero." : RIVALES.mal ? "No ha cargado. Mira tu conexión y prueba en un rato." : UN_MOMENTO()}</li>`;
+  $("ranking-filas").innerHTML = l.map((r, n) => (n < (rkTodos ? 200 : 10) || n === mio ? fila(r, n) : "")).join("") + (lejos ? fila(lejos.fila, lejos.puesto - 1) : "") || `<li class="nadie" role="status">${hay ? "Esta semana no ha jugado nadie todavía. El primero que gane, primero." : RIVALES.mal ? "No ha cargado. Mira tu conexión y prueba en un rato." : UN_MOMENTO()}</li>`;
   const falta = mio > 0 ? l[mio - 1][2] - l[mio][2] + 1 : 0;
-  $("ranking-cuantos").textContent = `${reinicioSemana()}.${l.length ? ` ${miles(l.length)} ${l.length === 1 ? "jugador" : "jugadores"}.` : ""}${mio >= 0 ? ` Vas ${miles(mio + 1)}.º${falta ? `: ${miles(falta)} ${falta === 1 ? "trofeo" : "trofeos"} más y pasas a ${l[mio - 1][1]}` : ""}.` : ""}`;
+  $("ranking-cuantos").textContent = `${reinicioSemana()}.${l.length ? ` ${miles(RIVALES.total)} ${RIVALES.total === 1 ? "jugador" : "jugadores"}.` : ""}${lejos ? ` Vas ${miles(lejos.puesto)}.º.` : ""}${mio >= 0 ? ` Vas ${miles(mio + 1)}.º${falta ? `: ${miles(falta)} ${falta === 1 ? "trofeo" : "trofeos"} más y pasas a ${l[mio - 1][1]}` : ""}.` : ""}`;
   $("ranking-nota").innerHTML = `Dale a «Buscar rival» y juega contra gente al azar. Ganar da entre 20 y 40 trofeos, más si tu rival va por delante; perder quita la mitad de lo que gana él. Contra la misma persona cuenta un combate al día. Si tu rival se va sin jugar 5 turnos, solo sumas 5. Suman 20 victorias al día. Los retos a amigos no cuentan. Cada domingo a las 19:00, todos a 1.000.`;
   vestirBoton(); $("ranking-mas").hidden = l.length <= 10; $("ranking-mas").textContent = rkTodos ? "Ver solo los 10 primeros" : l.length > 200 ? "Ver los 200 primeros" : `Ver los ${l.length}`;
   $("rk-que").textContent = "Ver el ranking de quienes juegan con el Platino de verdad";
