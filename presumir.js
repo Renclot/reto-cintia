@@ -62,7 +62,7 @@ function contraRenclot(gano, tumbados) {
   const t = gano ? 6 : tumbados, mas = t > s;
   const txt = gano && s === 6 ? "<b>Renclot también le ganó hoy.</b> Estamos en paz." : gano && s < 6 ? `<b>Tú le ganas, y Renclot solo le tumbó ${s}.</b>` : mas ? `<b>¡Has superado a Renclot!</b> Él tumbó ${s}, tú ${t}.` : t === s ? `<b>Empate con Renclot.</b> Los dos le tumbasteis ${s}.` : s === 6 ? `<b>Renclot sí le ganó.</b> Tú, ${t}: te faltan ${6 - t}.` : `<b>Renclot tumbó ${s}.</b> Te quedas a ${s - t} de empatarle. Venga, que yo no soy tan bueno.`;
   if (mas) contar("supera-renclot");
-  return `<span class="r-vsren${mas ? " gana" : ""}">${txt}${$("mi-short").hidden ? "" : ` <a class="enlace" data-yt="renclot-vs" href="${esc($("mi-short").href)}" target="_blank" rel="noopener">${s === 6 ? "Mira mi vídeo" : "Míralo sufrir"}</a>`}</span>`;
+  return `<span class="r-vsren${mas ? " gana" : ""}">${txt}${$("mi-short").hidden || $("mi-short").dataset.fijo ? "" : ` <a class="enlace" data-yt="renclot-vs" href="${esc($("mi-short").href)}" target="_blank" rel="noopener">${s === 6 ? "Mira mi vídeo" : "Míralo sufrir"}</a>`}</span>`;
 }
 // Logros nuevos con su momento (18/12, Pau): uno a uno, con su dibujo y su nombre, como al ganar una medalla
 function medallas(logros) {

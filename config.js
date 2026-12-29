@@ -15,5 +15,7 @@ const CONFIG = {
   // Servidor de los combates en directo contra un amigo (_claude/cintia/servidor_vs, en Fly.io). Con ?vs-local en tu ordenador, el de pruebas.
   vs: "wss://reto-cintia-vs.fly.dev",
   vs_local: "ws://127.0.0.1:8796",
+  // El vídeo de la portada, fijo hasta esa hora (Pau, 29/12). Después, o si se borra, vuelve a salir solo el de cada día.
+  video_fijo: { id: "kfGOR8w6yV0", titulo: "Lo habéis despertado", texto: "El 31 a las 19:00, hora española", hasta: "2026-12-31T19:00:00+01:00" },
   marcador_csv: "https://reto-cintia-cuentas.renclot.workers.dev/hoja.csv?v=1",      // solo para el lanzador
 };

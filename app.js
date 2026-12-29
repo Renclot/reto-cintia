@@ -701,16 +701,18 @@ async function verVideos() {
     const diaRe = new RegExp(`D[ií]a\\s*${DIA.dia}(?!\\d)`, "i");
     // 28/12: el de un día especial puede no llevar el número: vale el que nombre a Cintia y a quien le presta el equipo (DIA.nota)
     const lista = [...(v.shorts || []), ...(v.videos || [])].filter((x) => /cintia/i.test(x.titulo)), de = (/\bcon el equipo de (.+?)\.?$/.exec(DIA.nota || "") || [])[1];
-    const corto = lista.find((x) => diaRe.test(x.titulo)) || (de && lista.find((x) => !/d[ií]a\s*\d/i.test(x.titulo) && x.titulo.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(de.toLowerCase())));
+    const fijo = CONFIG.video_fijo && Date.now() < Date.parse(CONFIG.video_fijo.hasta) ? CONFIG.video_fijo : null, rotulo = $("mi-short").querySelector("b");
+    rotulo.textContent = fijo ? fijo.titulo : "Mira cómo me fue a mí"; $("mi-short").dataset.fijo = fijo ? "1" : "";
+    const corto = fijo || lista.find((x) => diaRe.test(x.titulo)) || (de && lista.find((x) => !/d[ií]a\s*\d/i.test(x.titulo) && x.titulo.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(de.toLowerCase())));
     if (corto) {
-      const esShort = (v.shorts || []).includes(corto);
+      const esShort = !!fijo || (v.shorts || []).includes(corto);
       $("mi-short").href = `https://www.youtube.com/${esShort ? "shorts/" : "watch?v="}${corto.id}`;
       respaldoYT($("mi-short-img"), corto.id);
       $("mi-short-img").src = miniYT(corto.id, esShort);
-      $("mi-short-titulo").textContent = `El Día ${DIA.dia}, en YouTube`;
+      $("mi-short-titulo").textContent = fijo ? fijo.texto : `El Día ${DIA.dia}, en YouTube`;
       $("yt-comenta").href = $("mi-short").href;
       $("mi-short").hidden = false;
-    }
+    } else $("mi-short").hidden = true;
   } catch (e) { /* sin videos.json no se enseña nada */ }
 }
 
