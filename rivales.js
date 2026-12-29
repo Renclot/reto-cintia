@@ -24,7 +24,7 @@ function trofeosRv() {
   if (!p) return V.sala && V.sala.puntua ? "Apuntando tus trofeos…" : "No cuenta para el ranking ni para las palizas.";
   if (p.no === "sin-cuenta") return SIN_PASE === "cuenta" ? "Entra en tu cuenta para sumar trofeos." : SIN_PASE !== "codigo" ? "No he podido comprobar quién eres: este combate no da trofeos." : miFicha() ? "Tu cuenta comparte código con otra más antigua y no puede sumar trofeos." : "Tu código de jugador ya lo usa otro navegador. Con una cuenta sumas seguro.";
   if (p.no) return NO_RV[p.no] || "Este combate no da trofeos.";
-  return `<span class="rv-tro"><b>${miles(p.total)}</b> trofeos <em class="${p.d < 0 ? "baja" : "sube"}">${p.d > 0 ? "+" : p.d < 0 ? "−" : "±"}${Math.abs(p.d)}</em></span>${V.fin && V.fin.gano && p.d === 5 ? "Tu rival se ha ido enseguida: solo sumas 5. " : V.fin && V.fin.gano && p.d === 0 ? "Hoy ya has sumado tus 20 victorias. " : ""}${p.puesto ? `Vas ${miles(p.puesto)}.º de la semana en Rivales.` : ""}`;
+  return `<span class="rv-tro"><b>${miles(p.total)}</b> trofeos <em class="${p.d < 0 ? "baja" : "sube"}">${p.d > 0 ? "+" : p.d < 0 ? "−" : "±"}${Math.abs(p.d)}</em></span>${V.fin && V.fin.gano && p.d === 5 ? "Tu rival se ha ido enseguida: solo sumas 5. " : ""}${p.puesto ? `Vas ${miles(p.puesto)}.º de la semana en Rivales.` : ""}`;
 }
 function pintarTrofeosRv() {
   const x = $("rv-cuando"); if (!x) return; x.innerHTML = trofeosRv();
@@ -52,7 +52,7 @@ function verRankingRivales() {
   $("ranking-filas").innerHTML = l.map((r, n) => (n < (rkTodos ? 200 : 10) || n === mio ? fila(r, n) : "")).join("") + (lejos ? fila(lejos.fila, lejos.puesto - 1) : "") || `<li class="nadie" role="status">${hay ? "Esta semana no ha jugado nadie todavía. El primero que gane, primero." : RIVALES.mal ? "No ha cargado. Mira tu conexión y prueba en un rato." : UN_MOMENTO()}</li>`;
   const falta = mio > 0 ? l[mio - 1][2] - l[mio][2] + 1 : 0;
   $("ranking-cuantos").textContent = `${reinicioSemana()}.${l.length ? ` ${miles(RIVALES.total)} ${RIVALES.total === 1 ? "jugador" : "jugadores"}.` : ""}${lejos ? ` Vas ${miles(lejos.puesto)}.º.` : ""}${mio >= 0 ? ` Vas ${miles(mio + 1)}.º${falta ? `: ${miles(falta)} ${falta === 1 ? "trofeo" : "trofeos"} más y pasas a ${l[mio - 1][1]}` : ""}.` : ""}`;
-  $("ranking-nota").innerHTML = `Dale a «Buscar rival» y juega contra gente al azar. Ganar da entre 20 y 40 trofeos, más si tu rival va por delante; perder quita la mitad de lo que gana él. Contra la misma persona cuenta un combate al día. Si tu rival se va sin jugar 5 turnos, solo sumas 5. Suman 20 victorias al día. Los retos a amigos no cuentan. Cada domingo a las 19:00, todos a 1.000.`;
+  $("ranking-nota").innerHTML = `Dale a «Buscar rival» y juega contra gente al azar. Ganar da entre 20 y 40 trofeos, más si tu rival va por delante; perder quita la mitad de lo que gana él. Contra la misma persona cuenta un combate al día. Si tu rival se va sin jugar 5 turnos, solo sumas 5. Puedes jugar todos los que quieras al día. Los retos a amigos no cuentan. Cada domingo a las 19:00, todos a 1.000.`;
   vestirBoton(); $("ranking-mas").hidden = l.length <= 10; $("ranking-mas").textContent = rkTodos ? "Ver solo los 10 primeros" : l.length > 200 ? "Ver los 200 primeros" : `Ver los ${l.length}`;
   $("rk-que").textContent = "Ver el ranking de quienes juegan con el Platino de verdad";
 }
