@@ -949,3 +949,12 @@ document.addEventListener("click", (e) => {
   else if (a.classList.contains("video")) contar("video-youtube");
   else for (const red of ["tiktok", "instagram", "twitch"]) if (a.classList.contains(red)) { contar("red-" + red); break; }
 }, true);
+
+// 29/12: la franja de arriba solo sale mientras Renclot está en directo en Twitch. Si el servidor no contesta, no sale.
+{ const franja = $("en-directo"); let ultima = 0;
+  const miraDirecto = async () => {
+    if (!SERVIDOR || document.hidden || Date.now() - ultima < 55000) return; ultima = Date.now();
+    let si = false; try { const r = await fetch(SERVIDOR + "/directo", { signal: AbortSignal.timeout(8000) }); si = r.ok && (await r.json()).directo === true; } catch (e) { si = false; }
+    franja.hidden = !si;
+  };
+  franja.onclick = () => contar("en-directo"); miraDirecto(); setInterval(miraDirecto, 60000); document.addEventListener("visibilitychange", miraDirecto); }
