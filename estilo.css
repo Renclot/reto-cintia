@@ -213,3 +213,8 @@ dialog.cuenta { margin: auto; width: min(100% - 24px, 420px); max-width: none; f
 @media (min-width: 800px) { .mitad.tu #reto-poke { width: calc(35 * var(--p)); left: auto; right: calc(13 * var(--p)); bottom: calc(-5 * var(--p)); } }
 .mitad.tu.especial img { display: none; } .mitad.tu.especial #reto-poke { display: block; image-rendering: auto; width: auto; height: calc(78 * var(--p)); left: 20px; top: calc(-11 * var(--p)); bottom: auto; }
 @media (min-width: 800px) { .mitad.tu.especial #reto-poke { height: calc(63 * var(--p)); left: auto; right: calc(23 * var(--p)); top: calc(1 * var(--p)); } }
+/* 29/12: franja de «en directo», solo mientras emite */
+.en-directo { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 8px 16px; background: #6d2fe0; color: #fff; text-decoration: none; } .en-directo[hidden] { display: none; }
+.en-directo i { flex: none; width: 12px; height: 12px; background: #ff4b4b; box-shadow: 0 0 0 3px #fff; animation: late-directo 1.2s steps(2, jump-none) infinite; } @keyframes late-directo { to { background: #a30d0d; } }
+.en-directo b { font: 400 24px/1 var(--pix); text-shadow: 1px 0 0 currentColor; } .en-directo span { padding: 8px 12px; background: #fff; color: #3d1489; font-size: 16px; font-weight: 800; white-space: nowrap; } .en-directo:hover span { background: var(--oro); color: var(--noche); }
+@media (max-width: 380px) { .en-directo { gap: 10px; padding: 8px 10px; } .en-directo b { font-size: 21px; } .en-directo span { padding: 8px; font-size: 15px; } } @media (prefers-reduced-motion: reduce) { .en-directo i { animation: none; } }
