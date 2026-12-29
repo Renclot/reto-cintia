@@ -1392,7 +1392,7 @@ function acabar(gano) {
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img ${caraAlAzar(gano)} alt="" width="528" height="400"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
     <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + mote : ""}
-      <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="Mira cómo me fue a mí"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
+      <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="${esc($("mi-short").querySelector("b").textContent)}"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
         <p>${contraRenclot(gano, tumbados) || (gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE))}</p>
         <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
       ${gano ? cartelPremio(P.premio, otroModo ? "" : ofertaCampeon() || ofertaMeta() || ofertaRopa()) : ofertaCampeon() + resumenDerrota(tumbados) + mote}
