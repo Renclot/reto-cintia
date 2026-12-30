@@ -144,7 +144,7 @@ function casillas(filas, suelto = () => {}) {          // el registro, dÃ­a a dÃ
     if (!PB_MODO[f.modo]) continue;
     const c = enDia(dias, f.fecha, f.modo);
     if (x) c.m = Math.max(c.m, +x[1]);
-    if (e === "intento") c.i += f.n; else if (e.startsWith("derrota")) c.d += f.n; else if (e === "victoria") { c.w += f.n; if (!c.v) { c.v = 1; c.m = 6; c.iv = c.i; } }
+    if (e === "intento") c.i += f.n; else if (e.startsWith("derrota")) c.d += f.n; else if (e === "victoria") { c.w += f.n; if (!c.v) { c.v = 1; c.m = 6; c.iv = c.i; } } else if (e.startsWith("vivos-")) c.z = c.z || +e.slice(6);
   }
   return dias;
 }
@@ -190,7 +190,7 @@ function clubDe(filas, mio, quien) {
   if (mio) {
     for (const [f, d] of Object.entries(mio.dias)) for (const [m, x] of Object.entries(d)) {
       const c = enDia(dias, f, m); if (x.v && !c.v) c.iv = x.iv;
-      c.i = Math.max(c.i, x.i); c.d = Math.max(c.d, x.d); c.m = Math.max(c.m, x.m); c.v = c.v || x.v; c.w = Math.max(c.w, x.w || 0);
+      c.i = Math.max(c.i, x.i); c.d = Math.max(c.d, x.d); c.m = Math.max(c.m, x.m); c.v = c.v || x.v; c.z = c.z || x.z || 0; c.w = Math.max(c.w, x.w || 0);
     }
     mio.otros.forEach(suelto); if (mio.lleva) lleva = puesto(mio.lleva);
   }
@@ -255,7 +255,7 @@ const enRegistro = (modo) => ((casillas(FILAS_DE.get(idJugador()) || []).get(hoy
 function apuntaMio(evento, modo) {
   if (!PB_MODO[modo]) return;
   const m = loMio(), d = (m.dias[hoy] = m.dias[hoy] || {}), c = (d[modo] = d[modo] || vacio()), x = /-([0-6])$/.exec(evento);
-  if (evento === "intento") c.i++; else if (evento === "victoria") { if (c.v && !c.w) c.w = 1; if (!c.v) c.iv = Math.max(intentosHoy("rapido-" + modo), c.i); c.v = 1; c.m = 6; c.w = Math.max(c.w || 0, enRegistro(modo)) + 1; } else if (evento.startsWith("derrota")) { c.d++; c.m = Math.max(c.m, x ? +x[1] : -1); }
+  if (evento === "intento") c.i++; else if (evento === "victoria") { if (c.v && !c.w) c.w = 1; if (!c.v) c.iv = Math.max(intentosHoy("rapido-" + modo), c.i); c.v = 1; c.m = 6; c.w = Math.max(c.w || 0, enRegistro(modo)) + 1; } else if (evento.startsWith("derrota")) { c.d++; c.m = Math.max(c.m, x ? +x[1] : -1); } else if (evento.startsWith("vivos-")) c.z = c.z || +evento.slice(6);
   guardaMio(m);
 }
 const teFaltan = (n) => `Te ${n === 1 ? "falta" : "faltan"} ${n} PB`;

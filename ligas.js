@@ -37,21 +37,21 @@ async function traerLigas(ya) {                        // quién ha entrado o sa
 const lunesDe = (f) => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
 function diasTope(quien) {                             // sus días en modo Renclot; lo tuyo, con lo de este navegador, que va por delante
   const s = new Map(); for (const [f, d] of casillas(FILAS_DE.get(quien) || [])) if (d.tope) s.set(f, d.tope);
-  if (quien === idJugador()) for (const [f, d] of Object.entries(loMio().dias)) if (d.tope) { const a = s.get(f), x = d.tope; s.set(f, a ? { i: Math.max(a.i, x.i), v: a.v || x.v, m: Math.max(a.m, x.m), iv: a.v ? a.iv : x.iv } : x); }
+  if (quien === idJugador()) for (const [f, d] of Object.entries(loMio().dias)) if (d.tope) { const a = s.get(f), x = d.tope; s.set(f, a ? { i: Math.max(a.i, x.i), v: a.v || x.v, m: Math.max(a.m, x.m), iv: a.v ? a.iv : x.iv, z: a.z || x.z || 0 } : x); }
   return s;
 }
 function tablaLiga(l, cuando) {
   const lunes = lunesDe(hoy);
   return l.gente.map(([quien, mote]) => {
     const filas = FILAS_DE.get(quien) || [], nombre = quien === idJugador() ? nombreGuardado() || mote : partir((filas.findLast ? filas.findLast((f) => partir(f.jugador)[0]) : filas.filter((f) => partir(f.jugador)[0]).pop() || { jugador: "" })?.jugador || "")[0] || mote;
-    const d = diasTope(quien), r = { quien, nombre, puntos: -1, gano: 0, intentos: 0, dias: 0 };
-    for (const [f, x] of d) if (cuando === "hoy" ? f === hoy : f >= lunes && f <= hoy) { if (x.m < 0 && !x.v) { r.intentos += x.i; continue; } r.puntos = Math.max(0, r.puntos) + (x.v ? 6 : x.m); r.gano += x.v ? 1 : 0; r.intentos += x.v && x.iv ? x.iv : x.i; r.dias++; }
+    const d = diasTope(quien), r = { quien, nombre, puntos: -1, gano: 0, intentos: 0, vivos: 0, dias: 0 };
+    for (const [f, x] of d) if (cuando === "hoy" ? f === hoy : f >= lunes && f <= hoy) { if (x.m < 0 && !x.v) { r.intentos += x.i; continue; } r.puntos = Math.max(0, r.puntos) + (x.v ? 6 : x.m); r.gano += x.v ? 1 : 0; r.intentos += x.v && x.iv ? x.iv : x.i; if (x.v && (cuando === "hoy" || semanaDe(hoy) >= VIVOS_SEMANA)) r.vivos += x.z || 0; r.dias++; }
     return r;
-  }).sort((a, b) => b.puntos - a.puntos || b.gano - a.gano || a.intentos - b.intentos);
+  }).sort((a, b) => b.puntos - a.puntos || b.gano - a.gano || a.intentos - b.intentos || b.vivos - a.vivos);
 }
 function filaLiga(r, n, l) {
   const v = clubDeOtro(r.quien).lleva, yo = r.quien === idJugador(), deHoy = ligaCuando === "hoy", juega = r.puntos >= 0;
-  const que = !juega ? (deHoy ? (r.intentos ? "Con el combate a medias" : "Hoy no ha dado señales") : "Esta semana, ni un combate") : deHoy ? (r.gano ? `Ganó ${r.intentos === 1 ? "a la primera" : `en ${cuantos(r.intentos)}`}` : `${r.puntos} de 6 en ${cuantos(r.intentos)}`) : `Ha jugado ${r.dias} ${r.dias === 1 ? "día" : "días"}${r.gano ? `, ${r.gano} ${r.gano === 1 ? "victoria" : "victorias"}` : ""}`;
+  const que = !juega ? (deHoy ? (r.intentos ? "Con el combate a medias" : "Hoy no ha dado señales") : "Esta semana, ni un combate") : deHoy ? (r.gano ? (r.vivos ? `${r.intentos === 1 ? "A la primera" : cuantos(r.intentos)}, ${r.vivos} en pie` : `Ganó ${r.intentos === 1 ? "a la primera" : `en ${cuantos(r.intentos)}`}`) : `${r.puntos} de 6 en ${cuantos(r.intentos)}`) : `Ha jugado ${r.dias} ${r.dias === 1 ? "día" : "días"}${r.gano ? `, ${r.gano} ${r.gano === 1 ? "victoria" : "victorias"}` : ""}`;
   return `<li class="fila${yo ? " yo" : ""}"><span class="pos">${juega ? n + 1 : ""}</span><span class="cara">${ent(+v.s, 2)}</span><div><b class="${colorDe(v)}">${coronaDe(r.quien)}${esc(r.nombre)}</b><small>${que}</small></div>${ligaSaca && !yo ? `<button type="button" class="enlace" data-liga="saca" data-quien="${r.quien}" aria-label="Sacar a ${esc(r.nombre)}">Sacar</button>`
     : !juega ? "" : deHoy ? `<span class="bolas" role="img" aria-label="${r.puntos} de 6">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.puntos ? ' class="no"' : ""}>`).join("")}</span>` : `<strong>${r.puntos}</strong>`}</li>`;
 }
