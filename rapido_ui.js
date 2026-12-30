@@ -1342,7 +1342,7 @@ function apuntarFinal(R) {
   const antes = miClub(); mejorDeHoy(n);
   if (!gano) apuntar("derrota-" + n);
   else if (ALMACEN.getItem(k) !== "1" || (cuentanTodas(P.modo) && !P.reto)) {      // en Aleatorio (17/12), Normal y Llorón (18/12) cuentan todas
-    apuntar("victoria"); ALMACEN.setItem(k, "1");
+    apuntar("victoria"); ALMACEN.setItem(k, "1"); if (P.modo === "tope" && !P.reto && hoy >= "2026-12-30" && R.b.sides[0].pokemonLeft > 0) apuntar("vivos-" + R.b.sides[0].pokemonLeft);      // 30/12 (Pau): desempata el ranking
     if (P.modo === "tope" && R.reglas >= 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
     else if (P.modo === "aleatorio" && !P.reto && RAPIDO_ABIERTO && tengoCuenta() && P.sorteo && P.sorteo.v === 4) guardarVictoria(R, P.eq, "aleatorio", P.sorteo);      // 27/12: para comprobar los trofeos antes de dar el premio
   }

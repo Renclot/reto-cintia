@@ -199,11 +199,11 @@ function ponerTanteo(k, n, que) { $("mc-" + k).textContent = miles(n); $(`mc-${k
 function abrirResumen(r) {
   const filas = [], pon = (f, evento, n) => { if (n) filas.push({ ...f, evento, n }); };
   for (const g of r.grupos.split(" ")) {
-    const [j, d, m, rap, mejor = 0, a = 0, b = 0, v = 0, c = 0, e = 0, w = 1, pt] = g.split(",").map(Number), x = rap ? "rapido-" : "";
+    const [j, d, m, rap, mejor = 0, a = 0, b = 0, v = 0, c = 0, e = 0, w = 1, pt, vv] = g.split(",").map(Number), x = rap ? "rapido-" : "";
     const f = { fecha: r.fechas[d], modo: r.modos[m], jugador: r.jugadores[j] };
     if (rap && pt !== undefined) PUNTOS_SRV.set(`${f.jugador}|${f.fecha}|${f.modo}`, pt);
     pon(f, x + "intento", a); pon(f, x + "derrota", b); if (mejor) pon(f, "rapido-mejor-" + (mejor - 1), 1);
-    if (v) pon({ ...f, orden: v }, x + "victoria", w || 1); pon(f, x + "intento", c); pon(f, x + "derrota", e);
+    if (v) pon({ ...f, orden: v }, x + "victoria", w || 1); if (v && vv) pon(f, "rapido-vivos-" + vv, 1); pon(f, x + "intento", c); pon(f, x + "derrota", e);
   }
   for (const [j, evento] of r.club || []) filas.push({ fecha: "", modo: "club", evento: "rapido-" + evento, jugador: r.jugadores[j], n: 1 });
   if (Array.isArray(r.cuentas)) { CON_CUENTA ??= new Set(); r.cuentas.forEach((i) => CON_CUENTA.add(partir(r.jugadores[i])[1])); (r.nuevas || []).forEach((c) => CON_CUENTA.add(c)); }      // 19/12: quién tiene cuenta (solo ellos salen en el ranking de trofeos)
@@ -294,7 +294,7 @@ async function pintarMarcador(todas) {
     const esRapido = (f) => (f.evento || "").startsWith("rapido-");
     const QUIEN = quienEsQuien(todas.map((f) => f.jugador)), quienDe = (f) => QUIEN.get(f.jugador) || "";
     const gan = new Set(), sinRapido = (e) => (e || "").replace(/^rapido-/, "").replace(/-\d$/, "");      // «rapido-derrota-4» = perdió tumbándole a 4
-    const tumbados = (e) => { const x = /^rapido-\w+-([0-6])$/.exec(e || ""); return x ? Number(x[1]) : -1; };
+    const tumbados = (e) => { const x = /^rapido-(?:derrota|mejor)-([0-6])$/.exec(e || ""); return x ? Number(x[1]) : -1; }, enPie = (e) => { const x = /^rapido-vivos-([1-6])$/.exec(e || ""); return x ? Number(x[1]) : 0; };
     let derrotas = 0;
     for (const f of todas) {
       if (f.fecha !== hoy || (f.modo !== "tope" && f.modo !== "aleatorio")) continue;
@@ -303,7 +303,7 @@ async function pintarMarcador(todas) {
       if (e === "victoria" && f.modo === "tope") gan.add(quienDe(f));      // las victorias siguen siendo solo las de Renclot
     }
     ponerTanteo("ella", derrotas, derrotas === 1 ? "paliza hoy" : "palizas hoy"); ponerTanteo("tu", gan.size, gan.size === 1 ? "victoria hoy" : "victorias hoy");
-    RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), n: f.n, orden: f.orden }));
+    RANKING = todas.map((f) => ({ fecha: f.fecha, modo: f.modo, evento: sinRapido(f.evento), jugador: f.jugador, quien: quienDe(f), rapido: esRapido(f), tumbados: tumbados(f.evento), vivos: enPie(f.evento), n: f.n, orden: f.orden }));
     FILAS_DE = new Map();                              // para los puntos y lo que lleva puesto cada uno (club.js)
     for (const f of todas) { const q = quienDe(f); if (!q) continue; if (!FILAS_DE.has(q)) FILAS_DE.set(q, []); FILAS_DE.get(q).push(f); }
     if (VIVO) try { const yo = idJugador(), mias = (JSON.parse(ALMACEN.getItem(MIAS)) || []).filter((f) => !PARTES.has(f.fecha)); if (mias.length) FILAS_DE.set(yo, mias.concat(FILAS_DE.get(yo) || [])); } catch (e) {}
@@ -339,8 +339,8 @@ const RK = (n) => document.querySelector(`input[name=${n}]:checked`).value;
 const cuentanTodas = (m) => m === "aleatorio" || m === "normal" || m === "lloron";
 function miFila(m, deHoy) {                            // la tuya, con lo de este navegador, que va por delante del registro
   const yo = idJugador(), d = casillas((FILAS_DE.get(yo) || []).filter((f) => (f.evento || "").startsWith("rapido-"))), r = { quien: yo, m, gan: new Set(), w: 0, intentos: 0, mejor: -1 };
-  for (const [f, x] of Object.entries(loMio().dias)) if (x[m]) { const c = enDia(d, f, m), y = x[m]; if (y.v && !c.v) c.iv = y.iv; c.i = Math.max(c.i, y.i); c.m = Math.max(c.m, y.m); c.v = c.v || y.v; c.w = Math.max(c.w, y.w || 0); }
-  for (const [f, x] of d) { const c = x[m]; if (!c || (deHoy && !enPeriodo(m, f))) continue; if (c.v) r.gan.add(f); r.w += cuentanTodas(m) ? Math.max(c.w, c.v) : c.v; r.mejor = Math.max(r.mejor, c.v ? 6 : c.m); r.intentos += deHoy && c.v && c.iv && !cuentanTodas(m) ? c.iv : c.i; }
+  for (const [f, x] of Object.entries(loMio().dias)) if (x[m]) { const c = enDia(d, f, m), y = x[m]; if (y.v && !c.v) c.iv = y.iv; c.i = Math.max(c.i, y.i); c.m = Math.max(c.m, y.m); c.v = c.v || y.v; c.z = c.z || y.z || 0; c.w = Math.max(c.w, y.w || 0); }
+  for (const [f, x] of d) { const c = x[m]; if (!c || (deHoy && !enPeriodo(m, f))) continue; if (c.v) r.gan.add(f); r.w += cuentanTodas(m) ? Math.max(c.w, c.v) : c.v; r.mejor = Math.max(r.mejor, c.v ? 6 : c.m); if (deHoy && c.v) r.vivos = c.z || 0; r.intentos += deHoy && c.v && c.iv && !cuentanTodas(m) ? c.iv : c.i; }
   if (RIVAL[m] && !tengoCuenta()) return r;      // sin cuenta no sale en el ranking de trofeos
   if (RIVAL[m]) { const srv = (FILAS_DE.get(yo) || []).map((f) => PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`)).filter((x) => x !== undefined);
     if (SEMANAL(m)) { const dias = new Map(); for (const f of FILAS_DE.get(yo) || []) { const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`); if (p !== undefined) dias.set(f.fecha, Math.max(dias.get(f.fecha) ?? -1e9, p)); }
@@ -390,7 +390,7 @@ function semanaSinHoy(m) {
 const misTrofeos = (m) => { if (SEMANAL(m) && !hayDias("semana")) return null; const p = misPuntos(m), x = semanaSinHoy(m); return p == null && !x ? p : Math.max(0, (p ?? 1000) + x); };
 const ponPuntos = (m, p) => ALMACEN.setItem(clavePuntos(m), `${p},${Date.now()}`);
 const puntos = (r) => r.p ?? 1000;
-const porPuesto = (a, b) => (PUNTOS[a.m] ? puntos(b) - puntos(a) : 0) || b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos;
+const porPuesto = (a, b) => (PUNTOS[a.m] ? puntos(b) - puntos(a) : 0) || b.w - a.w || b.mejor - a.mejor || a.intentos - b.intentos || (b.vivos || 0) - (a.vivos || 0);      // 30/12 (Pau): a iguales intentos, a quien le queden más en pie
 function tablaRanking(rapido, m, deHoy) {
   const tabla = new Map(), nombres = new Map(), yo = idJugador(), varias = cuentanTodas(m);
   for (const f of RANKING) {
@@ -403,6 +403,7 @@ function tablaRanking(rapido, m, deHoy) {
     if (f.tumbados > r.mejor) r.mejor = f.tumbados;
     if (RIVAL[m] && salePorCuenta(f.jugador)) { const p = PUNTOS_SRV.get(`${f.jugador}|${f.fecha}|${m}`); if (p !== undefined) { if (SEMANAL(m)) { r.dias ??= new Map(); r.dias.set(f.fecha, Math.max(r.dias.get(f.fecha) ?? -1e9, p)); } else r.p = Math.max(r.p ?? -1e9, p); } }      // sin «hoy», su mejor día
     if (f.evento === "victoria") { r.gan.add(f.fecha); if (varias) r.w += f.n; else r.w = r.gan.size; /* 19/12: cada día ganado cuenta una vez, aunque la victoria llegue repetida */ r.mejor = 6; }
+    if (deHoy && f.vivos) r.vivos = r.vivos || f.vivos;
     if (deHoy && r.gan.size && !varias) continue;
     if (f.evento === "intento") r.intentos += f.n;
   }
@@ -416,22 +417,23 @@ function tablaRanking(rapido, m, deHoy) {
 // Solo cuentas. Lo mismo hace el servidor al cerrar la semana (partes.js: topRenclot).
 // 22/12 (Pau): la primera, hasta el domingo 27, cuenta desde que abrió la web. Y a la vista van las victorias y los días jugados, no los intentos.
 const desdeTope = (s) => s === PRIMERA_SEMANA ? "2026-12-14" : s;
-const porSemanaTope = (a, b) => b.w - a.w || a.intentos - b.intentos || b.caidos - a.caidos;
+const VIVOS_SEMANA = "2027-01-03";      // 30/12 (Pau): en la semana, los que quedan en pie desempatan desde esta; en la de antes hay días sin ese dato. Igual en partes.js
+const porSemanaTope = (a, b) => b.w - a.w || a.intentos - b.intentos || b.vivos - a.vivos || b.caidos - a.caidos;
 function semanaTope(s, conmigo) {
   const fin = finSemana(s), q = new Map(), nombres = new Map(), yo = idJugador(); s = desdeTope(s);
   const tarde = new Set(RANKING.filter((f) => f.modo === "tope" && f.rapido && f.orden > Date.parse(masDias(f.fecha, 2) + "T18:00:00Z")).map((f) => f.jugador + f.fecha));      // llegó más de un día después de acabar el suyo: no da premio
-  const de = (quien, f) => { if (!q.has(quien)) q.set(quien, new Map()); const d = q.get(quien); if (!d.has(f)) d.set(f, { i: 0, v: 0, m: 0 }); return d.get(f); };
+  const de = (quien, f) => { if (!q.has(quien)) q.set(quien, new Map()); const d = q.get(quien); if (!d.has(f)) d.set(f, { i: 0, v: 0, m: 0, z: 0 }); return d.get(f); };
   for (const f of RANKING) {
     const n = partir(f.jugador)[0]; if (!f.quien) continue; if (n) nombres.set(f.quien, n);
     if (!f.rapido || f.modo !== "tope" || f.fecha < s || f.fecha >= fin || (CON_CUENTA && !CON_CUENTA.has(f.quien)) || tarde.has(f.jugador + f.fecha)) continue;
-    const x = de(f.quien, f.fecha); x.m = Math.max(x.m, f.tumbados); if (f.evento === "victoria") { x.v = 1; x.m = 6; } else if (f.evento === "intento" && !x.v) x.i += f.n;
+    const x = de(f.quien, f.fecha); if (f.vivos && f.fecha >= VIVOS_SEMANA) x.z = x.z || f.vivos; x.m = Math.max(x.m, f.tumbados); if (f.evento === "victoria") { x.v = 1; x.m = 6; } else if (f.evento === "intento" && !x.v) x.i += f.n;
   }
   if (conmigo && nombreGuardado() && tengoCuenta()) {      // lo de este navegador, que va por delante
     nombres.set(yo, nombreGuardado());
-    for (const [f, d] of Object.entries(loMio().dias)) { const y = d.tope; if (!y || f < s || f >= fin) continue; const x = de(yo, f); x.i = x.v ? x.i : y.v ? Math.max(1, y.iv) : Math.max(x.i, y.i); x.v = x.v || y.v; x.m = Math.max(x.m, x.v ? 6 : y.m); }
+    for (const [f, d] of Object.entries(loMio().dias)) { const y = d.tope; if (!y || f < s || f >= fin) continue; const x = de(yo, f); x.i = x.v ? x.i : y.v ? Math.max(1, y.iv) : Math.max(x.i, y.i); x.v = x.v || y.v; if (f >= VIVOS_SEMANA) x.z = x.z || y.z || 0; x.m = Math.max(x.m, x.v ? 6 : y.m); }
   }
-  const todos = [...q].map(([quien, d]) => { const r = { quien, m: "tope", gan: new Set(), w: 0, intentos: 0, mejor: -1, caidos: 0, dias: d.size };
-    for (const [f, x] of d) { r.caidos += x.m; r.mejor = Math.max(r.mejor, x.m); if (x.v) { r.gan.add(f); r.w++; r.intentos += Math.max(1, x.i); } } return r; });
+  const todos = [...q].map(([quien, d]) => { const r = { quien, m: "tope", gan: new Set(), w: 0, intentos: 0, mejor: -1, caidos: 0, vivos: 0, dias: d.size };
+    for (const [f, x] of d) { r.caidos += x.m; r.mejor = Math.max(r.mejor, x.m); if (x.v) { r.gan.add(f); r.w++; r.intentos += Math.max(1, x.i); r.vivos += x.z; } } return r; });
   return { nombres, todos: todos.filter((r) => nombres.has(r.quien)).sort(porSemanaTope) };
 }
 // Cuándo se reinicia la semana de Aleatorio: el domingo que toca, a las 19:00 de España
@@ -466,7 +468,7 @@ function verRanking() {
   const fila = (r, n) => {
     const c = clubDeOtro(r.quien), v = c.lleva, gano = r.w, nombre = `<b class="${colorDe(v)}">${coronaDe(r.quien)}${esc(nombres.get(r.quien))}</b>${tituloHtml(v.t)}`, racha = mejorRacha([...r.gan]);
     const veces = `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}`, tumbo = r.mejor < 0 ? "" : `Ha tumbado a ${r.mejor} de 6`, son = `${miles(gano)} ${gano === 1 ? "victoria" : "victorias"}`;
-    const que = semTope ? `${son} en ${r.dias} ${r.dias === 1 ? "día" : "días"}` : PUNTOS[m] ? `${miles(puntos(r))} trofeos` : !gano ? veces : deHoy && !varias ? (r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
+    const que = semTope ? `${son} en ${r.dias} ${r.dias === 1 ? "día" : "días"}` : PUNTOS[m] ? `${miles(puntos(r))} trofeos` : !gano ? veces : deHoy && !varias ? (r.vivos ? `${r.intentos === 1 ? "A la primera" : veces}, ${r.vivos} en pie` : r.intentos === 1 ? "Ganó a la primera" : `Ganó en ${veces}`) : varias ? `${son} en ${veces}` : `${son}${racha > 1 ? `, ${racha} días seguidos` : ""}`;
     if (gano || n === mio) return `<li class="banda${n === 0 && gano ? " k1" : ""}${n === mio ? " yo" : ""}${n === mio && n > 10 && !rkTodos ? " aparte" : ""}" style="${banda(n === 0 && gano && v.b === "azul" ? "cintia" : v.b)}">
       <span class="pos${n > 998 ? " largo" : ""}">${miles(n + 1)}${gano ? ballDe(v.p) : ""}</span><div class="t">${nombre}<small>${!gano && r.mejor >= 0 && !PUNTOS[m] && !semTope ? `${r.mejor} de 6 en ${veces}` : que}</small></div>${ent(+v.s, n === 0 && gano ? 3 : 2)}</li>`;
     return `<li class="fila"><span class="pos">${miles(n + 1)}</span><span class="cara">${ent(+v.s, 2)}</span><div>${nombre}<small>${que}</small></div>${r.mejor < 0 || PUNTOS[m] || semTope ? "" : `<span class="bolas" role="img" aria-label="${tumbo}">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.mejor ? ' class="no"' : ""}>`).join("")}</span>`}</li>`;
@@ -475,7 +477,7 @@ function verRanking() {
   const salen = todos.map((r, n) => ({ r, n })).filter(({ n }) => n < (rkTodos ? 200 : 10) || n === mio).map(({ r, n }) => fila(r, n)).join("");
   $("ranking-filas").innerHTML = (salen || `<li class="nadie">${deHoy ? (semana ? "Esta semana no ha jugado nadie en este modo. Te toca." : "Hoy no ha jugado nadie en este modo. Te toca.") : "Aquí no ha jugado nadie todavía. Te toca."}</li>`) + (salen && rapido && mio < 0 && DIA ? falto() : "");
   if (semTope) { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA ? campeonesSemanas().get(semanaDe(masDias(s, -1)) + "|tope") : null, gano = top && top[0] && (nombres.get(top[0][0]) || top[0][2]);
-    $("ranking-nota").textContent = `Solo salen las cuentas. Gana quien más victorias lleve, una por día como mucho; los días son los que ha jugado cada uno. Si hay empate, quien haya necesitado menos intentos. ${s === PRIMERA_SEMANA ? "Hasta este domingo a las 19:00 cuentan todos los días desde que abrió la web. Después, cada semana de cero." : "Cada domingo a las 19:00 se empieza de cero."}${gano ? ` La semana pasada ganó ${gano}.` : ""}`; }
+    $("ranking-nota").textContent = `Solo salen las cuentas. Gana quien más victorias lleve, una por día como mucho; los días son los que ha jugado cada uno. Si hay empate, quien haya necesitado menos intentos${semanaDe(hoy) >= VIVOS_SEMANA ? " y, si siguen iguales, a quien le quedaran más en pie" : ""}. ${s === PRIMERA_SEMANA ? "Hasta este domingo a las 19:00 cuentan todos los días desde que abrió la web. Después, cada semana de cero." : "Cada domingo a las 19:00 se empieza de cero."}${gano ? ` La semana pasada ganó ${gano}.` : ""}`; }
   else $("ranking-nota").textContent = (PUNTOS[m] ? `${rapido && CON_CUENTA ? "Solo salen las cuentas. " : ""}Cada combate suma o resta trofeos según a cuántos le tumbes. Rendirte sin atacar es lo que más resta. ${semana ? (deHoy ? `Si hay empate a trofeos, manda quien más victorias lleve. Cada domingo a las 19:00, todos a 1.000. ${(() => { const s = semanaDe(hoy), top = s > PRIMERA_SEMANA && typeof campeonesSemanas === "function" ? campeonesSemanas().get(semanaDe(masDias(s, -1))) : null; const gano = top && top[0] && (nombres.get(top[0][0]) || top[0][2]); return gano ? ` La semana pasada ganó ${gano} con ${miles(top[0][1])}.` : ""; })()}` : "Aquí sale la mejor semana de cada uno.") : ""}` : rapido ? "Las Balls son a cuántos le has tumbado en tu mejor intento." : "Con el Platino de verdad y la victoria comprobada en el Salón de la Fama.") + (varias && rapido && !PUNTOS[m] ? " Aquí puedes ganar las veces que quieras: cuentan todas." : "") + (deHoy && !semana ? ` Se pone a cero a las ${horaAqui().hora}.` : deHoy || (varias && rapido) ? "" : " Cuenta una victoria por día.");
   // 19/12 (Pau): el de delante, para picarse. Solo en el ranking (la tarjeta del final ya va llena). Con trofeos o victorias; en Renclot no.
   const delante = mio > 0 && rapido && (PUNTOS[m] || varias) ? todos[mio - 1] : null, falta = !delante ? 0 : PUNTOS[m] ? puntos(delante) - puntos(todos[mio]) + 1 : delante.w - todos[mio].w + 1;
@@ -740,12 +742,13 @@ function topDia(fecha, n = 3, NOM = nombresRanking()) {
   const t = new Map();
   for (const f of RANKING) {
     if (f.modo !== "tope" || f.fecha !== fecha || !f.rapido || !f.quien) continue;
-    if (!t.has(f.quien)) t.set(f.quien, { quien: f.quien, nombre: NOM.get(f.quien) || "", w: 0, intentos: 0 });
+    if (!t.has(f.quien)) t.set(f.quien, { quien: f.quien, nombre: NOM.get(f.quien) || "", w: 0, intentos: 0, vivos: 0 });
     const r = t.get(f.quien);
+    if (f.vivos) r.vivos = r.vivos || f.vivos;
     if (r.w) continue;
     if (f.evento === "victoria") r.w = 1; else if (f.evento === "intento") r.intentos += f.n;
   }
-  return [...t.values()].filter((r) => r.w && r.nombre).map((r) => ({ ...r, intentos: Math.max(1, r.intentos) })).sort((a, b) => a.intentos - b.intentos).slice(0, n);
+  return [...t.values()].filter((r) => r.w && r.nombre).map((r) => ({ ...r, intentos: Math.max(1, r.intentos) })).sort((a, b) => a.intentos - b.intentos || b.vivos - a.vivos).slice(0, n);
 }
 // El último nombre de cada jugador, como lo enseña el ranking (20/12: quien se cambia el mote sale igual en el muro y en el ranking)
 function nombresRanking() { const m = new Map(); for (const f of RANKING) { const n = partir(f.jugador)[0]; if (n && f.quien) m.set(f.quien, n); } return m; }
@@ -768,7 +771,7 @@ function verDias() {
     const top = topDia(d.fecha, 3, NOM), enTop = new Set(top.map((x) => x.quien));
     const gan = r ? [...r.ganadores.entries()].sort((x, y) => (x[1].orden || 0) - (y[1].orden || 0)).filter(([q]) => !enTop.has(q.split("|")[0])) : [];
     const podio = top.length && typeof clubDeOtro === "function" ? `<div class="podio">${top.map((x, i) => { const v = clubDeOtro(x.quien).lleva;
-      return `<div style="${banda(v.b)}"><em>${i + 1}.º</em>${ent(+v.s, 1)}<b class="${colorDe(v)}">${esc(x.nombre)}</b><small>${x.intentos === 1 ? "A la primera" : `${miles(x.intentos)} intentos`}</small></div>`; }).join("")}</div>` : "";
+      return `<div style="${banda(v.b)}"><em>${i + 1}.º</em>${ent(+v.s, 1)}<b class="${colorDe(v)}">${esc(x.nombre)}</b><small>${x.intentos === 1 ? "A la primera" : `${miles(x.intentos)} intentos`}</small>${x.vivos ? `<small>${x.vivos} en pie</small>` : ""}</div>`; }).join("")}</div>` : "";
     const MAX = 8, chips = podio + (gan.length ? `<div class="chapas">${gan.slice(0, MAX).map(([q, g]) => `<span style="--c:${colorChapa(q)}">${esc(NOM.get(q.split("|")[0]) || g.nombre)}</span>`).join("")}${gan.length > MAX ? `<span class="mas">y ${miles(gan.length - MAX)} más</span>` : ""}</div>` : "");
     const datos = r ? `${miles(r.intentos)} ${r.intentos === 1 ? "intento" : "intentos"}` : "";
     const vacio = !esta(d) ? (VIVO ? UN_MOMENTO() : "") : esHoy ? "Nadie todavía. A ver si cae hoy." : d === chiste ? "Nadie. Normal, con ese equipo." : "Nadie";
