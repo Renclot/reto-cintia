@@ -203,7 +203,8 @@ function ponerTanteoCombate(aMedias) {
   if (P.repe) { $("r-num").innerHTML = `<b>${n}/6</b><span>Repetición<small>${esc(P.repe.nombre)}</small></span>`; return; }
   if (P.R.remoto) { $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados<small>${esc(P.R.rival)}</small></span>`; return; }
   const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
-  $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${mejor > n ? `<small>Tu récord: ${mejor}</small>` : `<small>Intento ${intentosHoy(claveLocal())}</small>`}</span>`;
+  const que = P.modo === "tope" || P.reto ? "" : `${NOMBRE_CORTO[P.modo]}, `, pon = (t) => `<small>${que ? que + t.charAt(0).toLowerCase() + t.slice(1) : t}</small>`;      // 30/12: fuera de Renclot, la cabecera dice el modo
+  $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${pon(mejor > n ? `Tu récord: ${mejor}` : `Intento ${intentosHoy(claveLocal())}`)}</span>`;
 }
 // 23/12 (Pau): la pestañita de un Pokémon del rival ya visto: al pasar el ratón o al mantenerlo pulsado en el móvil. Tocarlo abre su ficha entera
 function abrirMini(n) {
@@ -1055,7 +1056,11 @@ function pintarIntentos() {
   if (g) $("r-medias-texto").innerHTML = `<b>Tienes un combate a medias ${g.reto ? `del reto de ${esc(g.reto.de)}` : `en modo ${NOMBRE_CORTO[g.modo]}`}.</b> A ti ${g.quedan[0] === 1 ? "te queda 1" : `te quedan ${g.quedan[0]}`} y a Cintia ${g.quedan[1] === 1 ? "le queda 1" : `le quedan ${g.quedan[1]}`}.<span class="r-medias-eq">${g.eq.map((p) => `<img src="${sprite(p.especie)}" alt="${esc(NOMBRES_ES.pokemon[p.especie])}">`).join("")}</span>`;
   $("r-jugar").textContent = g ? "Rendirme y empezar otra" : n ? "Otra vez" : "A por Cintia";
   $("r-jugar").className = "boton " + (g ? "linea" : "oro");
-  $("ir-rapido").textContent = g ? "Seguir mi combate" : n ? "Otra vez contra Cintia" : "Jugar ya";
+  // 30/12: a un amigo de Pau se le quedó puesto Normal y «Jugar ya» no lo decía. Si no es Renclot, el botón dice el modo y se vuelve de un toque
+  const otro = g ? (g.reto ? "tope" : g.modo) : m, nm = NOMBRE_CORTO[otro];
+  $("ir-rapido").textContent = g ? (otro === "tope" ? "Seguir mi combate" : `Seguir en modo ${nm}`) : otro !== "tope" ? `Jugar en modo ${nm}` : n ? "Otra vez contra Cintia" : "Jugar ya";
+  $("ir-modo").hidden = !!g || otro === "tope"; $("ir-modo").firstChild.data = `Tienes puesto el modo ${nm}. `;
+  const bajo = document.querySelector(".jugar-ya > p:last-child"); if (bajo) bajo.hidden = otro !== "tope" && /Empiezas en modo/.test(bajo.textContent);
   botonReto();
 }
 // Va al mismo registro con su propio nombre de evento («rapido-victoria»), para que no se mezcle con el ranking del Platino real
@@ -1229,6 +1234,7 @@ async function diaAlDia(obligado) {
   if (antes && await webVieja()) { location.reload(); return new Promise(() => {}); }      // equipo nuevo con el código de ayer: no se juega así
   await arrancar();
   if (!hoy) throw new Error("no se sabe qué día es");
+  if (antes && antes !== hoy) document.querySelector("input[name=rmodo][value=tope]").checked = true;      // 30/12: equipo nuevo, otra vez en Renclot, aunque ayer acabaras en otro
   if (antes && antes !== hoy) pintarIntentos();      // los de ayer y el combate a medias de ayer ya no valen
   if (antes && antes !== hoy || obligado) for (const m in EQUIPOS) delete EQUIPOS[m];
 }
@@ -1523,6 +1529,7 @@ function mandarRecords() {
   $("ir-rapido").addEventListener("pointerdown", porAdelantado, { once: true });
   document.querySelectorAll("input[name=rmodo]").forEach((x) => (x.onchange = () => { pintarIntentos(); porAdelantado(); }));
   $("r-seguir").onclick = seguirCombate;
+  $("ir-modo").querySelector("button").onclick = () => { contar("modo-a-renclot"); document.querySelector("input[name=rmodo][value=tope]").checked = true; pintarIntentos(); porAdelantado(); };
   $("r-jugar").onclick = () => empezarRapido();
   $("ir-rapido").onclick = () => { contar("jugar-ya"); if (combateGuardado()) seguirCombate(); else empezarRapido(); };      // de la portada al combate, de un toque
   $("r-salir").onclick = salirRapido;
