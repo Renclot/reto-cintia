@@ -1,111 +1,114 @@
 {
- "fecha": "2026-12-29",
- "dia": 19,
+ "fecha": "2026-12-30",
+ "dia": 20,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Seaking",
-   "especie": 119,
-   "pid": 2428777834,
+   "n": "Drapion",
+   "especie": 452,
+   "pid": 873960789,
    "t": [
-    "Agua"
+    "Veneno",
+    "Siniestro"
    ],
    "ataques": [
-    "Cascada",
-    "Megacuerno",
-    "Cornada",
-    "Agilidad"
+    "Triturar",
+    "Colmillo Rayo",
+    "Danza Espada",
+    "Mofa"
    ]
   },
   {
-   "n": "Charizard",
-   "especie": 6,
-   "pid": 2580746674,
+   "n": "Exeggutor",
+   "especie": 103,
+   "pid": 852111437,
    "t": [
-    "Fuego",
+    "Planta",
+    "Psíquico"
+   ],
+   "ataques": [
+    "Mazazo",
+    "Psíquico",
+    "Bomba Lodo",
+    "Hipnosis"
+   ]
+  },
+  {
+   "n": "Solrock",
+   "especie": 338,
+   "pid": 2459989421,
+   "t": [
+    "Roca",
+    "Psíquico"
+   ],
+   "ataques": [
+    "Roca Afilada",
+    "Imagen",
+    "Terremoto",
+    "Fuego Fatuo"
+   ]
+  },
+  {
+   "n": "Weavile",
+   "especie": 461,
+   "pid": 1675586826,
+   "t": [
+    "Siniestro",
+    "Hielo"
+   ],
+   "ataques": [
+    "Finta",
+    "Alud",
+    "Desquite",
+    "Mofa"
+   ]
+  },
+  {
+   "n": "Drifblim",
+   "especie": 426,
+   "pid": 1005605811,
+   "t": [
+    "Fantasma",
     "Volador"
    ],
    "ataques": [
-    "Onda Ígnea",
-    "Pulso Dragón",
-    "Cola Férrea",
-    "Avalancha"
-   ]
-  },
-  {
-   "n": "Feraligatr",
-   "especie": 160,
-   "pid": 3817876404,
-   "t": [
-    "Agua"
-   ],
-   "ataques": [
-    "Hidropulso",
-    "Garra Dragón",
-    "Demolición",
+    "Bola Sombra",
+    "Onda Voltio",
+    "Viento Plata",
     "Sustituto"
    ]
   },
   {
-   "n": "Azelf",
-   "especie": 482,
-   "pid": 495225860,
-   "t": [
-    "Psíquico"
-   ],
-   "ataques": [
-    "Paranormal",
-    "Meteoros",
-    "Energibola",
-    "Trueno"
-   ]
-  },
-  {
-   "n": "Blissey",
-   "especie": 242,
-   "pid": 1030325329,
+   "n": "Linoone",
+   "especie": 264,
+   "pid": 1931931146,
    "t": [
     "Normal"
    ],
    "ataques": [
-    "Ventisca",
-    "Bola Sombra",
-    "Lanzallamas",
-    "Psíquico"
-   ]
-  },
-  {
-   "n": "Armaldo",
-   "especie": 348,
-   "pid": 1573436046,
-   "t": [
-    "Roca",
-    "Bicho"
-   ],
-   "ataques": [
-    "Tijera X",
-    "Golpe Aéreo",
-    "Demolición",
-    "Tormenta Arena"
+    "Cuchillada",
+    "Garra Umbría",
+    "Cola Férrea",
+    "Tóxico"
    ]
   }
  ],
  "pk": {
   "tope": [
-   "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"
+   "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"
   ],
   "normal": [
-   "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"
+   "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"
   ]
  }
 }
