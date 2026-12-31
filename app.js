@@ -182,6 +182,13 @@ async function mandarCola() {
 const porMandar = () => leerCola().length > 0 || ALMACEN.getItem(ENVIO) !== null;
 async function vaciaCola() { const fin = Date.now() + 6000; while (porMandar() && Date.now() < fin) { await Promise.race([mandarCola(), new Promise((r) => setTimeout(r, 6000))]); if (porMandar()) await new Promise((r) => setTimeout(r, 250)); } return !porMandar(); }      // antes de salir o cambiar de cuenta
 addEventListener("pagehide", mandarCola); addEventListener("online", mandarCola);
+// 31/12: lo que no cargó durante un corte de conexión se quedaba roto hasta recargar; al volver la red se pide otra vez
+addEventListener("online", () => setTimeout(() => {
+  for (const i of document.images) if (i.src && i.complete && !i.naturalWidth) i.src = i.src;
+  const l = [...document.querySelectorAll('[style*="url("]')].map((e) => [e, e.style.backgroundImage]).filter((x) => x[1].includes("url("));
+  for (const [e] of l) e.style.backgroundImage = "none";
+  void document.body.offsetWidth; for (const [e, b] of l) e.style.backgroundImage = b;
+}, 1000));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") mandarCola(); });
 setTimeout(mandarCola, 3000);                          // lo que quedara de la última vez
 // Quién es cada uno en el marcador. Con código largo, el código. Con el corto, que se repite entre gente distinta, código + nombre;
