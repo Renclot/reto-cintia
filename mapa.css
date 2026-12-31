@@ -283,3 +283,7 @@ body:has([name=rmodo][value=aleatorio]:checked) [data-hoja=jugar] .sub, .otro-di
 @media (max-height: 500px) and (min-width: 560px) { #carta .perfil .ficha { height: 96px; } #carta .perfil .ficha .ent { zoom: .66; } #carta #club-vistas button { font-size: 14px; min-height: 36px; padding: 0 2px; } #carta #club-saldo { font-size: 13px; margin-left: 8px; } #carta #club-saldo strong { font-size: 20px; } #carta #club .club-elige { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 14px; } #carta #club .club-elige .prueba { display: none; } #carta #club .club-elige .boton { padding-block: 8px 12px; } }
 /* 31/12 (Pau): carteles de zona del juego, para las regiones */
 @media (min-width: 1200px) and (min-height: 700px) { .rotulo.cartel { --e: 1.5; } } @media (min-width: 1700px) and (min-height: 860px) { .rotulo.cartel { --e: 2; } }
+/* 31/12 (Pau): «Buscar rival» y «Reta a un amigo», justo debajo de «Jugar ya» y a la vista al entrar */
+#carta .jugar-ya .mas-t.oculto { margin: -1px; } #carta .jugar-ya .vs-dos:not([hidden]) { margin: 10px 0 4px; } #carta .jugar-ya .vs-dos .boton { min-height: 46px; padding-block: 9px 12px; font-size: 16px; }
+@media (max-width: 559px) and (min-height: 601px) and (max-height: 760px) { body[data-ve=jugar]:not(.alta):not(.mini):not(.en-ruta):not(.otro-dia-si) #carta { max-height: 456px !important; } }
+@media (max-width: 799px) and (min-height: 761px) { body[data-ve=jugar]:not(.alta):not(.mini):not(.en-ruta) #carta { max-height: max(60vh, 546px) !important; max-height: max(60dvh, 546px) !important; } }
