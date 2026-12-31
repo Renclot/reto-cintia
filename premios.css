@@ -268,3 +268,5 @@ dialog:is(.cuenta, .r-pide) { clip-path: var(--b8); } #mi-cuenta-cerrar, .ve-cie
 }
 @media (max-height: 500px) { .se-pisan .rotulo.cartel { visibility: hidden; } } @media (max-width: 700px) and (min-width: 560px) and (max-height: 500px) { .du small span { display: none; } }
 @media (max-height: 500px) and (min-width: 560px) { .du b { font-size: 28px; line-height: 24px; min-height: 24px; } .du small { font-size: 13px; line-height: 14px; } #du-cara { width: 48px; height: 48px; margin: 0 -4px -8px 2px; } .du-yo { width: 44px; margin-left: -4px; } .du-yo .ent { --z: 1 !important; margin: 6px 0 0 -18px; } #sitio .duelo .dia-num { font-size: 24px; padding: 4px 9px 6px; margin: 0 -8px; } .du-ella { padding-right: 10px; } .du-tu { padding-left: 10px; } }
+/* 31/12: las skins de pareja son anchas y en móviles estrechos tapaban el final de la línea; el texto va por delante */
+:is(#ranking-filas, .mu-top) .banda .t { position: relative; z-index: 1; } :is(#ranking-filas, .mu-top) .banda .t small { text-shadow: 0 1px 0 var(--noche), 1px 0 0 var(--noche), -1px 0 0 var(--noche), 0 -1px 0 var(--noche); }
