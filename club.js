@@ -496,7 +496,7 @@ function cartelPremio(p, oferta = "") {
 // ---------- dibujos ----------
 const ent = (s, z = 2, clase = "") => `<i class="ent ${clase}" style="--z:${z};--c:${s % 15};--f:${Math.floor(s / 15)};--a:${ALTO[s]}"></i>`;
 // 30/12 (Pau: «que tengan mucha importancia»): las épicas y las legendarias se mueven (reto_rojo/bandas.py vivas). Quien pide menos movimiento, la quieta
-const QUIETO = matchMedia("(prefers-reduced-motion: reduce)"), banda = (b) => `background-image:url(img/club/${b}.${!QUIETO.matches && COSA.has("b" + b) && raroDe(COSA.get("b" + b)) > 1 ? "webp" : "png"}?v=3121n)`;
+const QUIETO = matchMedia("(prefers-reduced-motion: reduce)"), banda = (b) => `background-image:url(img/club/${b}.${!QUIETO.matches && COSA.has("b" + b) && raroDe(COSA.get("b" + b)) > 1 ? "webp" : "png"}?v=3121o)`;
 addEventListener("error", (e) => { if (e.target.matches && e.target.matches("img.bola, .bolas img, .corona")) e.target.style.visibility = "hidden"; }, true);      // 22/12: si una Ball no carga, hueco y no el icono de imagen rota
 const ballDe = (p) => `<img class="bola" src="img/club/ball_${p}.webp" alt="">`;
 const tituloDe = (t) => (t && t !== "0" ? COSA.get("t" + t).n : ""), tituloHtml = (t) => (tituloDe(t) ? `<em class="tplaca mini pl${rareza(t)}">${tituloDe(t)}</em>` : "");
@@ -511,7 +511,7 @@ function verModos(c) {
   if (typeof pintaModoQue === "function") pintaModoQue();
 }
 const vestirBoton = () => { const v = miClub().lleva; $("rk-viste").innerHTML = `<span class="cara" aria-hidden="true">${ent(+v.s, 2)}</span><span>Personalizar mi entrenador</span>`; };      // junto al ranking (Pau, 17/12)
-const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.webp?v=3121n"; }));
+const hojaEnt = () => HOJA || (HOJA = new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = "img/club/frente.webp?v=3121o"; }));
 async function recorte(s, alto) {                      // un entrenador suelto, para la pantalla de combate
   const i = await hojaEnt(), c = document.createElement("canvas"), h = alto ? Math.min(alto, ALTO[s]) : 80; c.width = 80; c.height = h;
   c.getContext("2d").drawImage(i, s % 15 * 80, Math.floor(s / 15) * 80 + (alto ? 80 - ALTO[s] : 0), 80, h, 0, 0, 80, h);

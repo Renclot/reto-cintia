@@ -1,10 +1,10 @@
 /* Recompensas (30/12, Pau): títulos en placas, logros con lo que dan y eventos de legendarios */
 /* El marco, a píxel (img/club/placa0-3.png, reto_rojo/placas.py): los extremos no se estiran y el centro se repite */
-.tplaca { --m: 2; position: relative; display: inline-grid; place-items: center; max-width: 100%; box-sizing: border-box; min-height: calc(26px * var(--m)); padding: calc(4px * var(--m)) calc(20px * var(--m)); border: 1px solid transparent; border-image: url(img/club/placa0.png?v=3121n) 10 20 fill / calc(10px * var(--m)) calc(20px * var(--m)) / 0 round stretch; image-rendering: pixelated; background: none; font: 800 20px/1.12 var(--leer); font-style: normal; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.tplaca { --m: 2; position: relative; display: inline-grid; place-items: center; max-width: 100%; box-sizing: border-box; min-height: calc(26px * var(--m)); padding: calc(4px * var(--m)) calc(20px * var(--m)); border: 1px solid transparent; border-image: url(img/club/placa0.png?v=3121o) 10 20 fill / calc(10px * var(--m)) calc(20px * var(--m)) / 0 round stretch; image-rendering: pixelated; background: none; font: 800 20px/1.12 var(--leer); font-style: normal; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .tplaca.pl0, .tienda .tplaca.pl0 { color: #fff !important; text-shadow: 0 2px #26304a; }
-.tplaca.pl1, .tienda .tplaca.pl1 { border-image-source: url(img/club/placa1.png?v=3121n); color: #fff !important; text-shadow: 0 2px #0c2c56; }
-.tplaca.pl2, .tienda .tplaca.pl2 { border-image-source: url(img/club/placa2.png?v=3121n); color: #fff !important; text-shadow: 0 2px #2c0a4e; }
-.tplaca.pl3, .tienda .tplaca.pl3 { border-image-source: url(img/club/placa3.png?v=3121n); color: #4a1c00 !important; text-shadow: 0 1px #fff3b8; }
+.tplaca.pl1, .tienda .tplaca.pl1 { border-image-source: url(img/club/placa1.png?v=3121o); color: #fff !important; text-shadow: 0 2px #0c2c56; }
+.tplaca.pl2, .tienda .tplaca.pl2 { border-image-source: url(img/club/placa2.png?v=3121o); color: #fff !important; text-shadow: 0 2px #2c0a4e; }
+.tplaca.pl3, .tienda .tplaca.pl3 { border-image-source: url(img/club/placa3.png?v=3121o); color: #4a1c00 !important; text-shadow: 0 1px #fff3b8; }
 :is(#ranking, .mu-top) .banda .t em.tplaca.mini, .banda .t .tplaca.mini { white-space: normal !important; overflow: visible !important; padding-inline: 17px; justify-self: start; } @media (max-width: 359px) { .banda .t em.tplaca.mini { font-size: 13px !important; padding-inline: 15px; } }
 /* 30/12 (Pau): a las épicas les pasa un brillo de vez en cuando; las legendarias son chapa pulida, con el reflejo siempre en marcha y un destello */
 .tplaca:is(.pl2, .pl3) { isolation: isolate; } .tplaca:is(.pl2, .pl3)::before, .tplaca.pl3::after { content: ""; position: absolute; z-index: -1; inset: calc(4px * var(--m)) calc(12px * var(--m)); pointer-events: none; background-repeat: no-repeat; }

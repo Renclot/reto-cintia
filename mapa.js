@@ -44,7 +44,7 @@ function dibuja() {
     + Object.entries(CIU).map(([k, l]) => l.map(([n, cx, cy, la]) => { const [x, y] = pon(k, cx, cy), [i, j] = { a: [0, -10], d: [10, 0], i: [-10, 0] }[la] || [0, 9]; return `<span class="ciudad${la ? " c" + la : ""}" style="left:${x + i}px;top:${y + j}px">${n}</span>`; }).join("")).join("")
     + Object.entries(REG).map(([k, g]) => (g.t || [[g.n, g.w / 2, g.h / 2]]).map((t) => { const [x, y] = pon(k, t[1], t[2]); return `<button type="button" class="rotulo${g.n ? " tapada" : " cartel c-" + t[0].toLowerCase()}" ${g.n ? 'tabindex="-1" ' : ""}data-${g.n ? "nube" : "region"}="${k}" style="left:${x}px;top:${y}px" aria-label="${g.n ? g.n + ", próximamente" : "Acercar a " + t[0]}">${g.n ? t[0] : `<span>${t[0]}</span>`}${g.n ? "<small>Próximamente</small>" : ""}</button>`; }).join("")).join("")
     + PTS.map((p, i) => { const [x, y] = donde(p); return `<button type="button" class="punto ${p.r ? "r" + p.r : p.ruta ? "ruta" + (p.ruta === "sinnoh" ? "" : " otra") : "cerrado"}" data-punto="${i}" style="left:${x}px;top:${y}px"><i>${p.r ? "" : p.ruta ? `<img src="img/mapa/inicio_${p.ruta}.png" alt="">` : ""}</i>${p.r ? `<u hidden></u><b>${CONTRAS[p.r].n}<em hidden></em></b>` : p.ruta ? "<em>La Ruta</em>" : "<b>?</b>"}</button>`; }).join("");
-  ponEvento(); hora(); marca(); ponYo(); viste(); ponGente(); if (camRuta) hitos();
+  ponEvento(); hora(); marca(); ponYo(); viste(); if (camRuta) hitos();
   if (!dibuja.ya) { dibuja.ya = 1; mundo.classList.add("espera"); const fin = () => { mundo.classList.remove("espera"); const p = $("previo"); if (p) setTimeout(() => p.remove(), 260); }; Promise.all(Object.entries(REG).filter(([, g]) => !g.n).map(([k, g]) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `img/mapa/${g.n ? "nube_" : ""}${k}.png`; }))).then(fin); setTimeout(fin, 9000); }
 }
 // ---------- la hora de quien mira ----------
@@ -125,45 +125,17 @@ function camina(reg, x, y, sigue, luego) {
 }
 
 // ---------- la subida (29/12): la gente de hoy, por el camino de cada rival ----------
-// Cada uno está donde ha llegado: de 0 a 5 tumbados, más abajo o más arriba del camino; los que le han ganado, a su alrededor. Son los del ranking de hoy en modo Renclot, con su skin
-const SALE = [["sinnoh", 51, 199], ["johto", 108, 118], ["hoenn", 53, 115]], CAM = {}; let GENTE = [], mios = [0, 0, 0];
+// Cada uno está donde ha llegado: de 0 a 5 tumbados, más abajo o más arriba del camino; los que le han ganado, a su alrededor. 31/12 (Pau): solo se ve el tuyo; los demás jugadores ya no salen en el mapa
+const SALE = [["sinnoh", 51, 199], ["johto", 108, 118], ["hoenn", 53, 115]], CAM = {}; let mios = [-1, -1, -1], conTabla = false;
 function camino(r) {
   const k = forma + r; if (CAM[k]) return CAM[k]; if (!red()) return null; const p = PTS[r - 1], m = ruta(pon(...SALE[r - 1]), pon(p.reg, p.x, p.y + 16)), l = [0];
   for (let i = 1; i < m.length; i++) l.push(l[i - 1] + Math.hypot(m[i][0] - m[i - 1][0], m[i][1] - m[i - 1][1])); return CAM[k] = { m, l, t: l[l.length - 1] };
 }
 function enCamino(r, f) { const c = camino(r); if (!c) return null; const s = c.t * Math.max(0, Math.min(1, f)); let i = 1; while (i < c.m.length - 1 && c.l[i] < s) i++; const a = c.m[i - 1], b = c.m[i], u = (s - c.l[i - 1]) / (c.l[i] - c.l[i - 1] || 1); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, b[0] < a[0] ? 2 : 3]; }
 const altura = (n) => .05 + n * .145, cifra = (t, k) => { let h = 2166136261 ^ k; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
-function gente() {
-  GENTE = []; const yoSoy = idJugador(), caben = movil() ? 12 : 20;
-  for (const r of LOS_TRES) {
-    const t = tablaRanking(true, claveRival("tope", r), true), yo1 = t.todos.find((q) => q.quien === yoSoy), cubos = Array.from({ length: 7 }, () => []); mios[r - 1] = yo1 ? Math.max(0, yo1.w ? 6 : yo1.mejor) : -1;
-    for (const q of t.todos) if (q.quien !== yoSoy && (!CON_CUENTA || CON_CUENTA.has(q.quien))) cubos[q.w ? 6 : Math.max(0, Math.min(5, q.mejor))].push(q); cubos.forEach((c) => c.sort((a, b) => cifra(a.quien, 1) - cifra(b.quien, 1)));
-    for (let v = 0, n = 0; n < caben && cubos.some((c) => c[v]); v++) for (let k = 6; k >= 0 && n < caben; k--) { const q = cubos[k][v]; if (!q) continue; n++; let s = 0; try { s = +clubDeOtro(q.quien).lleva.s || 0; } catch (e) {} GENTE.push({ r, k, q, nombre: t.nombres.get(q.quien), s: SIN.has(s) ? OTRA[s] || 0 : s }); }
-  }
-  ponGente();
-}
-function ponGente() {
-  mundo.querySelectorAll(".gente").forEach((e) => e.remove()); if (ponGente.f !== forma) { ponGente.f = forma; mundo.querySelectorAll(".quien").forEach((e) => e.remove()); } if (!red()) return; const ya = [], ocupa = PTS.map((p) => donde(p));      // cada uno busca un hueco: ni debajo de un punto ni encima de otro
-  for (const g of GENTE) {
-    const a = cifra(g.q.quien, 2), b = cifra(g.q.quien, 3); let p;
-    if (g.k === 6) { const c = pon(PTS[g.r - 1].reg, PTS[g.r - 1].x, PTS[g.r - 1].y), w = a * 6.283; p = [c[0] + Math.cos(w) * (24 + b * 12), c[1] + 6 + Math.sin(w) * (13 + b * 9), Math.cos(w) > 0 ? 2 : 3]; }
-    else { const libre = (q) => !ocupa.some(([x, y]) => Math.abs(q[0] - x) < 26 && q[1] > y - 46 && q[1] < y + 20) && !ya.some((o) => Math.hypot(o[0] - q[0], o[1] - q[1]) < 13); let mejor = null;
-      for (let v = 0; v < 15 && !(mejor && libre(mejor)); v++) { const q = enCamino(g.r, altura(g.k) + (((a + v * .382) % 1) - .5) * .125); if (!q) return; const w = [q[0], q[1] + (((b + v * .27) % 1) - .5) * 9, q[2]]; if (!mejor || libre(w)) mejor = w; } p = mejor; ya.push(p); }
-    g.p = p; const e = g.e = document.createElement("div"); e.className = "gente"; e.style.cssText = `left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px;background-image:url(img/mapa/anda/${g.s}.png);background-position:0 ${-32 * p[2]}px`; mundo.append(e);
-  }
-}
-// De vez en cuando alguno da unos pasos en el sitio
-const andaGente = () => { for (const g of GENTE) if (g.e) { const f = (tic + Math.floor(cifra(g.q.quien, 4) * 90)) % 90, a = f < 16; g.e.style.backgroundPosition = `${a ? -32 * (f >> 1 & 3) : 0}px ${-32 * g.p[2]}px`; } };
-function presenta(g) {
-  mundo.querySelectorAll(".quien").forEach((e) => e.remove()); const d = document.createElement("div"), n = g.q.intentos, r = CONTRAS[g.r].n, puede = typeof VS !== "undefined" && typeof buscarNombreVs === "function" && CUENTAS && CON_CUENTA && CON_CUENTA.has(g.q.quien);
-  d.className = "quien"; d.style.cssText = `left:${g.p[0]}px;top:${g.p[1]}px`; d.innerHTML = `<b>${esc(g.nombre)}</b><span>${g.k === 6 ? `Le ha ganado a ${r}` : g.k ? `Le ha tumbado ${g.k} de 6 a ${r}` : `${r} le ha barrido`}${n ? `, en ${n} ${n === 1 ? "intento" : "intentos"}` : ""}</span>${puede ? '<button type="button">Retar</button>' : ""}`;
-  mundo.append(d); if (puede) d.lastChild.onclick = (e) => { e.stopPropagation(); d.remove(); retaA(g.nombre); }; rebota(g.e, "salta"); contar("mapa-gente");
-  const c = d.getBoundingClientRect(), m = mapa.getBoundingClientRect(), x = Math.max(m.left + izq() + 8 - c.left, Math.min(0, m.right - 8 - c.right)), y = Math.max(0, m.top + 58 - c.top); if (x || y) d.style.translate = `${x / cam.z}px ${y / cam.z}px`;
-  clearTimeout(presenta.t); presenta.t = setTimeout(() => d.remove(), 6000);
-}
-// Retar a quien ves en el mapa: el mismo reto de siempre contra un amigo, con su nombre ya puesto
-function retaA(nombre) {
-  conCuenta({}, () => { hasta("vs-caja"); VS.retar(); const t0 = Date.now(), mira = setInterval(() => { if (Date.now() - t0 > 12000) return clearInterval(mira); if (V.estado !== "esperando") return; clearInterval(mira); buscarNombreVs(); const q = $("vs-n-q"); if (q) { q.value = nombre; buscaVs(nombre); } }, 200); });
+function gente() {      // hasta dónde has llegado tú hoy con cada uno
+  const yoSoy = idJugador(); conTabla = true;
+  for (const r of LOS_TRES) { const yo1 = tablaRanking(true, claveRival("tope", r), true).todos.find((q) => q.quien === yoSoy); mios[r - 1] = yo1 ? Math.max(0, yo1.w ? 6 : yo1.mejor) : -1; }
 }
 // Si hoy has llegado más arriba que la última vez que miraste, tu entrenador sube hasta su sitio
 const PASO = "reto-mapa-paso"; function sube() {
@@ -175,7 +147,7 @@ const PASO = "reto-mapa-paso"; function sube() {
 // ---------- lo que se mueve solo: a pasos, como en el juego ----------
 const donB = (b) => pon(b[2], b[3], b[4]), gotas = CLIMA.map(([q, , , , w, h]) => Array.from({ length: q === "nieve" ? 26 : 30 }, () => [Math.random() * w, Math.random() * h, Math.random() < .3 ? 2 : 1])); let tic = 0;
 function anda() {
-  if (document.hidden || dentro || !conMapa() || (movil() && document.querySelector("dialog[open]")) || document.documentElement.classList.contains("jugando") || !$("r-juego").hidden) return; tic++; andaGente();
+  if (document.hidden || dentro || !conMapa() || (movil() && document.querySelector("dialog[open]")) || document.documentElement.classList.contains("jugando") || !$("r-juego").hidden) return; tic++;
   mundo.querySelectorAll("[data-bicho]").forEach((el, i) => { const b = BIC[i], [x, y] = donB(b), d = b[5], n = d * 4 || 1, f = (tic + i * 37) % n, ida = f < n / 2, dx = d ? Math.round(ida ? f - d : 3 * d - f) : 0; b.dx = dx; const cu = d ? (ida ? 2 : 0) + (tic >> 1 & 1) : 4 + (tic >> 3 & 1); el.style.cssText = `left:${x + dx}px;top:${y + (b[6] ? (tic >> 2 & 1) : 0)}px;background-position:${-64 * cu}px ${-64 * b[0]}px`; });
   mundo.querySelectorAll("[data-clima]").forEach((c, i) => { const x = c.getContext("2d"), w = c.width, h = c.height, llueve = CLIMA[i][0] === "lluvia"; x.clearRect(0, 0, w, h);
     if (llueve) { x.fillStyle = "rgba(36,60,110,.3)"; for (let v = 0; v < h; v += 2) { const k = Math.round(w / 2 * Math.sqrt(Math.max(0, 1 - ((v - h / 2) / (h / 2)) ** 2)) / 2) * 2; x.fillRect(w / 2 - k, v, k * 2, 2); } } x.fillStyle = llueve ? "#e8f6ff" : "#fff";
@@ -183,15 +155,15 @@ function anda() {
 }
 if (!quieto) setInterval(anda, 140);
 const rebota = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
-const tierra = {}; for (const k in CIU) { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0); tierra[k] = x.getImageData(0, 0, i.width, i.height); if (GENTE.length && red()) { ponGente(); sube(); } if (forma && red()) sendas(); }; i.src = `img/mapa/${k}.png`; }
+const tierra = {}; for (const k in CIU) { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(i, 0, 0); tierra[k] = x.getImageData(0, 0, i.width, i.height); if (conTabla && red()) sube(); if (forma && red()) sendas(); }; i.src = `img/mapa/${k}.png`; }
 const grita = (n) => { if (typeof SON !== "undefined") SON.grito(n); };
 function visita(x, y, fila, num) { const e = document.createElement("div"); e.className = "bicho visita"; e.style.cssText = `left:${x}px;top:${y + 8}px;background-position:-256px ${-64 * fila}px`; mundo.append(e); setTimeout(() => e.remove(), quieto ? 700 : 1000); grita(num); }
 // Un toque en el mapa: lo más cercano al dedo. Pokémon, ciudad (y tu entrenador va), tierra o mar
 function toque(sx, sy) {
   const x = (sx - cam.x) / cam.z, y = (sy - cam.y) / cam.z; let m = null, md = 1e9; const prueba = (q, px, py, r) => { const d = Math.hypot(px - x, py - y); if (d < Math.max(r, 20 / cam.z) && d < md) { md = d; m = q; } };
-  BIC.forEach((b, i) => { const [bx, by] = donB(b); prueba({ b, i }, bx + (b.dx || 0), by - 8, 12); }); let i = 0; for (const k in CIU) for (const q of CIU[k]) prueba({ c: i++, k, q }, ...pon(k, q[1], q[2]), 9); if (!camRuta) GENTE.forEach((g) => g.p && prueba({ g }, g.p[0], g.p[1] - 10, 9));
+  BIC.forEach((b, i) => { const [bx, by] = donB(b); prueba({ b, i }, bx + (b.dx || 0), by - 8, 12); }); let i = 0; for (const k in CIU) for (const q of CIU[k]) prueba({ c: i++, k, q }, ...pon(k, q[1], q[2]), 9);
   mundo.querySelectorAll(".dime").forEach((q) => q.classList.remove("dime")); mundo.querySelectorAll(".quien").forEach((q) => q.remove());
-  if (m && m.g) presenta(m.g); else if (m && m.b) { rebota(mundo.querySelector(`[data-bicho="${m.i}"]`), "salta"); grita(m.b[1]); }
+  if (m && m.b) { rebota(mundo.querySelector(`[data-bicho="${m.i}"]`), "salta"); grita(m.b[1]); }
   else if (m) { const q = mundo.querySelectorAll(".ciudad")[m.c]; q.classList.add("dime"); clearTimeout(toque.t); toque.t = setTimeout(() => q.classList.remove("dime"), 2600); if (!camRuta) camina(m.k, m.q[1], m.q[2], false); }
   else { let suelo = false; for (const k in tierra) { const [cx, cy] = caja(k), t = tierra[k], a = Math.floor(x - cx), b = Math.floor(y - cy); if (a >= 0 && b >= 0 && a < t.width && b < t.height && t.data[(b * t.width + a) * 4 + 3] > 200) suelo = true; } if (suelo) visita(x, y, 14, 50); else visita(x, y, 13, 129); }
 }
