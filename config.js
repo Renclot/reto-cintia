@@ -22,7 +22,7 @@ const CONFIG = {
   // Vídeos fijos de la portada, cada uno entre «desde» y «hasta» (Pau, 29/12). El que no tenga id no sale; sin ninguno, vuelve el de cada día. «rival»: a quién se enfrenta (sin él, vale para todos). «largo: true» si no es un short.
   video_fijo: [
     { id: "kfGOR8w6yV0", titulo: "Lo habéis despertado", texto: "El 31 a las 19:00, hora española", hasta: "2026-12-31T19:00:00+01:00" },
-    { id: "", rival: 2, titulo: "Mira cómo me fue a mí", texto: "Mi primer combate contra Rojo, en YouTube", desde: "2026-12-31T19:00:00+01:00", hasta: "2027-01-01T19:00:00+01:00" },      // PENDIENTE: el id, cuando Pau lo suba
+    { id: "WlKBUTSd7rE", rival: 2, titulo: "Mira cómo me fue a mí", texto: "Mi primer combate contra Rojo, en YouTube", desde: "2026-12-31T19:00:00+01:00", hasta: "2027-01-01T19:00:00+01:00" },
   ],
   marcador_csv: "https://reto-cintia-cuentas.renclot.workers.dev/hoja.csv?v=1",      // solo para el lanzador
 };
