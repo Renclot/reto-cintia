@@ -14,7 +14,7 @@ async function pide(ruta, cuerpo = {}, { ficha, keepalive, espera = 12000 } = {}
     return j;
   } catch (e) { throw e.j ? e : new Error("red"); } finally { clearTimeout(reloj); }
 }
-const PEGAS = { red: "No llego al servidor. Mira tu conexión y prueba otra vez.", servidor: "El servidor está como Cintia, sin piedad. Prueba en un rato.", espera: "Demasiados intentos seguidos. Espera un rato y vuelve.", ocupado: "Ese nombre ya tiene dueño. Prueba con otro.",
+const PEGAS = { red: "No llego al servidor. Mira tu conexión y prueba otra vez.", get servidor() { return RIVAL_ES === 3 ? "El servidor está buscando piedras con Máximo. Prueba en un rato." : RIVAL_ES === 2 ? "El servidor está como Rojo: no contesta. Prueba en un rato." : "El servidor está como Cintia, sin piedad. Prueba en un rato."; }, espera: "Demasiados intentos seguidos. Espera un rato y vuelve.", ocupado: "Ese nombre ya tiene dueño. Prueba con otro.",
   nombre: "El nombre lleva de 3 a 16 letras o números.", mal: "El nombre o la contraseña no están bien.", sesion: "Tienes que volver a entrar.", datos: "Algo no cuadra. Recarga la página y prueba otra vez." };
 const pega = (e, cambia = {}) => cambia[e.message] || PEGAS[e.message] || PEGAS.servidor;
 async function calcula(que, nombre, secreto) {          // PBKDF2 con el nombre de sal: lenta a propósito
@@ -37,19 +37,21 @@ function equipoRescate() {
 }
 
 // ---------- lo que se guarda ----------
-const paraGuardar = () => { const { faltan, ...club } = loMio(); return { club, objetivo: OBJETIVO }; };
+const DE_RUTA = "reto-ruta-mejor13-";      // 30/12: tus mejores viajes de La Ruta van con la cuenta; el que está a medias, no
+const paraGuardar = () => { const { faltan, ...club } = loMio(); const rutas = Object.fromEntries(ALMACEN.claves().filter((k) => k.startsWith(DE_RUTA)).map((k) => [k.slice(DE_RUTA.length), leeJSON(k)]).filter(([, x]) => x)); return { club: { ...club, rutas }, objetivo: OBJETIVO }; };
 // Junta lo del servidor (a) con lo de aquí (b). Las compras del servidor van delante, para que en todos los aparatos salga lo mismo.
 function juntar(a, b) {
   const A = a.club || {}, B = b.club || {}, dias = {};
   for (const de of [A.dias || {}, B.dias || {}]) for (const [f, d] of Object.entries(de)) for (const [m, x] of Object.entries(d)) {
     const s = (dias[f] = dias[f] || {}), c = s[m];
-    s[m] = !c ? { ...x } : { i: Math.max(c.i, x.i), d: Math.max(c.d, x.d), v: c.v || x.v, m: Math.max(c.m, x.m), iv: c.v ? c.iv : x.iv, w: Math.max(c.w || 0, x.w || 0) };
+    s[m] = !c ? { ...x } : { i: Math.max(c.i, x.i), d: Math.max(c.d, x.d), v: c.v || x.v, m: Math.max(c.m, x.m), iv: c.v ? c.iv : x.iv, z: c.z || x.z || 0, w: Math.max(c.w || 0, x.w || 0) };
   }
   const ropa = (B.t || 0) > (A.t || 0) || !A.lleva ? B : A, meta = (B.ot || 0) > (A.ot || 0) ? b : a;
-  return { club: { dias, otros: [...new Set([...(A.otros || []), ...(B.otros || [])])], lleva: ropa.lleva || "", t: ropa.t || 0, ot: Math.max(A.ot || 0, B.ot || 0) }, objetivo: meta.objetivo || "" };
+  const rutas = {}; for (const de of [A.rutas || {}, B.rutas || {}]) for (const [r, x] of Object.entries(de)) { const y = rutas[r] || { m: -1, veces: 0, gana: 0 }; rutas[r] = { m: Math.max(y.m, x.m ?? -1), veces: Math.max(y.veces || 0, x.veces || 0), gana: Math.max(y.gana || 0, x.gana || 0) }; }
+  return { club: { rutas, dias, otros: soloMayor([...new Set([...(A.otros || []), ...(B.otros || [])])]), lleva: ropa.lleva || "", t: ropa.t || 0, ot: Math.max(A.ot || 0, B.ot || 0) }, objetivo: meta.objetivo || "" };
 }
 function ponerDatos(d) {
-  const { faltan } = loMio(); ALMACEN.setItem(MIO, JSON.stringify({ ...d.club, ...(faltan ? { faltan } : {}) }));
+  const { faltan } = loMio(), { rutas, ...club } = d.club; for (const [r, x] of Object.entries(rutas || {})) ALMACEN.setItem(DE_RUTA + r, JSON.stringify(x)); ALMACEN.setItem(MIO, JSON.stringify({ ...club, ...(faltan ? { faltan } : {}) }));
   OBJETIVO = d.objetivo; if (OBJETIVO) ALMACEN.setItem("reto-cintia-objetivo", OBJETIVO); else ALMACEN.removeItem("reto-cintia-objetivo");
 }
 let relojCuenta = 0, guardando = null;
@@ -82,11 +84,12 @@ async function traerCuenta() {                          // al abrir la web: lo q
   } catch (e) { if (e.message === "sesion") caducada(c.ficha); }
 }
 addEventListener("pagehide", () => guardarCuenta(true).catch(() => {}));
+let trajo = Date.now(); document.addEventListener("visibilitychange", () => { if (document.hidden || Date.now() - trajo < 120000 || !$("r-juego").hidden) return; trajo = Date.now(); traerCuenta(); });      // al volver: por si has jugado en otro aparato
 
 // ---------- entrar y salir ----------
 // Lo que es de la persona y no del aparato. La música, los sonidos y la velocidad se quedan como estén.
-const DEL_APARATO = /^reto-cintia-(musica|sonidos|rapida|rapido-sabe|frases|cuenta|cuenta-vista|antes)$/;
-const susClaves = () => ALMACEN.claves().filter((k) => k.startsWith("reto-cintia-") && !DEL_APARATO.test(k));
+const DEL_APARATO = /^reto-cintia-(musica|sonidos|rapida|rapido-sabe|rival|frases|cuenta|cuenta-vista|antes)$/;
+const susClaves = () => ALMACEN.claves().filter((k) => (k.startsWith("reto-cintia-") && !DEL_APARATO.test(k)) || /^reto-(ruta-(?!cola|region|dura|vengados)|pb-hoy$|ya63$)/.test(k));
 const foto = () => Object.fromEntries(susClaves().map((k) => [k, ALMACEN.getItem(k)]));
 const tieneAlgo = () => { const c = miClub(); return c.dias > 0 || c.puntos > 0; };
 // Lo que se estaba haciendo cuando hizo falta la cuenta (hoy, las ligas): {que, titulo, f}. Al tenerla, sigue solo. Al iniciar sesión se recarga la web, así que va apuntado en la pestaña.
@@ -104,7 +107,7 @@ function entrarCon(r, junta) {
     const suelto = Object.fromEntries(casillas(FILAS_DE.get(idJugador()) || []));
     datos = juntar(datos, juntar({ club: { dias: suelto } }, paraGuardar()));
   } else if (!otro) datos = juntar(datos, paraGuardar());
-  if (otro) { mandarClub(); if (!junta && tieneAlgo()) ALMACEN.setItem(ANTES, JSON.stringify(foto())); susClaves().forEach((k) => ALMACEN.removeItem(k)); }
+  if (otro) { mandarClub(); if (!junta && tieneAlgo()) ALMACEN.setItem(ANTES, JSON.stringify(foto())); const suyo = junta || !tieneAlgo(); susClaves().filter((k) => !suyo || !/^reto-(ruta|pb)/.test(k)).forEach((k) => ALMACEN.removeItem(k)); }      // el viaje a medias se queda si es de la misma persona
   ALMACEN.setItem("reto-cintia-jugador", r.jugador); ALMACEN.setItem("reto-cintia-nombre", r.nombre); ponerDatos(datos);
   ALMACEN.setItem(CTA, JSON.stringify({ ficha: r.ficha, nombre: r.nombre, version: r.version, sucia: 1 }));
 }
@@ -174,7 +177,7 @@ const ENVIOS = {
     catch (e) { if (e.message === "ocupado" || e.message === "nombre") abreCuenta("crear"); else { cerrable = true; $("mi-cuenta-cerrar").hidden = false; } throw e; }      // sin red: que se pueda salir
     ponerNombre(r.nombre); ALMACEN.setItem(CTA, JSON.stringify({ ficha: r.ficha, nombre: r.nombre, version: r.version })); apuntaClub("logro-cuenta"); const llega = miClub().saldo; cuentaSucia(); mandarClub(); contar("cuenta-nueva");
     if (traeCuenta) { const s = traeCuenta; contar("cuenta-nueva-liga"); verClub(); $("mi-cuenta").close(); return s.f(); }      // sin pantalla de más: a la liga
-    pendiente = { titulo: "Cuenta creada", texto: `Tu entrenador ya está a salvo${llega ? `, con sus ${llega} PB` : ""}. Y ya puedes llevar al Dúo ranger.`, boton: "Ver mi perfil" }; abreCuenta("hecho"); verClub();
+    pendiente = { titulo: "Cuenta creada", texto: `Tu entrenador ya está a salvo${llega ? `, con sus ${llega} PB` : ""}. Y ya puedes llevar al Dúo guay.`, boton: "Ver mi perfil" }; abreCuenta("hecho"); verClub();
   },
   async entrar() { const n = nombreBien(); if (!n) return; const c = valor("c-contra"); if (!c) return malCuenta("Falta la contraseña."); await trasEntrar(await pide("entrar", { nombre: n, clave: await calcula("clave", n, c) })); },
   async rescatar() {
@@ -206,15 +209,16 @@ async function conCalma(b, v, f) {                      // un envío cada vez, c
 function verCuenta() {                                  // la pestaña «Cuenta» del perfil y el botón de la barra
   const c = laCuenta(); if (c && c.ficha) apuntaClub("logro-cuenta"); verBarra();      // también las de antes del 17/12
   $("club-vistas").querySelector("[data-v=cuenta]").hidden = !CUENTAS; if (!CUENTAS) return;
-  $("club-cuenta").innerHTML = c && c.ficha ? `<h3>${esc(c.nombre)}</h3><p>Todo se guarda solo. Entra con este nombre en otro móvil o PC y sigues donde estabas.</p><p class="estado mal" id="club-mal" role="alert"></p><button type="button" class="boton" data-cuenta="clave">Cambiar la contraseña</button><button type="button" class="boton" data-cuenta="salir">Salir de la cuenta</button><button type="button" class="enlace" data-cuenta="borrar">Borrar la cuenta</button>`
+  $("club-cuenta").innerHTML = c && c.ficha ? `<h3>${esc(c.nombre)}</h3><p>Todo se guarda solo. Entra con este nombre en otro móvil o PC y lo tienes igual. Lo que dejes a medias sigue solo donde lo empezaste.</p><p class="estado mal" id="club-mal" role="alert"></p><button type="button" class="boton" data-cuenta="clave">Cambiar la contraseña</button><button type="button" class="boton" data-cuenta="salir">Salir de la cuenta</button><button type="button" class="enlace" data-cuenta="borrar">Borrar la cuenta</button>`
     : c ? `<h3>Tu sesión se ha cerrado</h3><p>Entra para seguir guardando.</p><button type="button" class="boton oro" data-cuenta="entrar">Entrar</button>`
       : `<h3>Todavía no tienes cuenta</h3><p>Lo que ganes solo está en este navegador. Con una cuenta no lo pierdes y lo tienes en cualquier móvil o PC.</p><button type="button" class="boton oro" data-cuenta="crear">Crear cuenta</button><button type="button" class="boton" data-cuenta="entrar">Entrar</button>`;
 }
 // Arriba, al lado de YouTube (Pau, 16/12): sin cuenta, la puerta; con cuenta, tu cara y tu nombre, y abre el perfil
 function verBarra() {
+  if (typeof vistoDuelo === "function" && DIA) vistoDuelo();
   const c = CUENTAS ? laCuenta() : null, dentro = !!(c && c.ficha), b = $("mi-boton"), v = dentro && DIA ? miClub().lleva : null;
   b.innerHTML = `${v ? `<span class="cara" style="${banda(v.b)}">${ent(+v.s, 1)}</span>` : ""}<span class="mi-nombre">${dentro ? esc(c.nombre) : CUENTAS ? `Entrar<span class="solo-pc"> o crear cuenta</span>` : "Tu perfil"}</span>`;
-  if (dentro) b.setAttribute("aria-label", `Tu perfil, ${c.nombre}`); else b.removeAttribute("aria-label");
+  b.classList.toggle("sobra", dentro || !CUENTAS); if (dentro) b.setAttribute("aria-label", `Tu perfil, ${c.nombre}`); else b.removeAttribute("aria-label");
   b.onclick = () => { if (dentro || !CUENTAS) abrePerfil(); else abreCuenta(c ? "entrar" : "crear"); };
 }
 // Al ponerse un nombre sin cuenta: que no sea de nadie. Si el servidor no contesta, se juega igual.
@@ -222,7 +226,7 @@ async function nombreOcupado(n) {
   if (!CUENTAS) return false;
   try { return !(await pide("libre", { nombre: n }, { espera: 2500 })).libre; } catch (e) { return false; }
 }
-function trasComprar() { if (!CUENTAS || laCuenta() || ALMACEN.getItem("reto-cintia-cuenta-vista")) return; ALMACEN.setItem("reto-cintia-cuenta-vista", "1"); abreCuenta("crear"); }
+function trasComprar() { if (!CUENTAS || laCuenta() || ALMACEN.getItem("reto-cintia-cuenta-vista")) return; ALMACEN.setItem("reto-cintia-cuenta-vista", "1"); const d = $("club"); if (d && d.open) d.addEventListener("close", () => setTimeout(() => { if (!document.querySelector("dialog[open]") && $("r-juego").hidden) abreCuenta("crear"); }, 500), { once: true }); else abreCuenta("crear"); }      // al cerrar la tienda, para no tapar lo que se acaba de comprar
 if (CUENTAS) {
   const d = $("mi-cuenta");
   $("club-cuenta").onclick = (e) => { const b = e.target.closest("[data-cuenta]"); if (!b) return; e.stopPropagation();

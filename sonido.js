@@ -8,7 +8,8 @@ const SON = (() => {
   }
   const ganancia = (k) => BASE[k] * (nivel[k] / 100) ** 2;      // al cuadrado: el oído nota más los cambios a volumen bajo
   // Entrada y principio y final del trozo que se repite, en segundos (los da la propia secuencia del juego)
-  const BUCLE = { cintia: [7.9583, 84.9635], victoria: [10.5938, 34.5938] };
+  const BUCLE = { cintia: [7.9583, 84.9635], victoria: [10.5938, 34.5938], rojo: [23.4792, 67.8281], maximo: [13.3796, 67.9347], lider: [13.3333, 92], medalla: [0, 39.9], lider_johto: [16.4896, 76.1667], lider_kanto: [6.1667, 68.7604], lider_hoenn: [14.3, 78.2433], alto: [13.3333, 92], alto_hoenn: [13.2624, 63.9351] };
+  const IGUALA = { rojo: 0.72, lider: 1.24 }, ENTRA = { rojo: [1.5, 9.5, 11] };      // 28/12: su tema viene 2,9 dB más alto que el de Cintia, pero los 10 primeros segundos, mucho más flojos: se suben y se baja al llegar el golpe
   let ctx = null, vol = {}, suena = null, tema = null;
   function abrir() {                                  // el navegador solo deja sonar después de un toque
     if (!ctx) {
@@ -20,7 +21,7 @@ const SON = (() => {
     if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
     return true;
   }
-  const traer = (n) => pedidos[n] || (pedidos[n] = traePesado(`son/${n}.mp3?v=1228a`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+  const traer = (n) => pedidos[n] || (pedidos[n] = traePesado(`son/${n}.mp3?v=${n === "rojo" ? "1302r" : "1228a"}`).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
     .then((b) => new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal))).catch(() => { delete pedidos[n]; return null; }));
   async function toca(n, ritmo = 1) {
     if (!on.efectos || !ctx) return;
@@ -41,7 +42,7 @@ const SON = (() => {
     const b = await traer(n);
     if (!b || tema !== n || !on.musica || (suena && suena.n === n)) return;
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; [s.loopStart, s.loopEnd] = BUCLE[n];
-    s.connect(g); g.connect(vol.musica); s.start(); suena = { n, s, g };
+    const t0 = ctx.currentTime; const entra = ENTRA[n]; g.gain.value = entra ? ENTRA[n][0] : IGUALA[n] || 1; if (entra) { g.gain.setValueAtTime(ENTRA[n][0], t0 + ENTRA[n][1]); g.gain.linearRampToValueAtTime(IGUALA[n], t0 + ENTRA[n][2]); } s.connect(g); g.connect(vol.musica); s.start(); suena = { n, s, g };
   }
   document.addEventListener("visibilitychange", () => { if (ctx) (document.hidden ? ctx.suspend() : tema ? ctx.resume() : Promise.resolve()).catch(() => {}); });
   return {
@@ -52,6 +53,7 @@ const SON = (() => {
       for (const n in pedidos) if (n.startsWith("gritos/") && !gritos.includes(n)) delete pedidos[n];      // 27/12: los gritos de otros combates se sueltan, o la memoria no para de crecer
       ["golpe", "golpazo", "golpecito", "boton", "ball", "sube", "baja", "psn", "par", "brn", "frz", "slp", "confuso", "pocosps", "cura", ...gritos].forEach(traer);
     } },
+    baja: (f) => { if (!suena) return; const p = suena.g.gain, t = ctx.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime((IGUALA[suena.n] || 1) * f, t, f < 1 ? 0.06 : 0.25); },      // 28/12: se aparta un momento (0) y vuelve (1)
     para: () => { tema = null; callar(); },
     volumen(k, n) {                                   // la barra: se oye al momento, sin cortes; a 0 se calla del todo
       n = Math.max(0, Math.min(100, Math.round(n))); const antes = on[k];

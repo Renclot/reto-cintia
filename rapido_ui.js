@@ -8,7 +8,8 @@ const ESTADO_ES = { par: "PAR", brn: "QUE", psn: "ENV", tox: "ENV", slp: "DOR", 
 const STAT_ES = { atk: "el Ataque", def: "la Defensa", spa: "el At. Especial", spd: "la Def. Especial", spe: "la Velocidad", accuracy: "la Precisión", evasion: "la Evasión" };
 const CLASE_ES = { Physical: "Físico", Special: "Especial", Status: "Estado" };
 const chipClase = (c) => `<img class="tipo" src="img/platino/clase_${c.toLowerCase()}.png" alt="${CLASE_ES[c]}" title="${CLASE_ES[c]}" width="64" height="28">`;      // los iconos del juego
-const spriteEspalda = (e) => sprite(e).replace("/platinum/", "/platinum/back/");
+// Los del combate que se está jugando; contra un amigo, los de siempre
+const modoSprite = (R = P.R) => (R && !R.remoto ? (R.hg ? "tope2" : R.modo) : "tope"), spr = (e, R, mio) => shinyDe(spriteDe(e, modoSprite(R)), mio && esShiny(e, R)), sprEspalda = (e, R) => shinyDe(espaldaDe(e, modoSprite(R)), esShiny(e, R)), esShiny = (e, R = P.R) => !!(R && R.brillan && R.brillan.has(e));      // los shiny de La Ruta
 const mayus = (t) => t[0].toUpperCase() + t.slice(1);
 
 // ---------- textos ----------
@@ -18,7 +19,7 @@ const el = (id) => (lado(id) === "p2" ? "el " : "") + nom(id);
 const El = (id) => (lado(id) === "p2" ? "El " : "") + nom(id);
 const de = (id) => (lado(id) === "p2" ? "del " : "de ") + nom(id);
 const a = (id) => (lado(id) === "p2" ? "al " : "a ") + nom(id);
-const rivalDe = (R = P.R) => (R && R.remoto ? R.rival : "Cintia");      // contra un amigo (vs_vista.js), su nombre
+const rivalDe = (R = P.R) => (R && R.remoto ? R.rival : suRival(R ? R.modo : "tope").n);      // contra un amigo (vs_vista.js), su nombre
 function efecto(t) {                                  // «move: Leech Seed», «ability: Levitate», «item: Leftovers», «Thrash»
   const n = (t || "").replace(/^(move|ability|item): ?/, ""), d = P.R.b.dex, id = n.toLowerCase().replace(/[^a-z0-9]/g, "");
   if (NOMBRES_ES.objetos[id]) return NOMBRES_ES.objetos[id];
@@ -65,7 +66,7 @@ function frase(l) {
   const hab = desde.startsWith("ability") ? ` (${efecto(desde)}${of && of !== x ? " " + de(of) : ""})` : "", ef = (y || "").replace(/^(move|ability|item): ?/, "");
   switch (k) {
     case "drag": return `¡${El(x)} sale a la fuerza!`;
-    case "switch": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : `¡${rivalDe()} saca a ${nom(x).replace(" enemigo", "")}!`;
+    case "switch": return lado(x) === "p1" ? `¡Adelante, ${nom(x)}!` : P.R && P.R.ev ? `¡Aparece ${nom(x).replace(" enemigo", "")}!` : `¡${rivalDe()} ${/ y /.test(rivalDe()) && P.R && P.R.ruta ? "sacan" : "saca"} a ${nom(x).replace(" enemigo", "")}!`;
     case "move": return `¡${El(x)} usó ${efecto(y)}!`;
     case "faint": return `¡${El(x)} se ha debilitado!`;
     case "restaurar": return `¡${rivalDe()} usó Restaurar Todo!${y ? (y === "0" ? " No le quedan más." : ` Le queda${y === "1" ? "" : "n"} ${y}.`) : ""}`;
@@ -202,9 +203,10 @@ function ponerTanteoCombate(aMedias) {
   const n = caidosVistos(aMedias);
   if (P.repe) { $("r-num").innerHTML = `<b>${n}/6</b><span>Repetición<small>${esc(P.repe.nombre)}</small></span>`; return; }
   if (P.R.remoto) { $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados<small>${esc(P.R.rival)}</small></span>`; return; }
-  const mejor = Number(ALMACEN.getItem(claveMejor()) || 0);
-  const que = P.modo === "tope" || P.reto ? "" : `${NOMBRE_CORTO[P.modo]}, `, pon = (t) => `<small>${que ? que + t.charAt(0).toLowerCase() + t.slice(1) : t}</small>`;      // 30/12: fuera de Renclot, la cabecera dice el modo
-  $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${pon(mejor > n ? `Tu récord: ${mejor}` : `Intento ${intentosHoy(claveLocal())}`)}</span>`;
+  if (P.R.ruta) { $("r-num").innerHTML = `<b>${n}/${P.R.b.sides[1].pokemon.length}</b><span>tumbados<small>${esc(deRuta(P.R).donde())}</small></span>`; return; }
+  const mejor = Number(ALMACEN.getItem(claveMejor()) || 0), suyo = !aMedias && pistaFantasma(P.R) || P.R.suyo; P.R.suyo = suyo;      // 29/12: la marca de quien te reta, al acabar cada turno
+  const enModo = baseDe(P.modo) === "tope" || P.reto ? "" : `${NOMBRE_CORTO[P.modo]}, `;      // 30/12: fuera de Renclot, la cabecera dice el modo
+  $("r-num").innerHTML = `<b>${n}/6</b><span>tumbados${suyo ? `<small class="suyo">${esc(suyo)}</small>` : mejor > n ? `<small>${enModo}récord: ${mejor}</small>`.replace(">récord", ">Tu récord") : `<small>${deAntes() ? `Día ${P.reto.dia}` : `${enModo}intento ${intentosHoy(claveLocal())}`.replace(/^i/, "I")}</small>`}</span>`;
 }
 // 23/12 (Pau): la pestañita de un Pokémon del rival ya visto: al pasar el ratón o al mantenerlo pulsado en el móvil. Tocarlo abre su ficha entera
 function abrirMini(n) {
@@ -262,7 +264,51 @@ function ponerEtiquetas(L) { const v = P.ver[L]; caja(L).querySelector(".etiquet
 // salpicaduras en el suelo; granizo de hielo que gira y rebota partiéndose; arena en granos con estela y nubes de polvo que
 // barren; sol con destellos de lente y motas de luz que suben. Con «reducir movimiento» se pinta un fotograma quieto.
 const TIEMPO = { tipo: "", raf: 0 };
+// 28/12: la cima del segundo rival. Nieve y granizo a los píxeles del juego, que arrecian con cada Pokémon suyo que cae (P.tormenta, 0-5); al ganarle, amaina (-1)
+const FURIA = [.12, .22, .36, .52, .72, 1];
+function nevar(cv) {
+  const esc = $("r-escena"), x = cv.getContext("2d"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, A = (a, b) => a + Math.random() * (b - a), N = 300, B = 40;
+  let W = 0, H = 0, F = 0, antes = 0, f = 0, visto = "", rafaga = 0; const ps = [], salta = [];
+  const meta = () => (P.tormenta < 0 ? .02 : FURIA[Math.min(5, P.tormenta || 0)]);
+  const medir = () => {      // un píxel del lienzo = un píxel del juego
+    const r = cv.getBoundingClientRect(), s = esc.querySelector(".r-suelo-ella"), k = (s && s.offsetWidth / 126) || 2; if (r.width < 2) return;
+    const w = Math.ceil(r.width / k), h = Math.ceil(r.height / k); if (w === W && h === H) return;
+    for (const p of ps) { p.x *= w / (W || w); p.y *= h / (H || h); } cv.width = W = w; cv.height = H = h;
+  };
+  const nace = (p, arriba) => { const z = Math.random(); p.z = z < .45 ? 0 : z < .82 ? 1 : 2; p.x = A(-.05, 1.5) * W; p.y = arriba ? -A(1, 24) : A(0, 1) * H; p.v = A(.8, 1.2); p.s = A(.55, 1.05) * H; return p; };
+  const COLOR = ["#7f8fb8", "#c3d2ee", "#ffffff"];
+  const pinta = (dt, real = dt) => {
+    F += (meta() - F) * Math.min(1, real * 1.4); rafaga += dt * (.7 + F);
+    const viento = (14 + 210 * F * F) * (1 + .35 * Math.sin(rafaga) + .2 * Math.sin(rafaga * 2.7)), n = Math.round(B + (N - B) * F), cola = Math.round(F * 4);
+    x.clearRect(0, 0, W, H);
+    ps.forEach((p, i) => {
+      if (p.y > H + 4 && i >= n) return;               // al amainar, los que sobran acaban de caer y no vuelven
+      const px = Math.round(p.x), py = Math.round(p.y); x.fillStyle = COLOR[p.z];
+      if (p.z === 2) { x.fillRect(px, py, 2, 2); x.fillStyle = "#9db6e0"; x.fillRect(px + 1, py + 1, 1, 1); if (cola > 1) { x.fillStyle = "#dfe9fb"; x.fillRect(px + 2, py - 1, cola, 1); } }
+      else { x.fillRect(px, py, 1 + (p.z && cola > 2 ? 1 : 0), 1); if (p.z && cola) x.fillRect(px + 1, py - 1, cola, 1); }
+      if (quieto) return;
+      p.y += (46 + 34 * p.z) * p.v * (1 + F * .9) * dt; p.x -= viento * (.55 + .3 * p.z) * dt;
+      if (p.z === 2 && p.y >= p.s && F > .05) { salta.push({ x: px, y: py, t: 0 }); p.y = H + 9; }
+      if ((p.y > H + 4 || p.x < -8) && i < n) nace(p, p.y > H + 4); 
+    });
+    x.fillStyle = "#e8f0ff";
+    for (let i = salta.length - 1; i >= 0; i--) { const s = salta[i], d = Math.round(s.t * 26); x.fillRect(s.x - d, s.y - d, 1, 1); x.fillRect(s.x + 1 + d, s.y - d, 1, 1); if ((s.t += dt) > .13) salta.splice(i, 1); }
+  };
+  const vuelta = (t) => {
+    if (TIEMPO.tipo !== "Nevada" || !cv.isConnected) return;
+    if ($("r-juego").hidden) { TIEMPO.raf = 0; TIEMPO.tipo = ""; return; }
+    if (!W || f % 30 === 0) medir();
+    if (W && !ps.length) for (let i = 0; i < N; i++) { nace(ps[ps.push({}) - 1], false); if (i >= B + (N - B) * meta()) ps[i].y = H + 9; F = meta(); }
+    const real = antes ? Math.min(1, (t - antes) / 1000) : 1 / 60, dt = Math.min(.05, real); antes = t; f++;
+    if (W && !quieto) pinta(dt, real);
+    else if (W && visto !== W + "," + H + "," + P.tormenta) { visto = W + "," + H + "," + P.tormenta; F = meta(); ps.forEach((p, i) => { nace(p, false); if (i >= B + (N - B) * F) p.y = H + 9; }); pinta(0); }      // «reducir movimiento»: quieta, y solo se repinta si cambia
+    TIEMPO.raf = requestAnimationFrame(vuelta);
+  };
+  TIEMPO.raf = requestAnimationFrame(vuelta);
+}
+const arrecia = (n) => { P.tormenta = n; $("r-escena").dataset.t = n; };
 function tiempo(tipo) {
+  if (tipo === "Hail" && $("r-juego").classList.contains("rival2")) tipo = "Nevada";
   let cv = $("r-tiempo");
   if (!cv) { cv = document.createElement("canvas"); cv.id = "r-tiempo"; cv.className = "r-tiempo"; cv.setAttribute("aria-hidden", "true"); $("r-escena").prepend(cv); }
   let cielo = $("r-cielo");                           // el fondo de cada clima es el de Pokémon Showdown (img/clima)
@@ -271,6 +317,7 @@ function tiempo(tipo) {
   TIEMPO.tipo = tipo; cancelAnimationFrame(TIEMPO.raf); TIEMPO.raf = 0;
   cielo.className = "r-cielo " + tipo;
   cv.classList.toggle("hay", !!tipo); if (!tipo) return;
+  if (tipo === "Nevada") return nevar(cv);
   const x = cv.getContext("2d"), quieto = matchMedia("(prefers-reduced-motion: reduce)").matches, A = (a, b) => a + Math.random() * (b - a);
   let W = 0, H = 0, E = 1, ps = [], extra = [], antes = 0, f = 0;
   const medir = () => {      // revisión 21/12: con la escena oculta no se mide (daba 1x1); si cambia de tamaño (girar el móvil), las partículas se reescalan
@@ -429,7 +476,8 @@ function seguirCampo([k, x, y, ...r]) {
   else if (k === "-weather") {
     if (x === "none") C.clima = null;
     else if (y === "[upkeep]") { if (C.clima) C.clima.van++; }
-    else C.clima = [y, ...r].some((q) => /^\[from\] ability/.test(q || "")) ? { inf: true } : cuentaNueva(x, C.mueve);      // en Platino, el que trae una habilidad no se acaba solo
+    else C.clima = [y, ...r].some((q) => /^\[from\] ability/.test(q || "")) || !C.mueve ? { inf: true } : cuentaNueva(x, C.mueve);      // 27/12: el que ya está antes del primer ataque es el del sitio (la cima nevada) y tampoco se acaba
+         // en Platino, el que trae una habilidad no se acaba solo
   } else if (k === "-sidestart" && F) { if (TRAMPAS[id]) F[id] = Math.min(TRAMPAS[id], (F[id] || 0) + 1); else F[id] = cuentaNueva(id, lado(x)); }
   else if (k === "-sideend" && F) { if (!(id in F)) return false; delete F[id]; }      // Despejar lo dice dos veces: la segunda, callada
   else if (k === "-fieldstart") C.todo[aId(x)] = { van: 0, min: 5, max: 5 };
@@ -629,8 +677,8 @@ const vibrar = (v) => { try { if (navigator.vibrate) navigator.vibrate(v); } cat
 // Cada dibujo pisa donde en el juego: se baja lo que tenga vacío debajo y se sube lo que flote
 function vestir(L, e) {
   const im = caja(L).querySelector(".sprite");
-  im.crossOrigin = "anonymous"; im.dataset.e = e; im.src = L === "p1" ? spriteEspalda(e) : sprite(e);      // mismo modo que traerImg: si no, el navegador lo bajaba dos veces y se veía el de antes
-  im.style.setProperty("--baja", L === "p1" ? ALTURAS.espalda[e] || 0 : (ALTURAS.frente[e] || 0) - (ALTURAS.vuela[e] || 0));
+  im.crossOrigin = "anonymous"; im.dataset.e = e; im.src = L === "p1" ? sprEspalda(e) : spr(e);      // mismo modo que traerImg: si no, el navegador lo bajaba dos veces y se veía el de antes
+  const A = numRival(modoSprite()) > 1 ? ALTURAS_2 : ALTURAS; im.style.setProperty("--baja", L === "p1" ? A.espalda[e] || 0 : (A.frente[e] || 0) - (A.vuela[e] || 0));
 }
 function golpear(L, g) {
   SON.toca(!g ? "golpecito" : g.muy || g.critico ? "golpazo" : g.poco ? "golpecito" : "golpe");
@@ -646,7 +694,7 @@ const chipTipo = (t) => (t === "???" ? "" : `<img class="tipo" src="img/platino/
 // Los tipos de Cintia, en su placa: no todo el mundo se sabe los 493
 const ponerTipos = (tipos) => { $("r-ella").querySelector(".tipos").innerHTML = tipos.map(chipTipo).join(""); };
 async function ponerPoke(L, e, { nombre, nivel, sexo, ps, max, estado, tipos }) {
-  const R = P.R, c = caja(L), im = c.querySelector(".sprite"), src = L === "p1" ? spriteEspalda(e) : sprite(e);
+  const R = P.R, c = caja(L), im = c.querySelector(".sprite"), src = L === "p1" ? sprEspalda(e) : spr(e);
   // 26/12: primero se recoge al que está (si está), y el nuevo no asoma hasta que su dibujo está listo. Antes cambiaba de golpe, y tras un K.O. subía desde el suelo
   const estaba = !c.classList.contains("vacia") && !im.classList.contains("fuera") && !im.classList.contains("ko"), foto = traerImg(src);
   if (typeof ANIM !== "undefined") await Promise.race([ANIM.fin(), new Promise((ok) => setTimeout(ok, 700))]);      // Rugido, Ida y Vuelta…: que acabe de fundirse
@@ -701,20 +749,37 @@ function acierta(ls, i) {
   }
   return true;
 }
+const esGranizo = (l) => l[0] === "-damage" && l.some((q) => /^\[from\] ?Hail$/.test(q));
+// 28/12: la última Ball del segundo rival. Vuelve a salir él, callan la música y el viento un segundo, «…», y la lanza
+async function ultimaBall(R) {
+  P.visto.ultima = true; const j = $("r-juego"); SON.baja(0); j.classList.add("ultima"); $("r-texto").textContent = suRival(R.modo).ultima;
+  await espera(R.b.nieve ? 1500 : 2100); j.classList.remove("ultima"); if (P.R !== R) return false;
+  if (R.b.nieve) arrecia(5); SON.baja(1); return true;
+}
 async function mostrar(lineas) {
   const R = P.R;
   const todas = ordenarGolpes(lineas); let animado = false;
   for (const [nl, l] of todas.entries()) {
     if (P.R !== R) return;
     const [k, x, y, z] = l, t = frase(l), mia = lado(x) === "p1", L = lado(x);
-    mirarHabilidad(l);
+    mirarHabilidad(l); alDia(l, t);
     if (k === "habilidad") continue;
     if (k === "switch" || k === "drag") {
       const [esp, ...mas] = y.split(", "), p = leerPS(z), e = R.b.dex.species.get(esp);
+      const jefe = !mia && !R.remoto && suRival(R.modo).ultima && caidosVistos(true) === 5 && !P.visto.ultima; if (jefe && !await ultimaBall(R)) return;
       if (!await decir(t, R)) return;
       if (!await ponerPoke(L, e.num, { nombre: nom(x).replace(" enemigo", ""), nivel: (mas.find((q) => /^L\d/.test(q)) || "L100").slice(1), sexo: mas.find((q) => /^[MF]$/.test(q)), ...p, tipos: e.types })) return;
       if (!mia) ponerBolas(true);
+      if (jefe && e.name === suRival(R.modo).estrella) { const z = $("r-escena"); z.classList.remove("chispa"); void z.offsetWidth; z.classList.add("chispa"); vibrar([40, 60, 40, 60, 160]); setTimeout(() => z.classList.remove("chispa"), 900); }
       await espera(900); continue;
+    }
+    // 28/12: en la cima el granizo pega cada turno. Si os da a los dos, un aviso y las dos barras a la vez
+    if (l.junto) continue;
+    const otro = R.b.nieve && esGranizo(l) && todas[nl + 1] && esGranizo(todas[nl + 1]) && lado(todas[nl + 1][1]) !== L ? todas[nl + 1] : null;
+    if (otro) {
+      otro.junto = true; if (!await decir("¡El granizo os golpea a los dos!", R)) return;
+      for (const q of [l, otro]) { const M = lado(q[1]), v = leerPS(q[2]); golpear(M); ponerPS(M, v.ps, v.max || P.ver[M].max, v.ps ? v.estado : undefined); }
+      const visto = P.visto.granizo; P.visto.granizo = true; await espera(visto ? 420 : 1050); continue;
     }
     if (t && !await decir(t, R)) return;
     apuntarCambio(l);
@@ -742,13 +807,13 @@ async function mostrar(lineas) {
       const visto = va && (P.visto.cada = P.visto.cada || new Set()).has(va); if (va) P.visto.cada.add(va);
       await espera(visto ? 650 : t ? 1050 : 750);
     } else if (k === "faint") {
-      caja(x).querySelector(".sprite").classList.add("ko"); vibrar(130); SON.grito((R.b.sides[mia ? 0 : 1].pokemon.find((p) => p.name === nom(x).replace(" enemigo", "")) || { species: {} }).species.num, 0.82);
+      caja(x).querySelector(".sprite").classList.add("ko"); if (mia) { const b = [...$("r-equipo").children].find((q) => q.dataset.poke === nom(x)); if (b) { b.classList.add("caido"); b.classList.remove("activo"); const i = b.querySelector(".ps i"); if (i) i.style.width = 0; } } vibrar(130); SON.grito((R.b.sides[mia ? 0 : 1].pokemon.find((p) => p.name === nom(x).replace(" enemigo", "")) || { species: {} }).species.num, 0.82);
       await espera(mia ? 1100 : 750); if (P.R !== R) return;
       caja(x).classList.add("vacia");                  // 21/12: como en Platino, su caja de vida se va con él (ponerPoke la vuelve a sacar)
-      if (!mia && R.b.sides[1].pokemonLeft) {
+      if (!mia && (R.b.sides[1].pokemonLeft || !R.remoto)) {
         const c = $("r-cae"), p = R.b.sides[1].pokemon.find((q) => q.name === nom(x).replace(" enemigo", ""));
-        c.querySelector("img").src = sprite(p.species.num); c.querySelector("b").textContent = `${6 - R.b.sides[1].pokemonLeft} de 6`;
-        c.classList.add("sale"); ponerBolas(true); await espera(1150); c.classList.remove("sale"); if (P.R !== R) return;
+        c.querySelector("img").src = spr(p.species.num); c.querySelector("b").textContent = `${R.b.sides[1].pokemon.length - R.b.sides[1].pokemonLeft} de ${R.b.sides[1].pokemon.length}`;
+        const ultimo = !R.b.sides[1].pokemonLeft; if (ultimo) SON.baja(0); c.classList.add("sale"); ponerBolas(true); if (R.b.nieve) arrecia(caidosVistos(true)); await espera(1150); c.classList.remove("sale"); if (P.R !== R) return;
       }
     } else {
       const enCampo = /^p\d\w:/.test(x || "") && P.ver[L] && P.ver[L].max;
@@ -775,27 +840,27 @@ function pintarBotones() {
   // la fila de abajo y la lista para sacar a otro, siempre en el mismo orden: el motor los cambia de sitio en cada cambio
   const orden = P.eq.map((p) => NOMBRES_ES.pokemon[p.especie]), equipo = s.pokemon.map((p, i) => ({ p, n: i + 1 })).sort((x, y) => orden.indexOf(x.p.name) - orden.indexOf(y.p.name));
   $("r-juego").classList.toggle("cambia", cambio);      // al elegir a quién sacar, el equipo entero ocupa el sitio de los ataques
-  $("r-ataques").innerHTML = cambio ? equipo.map(({ p, n }) => `<button class="r-saca${p.fainted ? " caido" : ""}" data-saca="${n}" ${p.isActive ? "disabled" : ""}${p.fainted ? ' aria-label="' + esc(p.name) + ', debilitado: ver su ficha"' : ""}><img src="${sprite(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b>
+  $("r-ataques").innerHTML = cambio ? equipo.map(({ p, n }) => `<button class="r-saca${p.fainted ? " caido" : ""}" data-saca="${n}" ${p.isActive ? "disabled" : ""}${p.fainted ? ' aria-label="' + esc(p.name) + ', debilitado: ver su ficha"' : ""}><img src="${spr(p.baseSpecies.num, undefined, 1)}" alt=""><span><b>${esc(p.name)}</b>
       ${p.fainted ? "<small>Debilitado</small>" : `<span class="tipos">${p.getTypes().map(chipTipo).join("")}</span>${barra(p)}<small>${p.hp}/${p.maxhp}${suEstado(p)}</small>`}</span></button>`).join("") : ops.map((m, i) => {
     const mv = conHP(b.dex.moves.get(m.id), act), sl = act.moveSlots.find((q) => q.id === m.id), descansa = m.id === "recharge", falla = mv.accuracy !== true && mv.accuracy < 100;
-    return `<button data-mov="${i + 1}" class="t-${mv.type.toLowerCase()}" ${m.disabled ? "disabled" : ""}><b>${descansa ? "Descansar" : nombreAtaque(mv)}</b>
-      <small>${descansa ? "" : chipTipo(mv.type) + chipClase(mv.category)}${sl ? `<span class="r-pp">PP ${sl.pp}/${sl.maxpp}</span>` : ""}${descansa ? "" : `<span class="r-pot">${[mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</span>`}</small>
-      ${descansa ? "" : `<span class="r-que"><i>${sl ? `<span class="q-pp">PP ${sl.pp}/${sl.maxpp}${mv.basePower > 1 || falla ? ", " : ""}</span>` : ""}${[mv.basePower > 1 ? `potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</i> <span class="q-ef">${efectoAtaque(mv, act)}</span></span>`}</button>`;
+    return `<button data-mov="${i + 1}" class="t-${mv.type.toLowerCase()}" ${m.disabled ? "disabled" : ""}><b>${descansa ? "Descansar" : nombreAtaque(mv)}</b>${descansa ? "" : marcaEficacia(mv)}
+      <small>${descansa ? "" : chipTipo(mv.type) + chipClase(mv.category)}${sl ? `<span class="r-pp">PP ${sl.pp}/${sl.maxpp}</span>` : ""}${descansa ? "" : `<span class="r-pot">${[mv.basePower > 1 ? `Potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</span>`}</small>
+      ${descansa ? "" : `<span class="r-que"><i>${sl ? `<span class="q-pp">PP ${sl.pp}/${sl.maxpp}${mv.basePower > 1 || falla ? ", " : ""}</span>` : ""}${[mv.basePower > 1 ? `Potencia ${mv.basePower}` : "", falla ? `acierta ${mv.accuracy}&nbsp;%` : ""].filter(Boolean).join(", ")}</i> <span class="q-ef">${efectoAtaque(mv, act)}</span></span>`}</button>`;
   }).join("") + (ops.length ? '<button class="r-explica" data-explica="1">¿Qué hace cada ataque?</button>' : "");      // solo se ve en pantallas bajitas, donde la explicación no cabe en los botones
   $("r-equipo").innerHTML = equipo.map(({ p, n }) => `<button data-poke="${esc(p.name)}" data-n="${n}" class="${p.fainted ? "caido" : p.isActive ? "activo" : ""}"
-    aria-label="${esc(p.name)}, ${p.fainted ? "debilitado" : `${p.hp} de ${p.maxhp} PS${ESTADO_LARGO[p.status] ? ", " + ESTADO_LARGO[p.status] : ""}`}"><img src="${sprite(p.baseSpecies.num)}" alt="">${suEstado(p)}${barra(p)}</button>`).join("");
+    aria-label="${esc(p.name)}, ${p.fainted ? "debilitado" : `${p.hp} de ${p.maxhp} PS${ESTADO_LARGO[p.status] ? ", " + ESTADO_LARGO[p.status] : ""}`}"><img src="${spr(p.baseSpecies.num, undefined, 1)}" alt="">${suEstado(p)}${barra(p)}<span class="r-nom"><b>${esc(p.name)}</b><small>${p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp}`}</small></span></button>`).join("");
 }
 function bloquear() { $("r-juego").classList.add("mira"); document.querySelectorAll("#r-ataques button, #r-equipo button").forEach((x) => (x.disabled = true)); }
 const detras = (quieto) => { if (quieto) cerrarMini(); for (const x of $("r-juego").children) if (x.id !== "r-hoja") x.inert = quieto; };      // con un cartel abierto, el teclado no llega a los botones de detrás
-const aparte = (si) => { for (const x of document.querySelectorAll("header.barra, #reto, section.portada, main > :not(dialog), footer")) x.inert = si; };      // y en el combate, ni a la portada
-function cerrarHoja() { $("r-hoja").hidden = true; P.hoja = 0; P.alCerrar = null; detras(false); }
+const aparte = (si) => { for (const x of document.querySelectorAll("#sitio, #carta")) x.inert = si; };      // y en el combate, ni a la portada
+function cerrarHoja() { $("r-hoja").hidden = true; P.hoja = 0; P.alCerrar = null; detras(false); if (TECLAS && P.R && !P.ocupado) { const b = $("r-ataques").querySelector("button:not(:disabled):not(.caido)"); if (b) b.focus({ preventScroll: true }); } }
 const STATS_FICHA = [["hp", "PS"], ["spe", "Velocidad"], ["atk", "Ataque"], ["def", "Defensa"], ["spa", "At. Esp."], ["spd", "Def. Esp."]];
 function filaAtaque(mv, pp, de) {
   const ef = efectoAtaque(mv, de);
   return `<li><div><b>${nombreAtaque(mv)}</b></div><span>${mv.basePower > 1 ? mv.basePower : "—"}</span><span>${mv.accuracy === true ? "—" : mv.accuracy}</span><span>${pp}</span><p><span class="r-chips">${chipTipo(mv.type)}${chipClase(mv.category)}</span><span>${ef || ""}</span></p></li>`;
 }
 const CAB_MOVS = '<li class="cab"><span>Ataque</span><span>Potencia</span><span>Precisión</span><span>PP</span></li>';
-const cabecera = (p, vida, hab, extra, obj) => `<div class="r-ficha"><img src="${sprite(p.species.num)}" alt=""><div>
+const cabecera = (p, vida, hab, extra, obj) => `<div class="r-ficha"><img src="${spr(p.species.num)}" alt=""><div>
     <h2>${esc(p.name)} <small>Nv ${p.level} ${{ F: "hembra", M: "macho" }[p.gender] || ""}</small></h2>
     <p class="r-tipos">${p.getTypes().map(chipTipo).join("")}${suEstado(p)}</p>
     <div class="r-vida">${barra(p)}<b>${vida}</b></div></div></div>
@@ -819,7 +884,7 @@ function verPoke(i) {
   const orden = P.eq.map((q) => NOMBRES_ES.pokemon[q.especie]);      // los demás, arriba: se comparan sin cerrar la ficha
   const otros = s.pokemon.map((q, k) => ({ q, n: k + 1 })).sort((x, y) => orden.indexOf(x.q.name) - orden.indexOf(y.q.name));
   P.hoja = i;
-  abrirHoja(`${otros.length > 1 ? `<div class="r-otros">${otros.map(({ q, n }) => `<button data-ver="${n}" class="${[q === p ? "este" : "", q.fainted ? "caido" : ""].join(" ").trim()}" aria-label="Ver a ${esc(q.name)}${q.fainted ? ", debilitado" : ""}"><img src="${sprite(q.baseSpecies.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`, textoHab(M ? b.dex.abilities.get(p.baseAbility) : p.getAbility()), M ? "" : misEtiquetas(p), textoObj(p))}
+  abrirHoja(`${otros.length > 1 ? `<div class="r-otros">${otros.map(({ q, n }) => `<button data-ver="${n}" class="${[q === p ? "este" : "", q.fainted ? "caido" : ""].join(" ").trim()}" aria-label="Ver a ${esc(q.name)}${q.fainted ? ", debilitado" : ""}"><img src="${spr(q.baseSpecies.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : `${p.hp}/${p.maxhp} PS`, textoHab(M ? b.dex.abilities.get(p.baseAbility) : p.getAbility()), M ? "" : misEtiquetas(p), textoObj(p))}
     <dl class="r-stats" aria-label="Estadísticas">${STATS_FICHA.map(([k, n]) => {
       const v = ahora(p, k), base = k === "hp" ? v : p.storedStats[k];
       return `<div class="${v > base ? "sube" : v < base ? "baja" : ""}"><dt>${n}</dt><dd>${v !== base ? `<s aria-label="antes ${base}">${base}</s>` : ""}<b>${v}</b></dd><i><u style="width:${Math.min(100, v / tope * 100)}%"></u></i></div>`;
@@ -832,7 +897,7 @@ function verRival(cual) {                              // de Cintia solo se ense
   const fila = [...(P.visto.fila || new Map()).keys()].map((n) => s.pokemon.find((q) => q.name === n)).filter(Boolean), v = P.visto["p2" + p.name] || { movs: new Set() };
   P.hoja = -1;
   const o = v.obj && b.dex.items.get(v.obj.n), obj = !o ? "" : v.obj.gastado ? `<b>Sin objeto</b>Ya ha gastado ${efecto("item:" + v.obj.n)}.` : `<b>${efecto("item:" + v.obj.n)}</b>${OBJ_ES[o.id] || ""}`;
-  abrirHoja(`${fila.length > 1 ? `<div class="r-otros">${fila.map((q) => `<button data-rival="${esc(q.name)}" class="${[q === p ? "este" : "", q.fainted ? "caido" : ""].join(" ").trim()}" aria-label="Ver a ${esc(q.name)}${q.fainted ? ", debilitado" : ""}"><img src="${sprite(q.species.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p), obj)}
+  abrirHoja(`${fila.length > 1 ? `<div class="r-otros">${fila.map((q) => `<button data-rival="${esc(q.name)}" class="${[q === p ? "este" : "", q.fainted ? "caido" : ""].join(" ").trim()}" aria-label="Ver a ${esc(q.name)}${q.fainted ? ", debilitado" : ""}"><img src="${spr(q.species.num)}" alt="">${barra(q)}</button>`).join("")}</div>` : ""}${cabecera(p, p.fainted ? "Debilitado" : Math.max(1, Math.round(p.hp / p.maxhp * 100)) + " %", v.hab ? textoHab(b.dex.abilities.get(v.hab.replace(/^ability: ?/, ""))) : "<b>Habilidad</b>Todavía no la has visto.", misEtiquetas(p), obj)}
     <h3>Ataques que ya ha usado</h3>${v.movs.size ? `<ul class="r-movs">${CAB_MOVS}${[...v.movs].map((m) => filaAtaque(b.dex.moves.get(m), "?")).join("")}</ul>${palabras([...v.movs].map((m) => b.dex.moves.get(m)))}` : "<p>De momento, ninguno.</p>"}`, [["Volver", "linea", cerrarHoja]]);
 }
 // 26/12: con ataques apagados por un objeto Elección, Mofa u Otra Vez, se dice por qué (parecía un fallo)
@@ -847,6 +912,13 @@ function porQueApagados(s) {
   if (v.choicelock && /^choice/.test(p.item)) return `Con ${efecto("item:" + p.item)} solo puede repetir ${solo}.${pet.trapped ? "" : " Si cambias de Pokémon, se le quita."}`;
   return "";
 }
+let TECLAS = false; addEventListener("keydown", () => { TECLAS = true; }, true); addEventListener("pointerdown", () => { TECLAS = false; }, true);      // quien juega con teclado no pierde el sitio en cada turno
+// 29/12: en pantallas grandes, a los lados del combate, su equipo (lo que ya ha enseñado) y el tuyo con nombre y PS. Se pone al día entre turno y turno, para no adelantar nada
+function pintarPanel() {
+  const R = P.R, j = $("r-juego"), si = !!R && !R.remoto; j.classList.toggle("a-lo-ancho", si); if (!si) return; let d = $("r-panel"); if (!d) { d = document.createElement("div"); d.id = "r-panel"; d.setAttribute("aria-hidden", "true"); j.append(d); }
+  const s = R.b.sides[1], fila = [...(P.visto.fila || new Map()).keys()].map((n) => s.pokemon.find((q) => q.name === n)).filter(Boolean); for (const p of s.active) if (p && !fila.includes(p)) fila.push(p);
+  d.innerHTML = `<p><img src="${suRival(R.modo).cara || `img/vs/cara_${numRival(R.modo)}.png`}" alt="">${esc(suRival(R.modo).n)}</p>` + Array.from({ length: s.pokemon.length }, (_, i) => { const p = fila[i]; return p ? `<div class="${p.fainted ? "caido" : p.isActive ? "activo" : ""}"><img src="${spr(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b>${p.fainted ? "<small>Debilitado</small>" : barra(p) + `<small>${Math.max(1, Math.round(p.hp / p.maxhp * 100))} %</small>`}</span></div>` : '<div class="no"><img src="img/platino/ball.png" alt=""></div>'; }).join("");
+}
 function pedirJugada() {
   const s = P.R.b.sides[0];
   quePiense(P.R);
@@ -856,9 +928,11 @@ function pedirJugada() {
     const L = "p" + (k + 1); ponerPS(L, p.hp, p.maxhp, p.status); Object.assign(P.ver[L], { boosts: { ...p.boosts }, duran: loQueLleva(p.volatiles, L) }); ponerEtiquetas(L); if (k) ponerTipos(p.getTypes());
     const im = caja(L).querySelector(".sprite"); if (+im.dataset.e !== p.species.num) vestir(L, p.species.num); im.classList.remove("fuera", "ko"); im.style.visibility = ""; caja(L).classList.remove("vacia"); });   // por si alguna línea rara no movió la barra
   const nuevo = !ALMACEN.getItem("reto-cintia-rapido-sabe") && P.R.b.turn;      // en el primer combate de cada uno, dos pistas
-  $("r-texto").textContent = s.requestState === "switch" ? "¿A quién sacas? Tócalo y te enseño lo que tiene." : nuevo === 1 ? "Elige un ataque, o toca a uno de tu equipo para verlo y sacarlo." :
-    nuevo === 2 ? "Si tocas aquí mientras pelean, va más rápido. ¿Qué ataque ahora?" : porQueApagados(s) || `¿Qué debería hacer ${s.active[0].name.toUpperCase()}?`;
-  if (nuevo > 2) ALMACEN.setItem("reto-cintia-rapido-sabe", "1");
+  $("r-texto").textContent = s.requestState === "switch" ? P.R.remoto ? "¿A quién sacas? Tócalo y te enseño lo que tiene." : "¿A quién sacas? Arrástralo al campo, o tócalo y ves qué tiene." : nuevo === 1 ? "Elige un ataque, o toca a uno de tu equipo para verlo y sacarlo." :
+    nuevo === 2 ? "Si tocas aquí mientras pelean, va más rápido. ¿Qué ataque ahora?" : nuevo === 3 && !P.R.remoto ? "Para sacar a otro, arrástralo al campo. Y si tocas aquí, repasas el turno." : porQueApagados(s) || `¿Qué debería hacer ${s.active[0].name.toUpperCase()}?`;
+  if (nuevo > 3) ALMACEN.setItem("reto-cintia-rapido-sabe", "1");
+  if (TECLAS && [document.body, $("r-juego")].includes(document.activeElement)) { const b = $("r-ataques").querySelector("button:not(:disabled):not(.caido)"); if (b) b.focus({ preventScroll: true }); }
+  pintarPanel();
   const mio = s.active[0]; if (mio && !mio.fainted && s.requestState === "move" && mio.hp <= mio.maxhp / 5) SON.toca("pocosps");      // 27/12: el aviso de pocos PS, una vez por turno
 }
 // 24/12 (Pau): Cintia piensa en un hilo aparte desde que se juega un turno hasta que eliges el siguiente. Nunca se la espera
@@ -869,7 +943,7 @@ try { if (sessionStorage.getItem(MARCA_PIENSA)) { PENSADOR = false; setTimeout((
 addEventListener("pagehide", () => marcaPiensa(false));
 document.addEventListener("visibilitychange", () => marcaPiensa(!document.hidden && !!PENSADOR));
 function quePiense(R) {
-  if (PENSADOR === false || navigator.deviceMemory <= 2 || !R || R.reglas < 5 || R.remoto || R.muestra || R.b.ended || R.b.sides[1].requestState !== "move") return;
+  if (PENSADOR === false || navigator.deviceMemory <= 2 || !R || R.reglas < 5 || (baseDe(R.modo) !== "tope" && !R.ev && !R.dura) || R.remoto || R.muestra || R.b.ended || R.b.sides[1].requestState !== "move") return;
   const n = R.hechos.length, id = R.semilla + "/" + n; if (id === piensaEn) return;
   try {
     if (!PENSADOR) {
@@ -880,10 +954,17 @@ function quePiense(R) {
     }
     piensaEn = id;
     const u = (x) => new URL(x, document.baseURI).href;
-    PENSADOR.postMessage({ id, motor: u(MOTOR_USADO), guiones: [...document.querySelectorAll('script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
+    PENSADOR.postMessage({ id, ev: R.ev || R.dura ? { n: CONTRAS.ruta.n, eq: CONTRAS.ruta.eqEv, estrella: CONTRAS.ruta.estrella, res: DIFICULTAD.ruta.restaurar } : null, motor: u(MOTOR_USADO), guiones: [...document.querySelectorAll('script[src^="contrincantes.js"], script[src^="rival2_equipo.js"], script[src^="rival3_equipo.js"], script[src^="rapido_nombres.js"], script[src^="rapido.js"], script[src^="rapido_textos.js"]')].map((s) => s.src).filter((s, i, l) => l.findIndex((o) => o.split("?")[0] === s.split("?")[0]) === i), g: { eq: P.eq, modo: R.modo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R) } });
   } catch (e) { PENSADOR = false; }
 }
 // 27/12: el porqué del fallo, en corto y sin nombres (motivoVs, de vs.js)
+// 28/12: al ganar al segundo rival, como en el juego: amaina, «…», un fogonazo blanco y allí ya no hay nadie
+async function seVa(R) {
+  const j = $("r-juego"); SON.para(); arrecia(-1); $("r-texto").textContent = "......";
+  await espera(1700); if (P.R !== R) return;
+  j.classList.add("seva"); await espera(900); if (P.R !== R) return;
+  $("r-clima").hidden = true; $("r-texto").textContent = "Se ha ido."; await espera(1100);
+}
 const porQue = (e) => { try { return motivoVs(e); } catch (x) { return "sin-motivo"; } };
 async function elegir(que) {
   if (P.R && P.R.remoto) return VS.elegir(que);      // contra un amigo, el turno lo juega el servidor (vs.js)
@@ -899,7 +980,7 @@ async function elegir(que) {
   if (!l) { pintarBotones(); $("r-texto").textContent = "Eso ahora no se puede. Elige otra cosa."; return; }
   guardarCombate(R);                                   // antes de enseñarlo: si se cierra la página a mitad, el turno ya está jugado
   quePiense(R);
-  if (R.b.ended) apuntarFinal(R);                      // y el resultado también: salir durante el último golpe no te quita la victoria
+  if (R.b.ended) (R.ruta ? deRuta(R).final : apuntarFinal)(R);                      // y el resultado también: salir durante el último golpe no te quita la victoria
   P.ocupado = true; bloquear();
   const suyo = /^move (\d)/.exec(que); if (suyo) { const x = $("r-ataques").querySelector(`[data-mov="${suyo[1]}"]`); if (x) x.classList.add("elegido"); }
   await mostrar(l);
@@ -909,11 +990,15 @@ async function elegir(que) {
   const gano = R.b.winner === "Tú";
   for (const id of ["r-yo", "r-ella"]) $(id).classList.add("vacia");
   $("r-juego").classList.add("entrada");
-  $("r-texto").textContent = gano ? (R.remoto ? `¡Has derrotado a ${R.rival}!` : "¡Has derrotado a Cintia, la Campeona!") : R.b.sides[1].pokemonLeft ? rota("caida", CAIDA) : "Habéis caído los dos a la vez. Qué barbaridad.";
-  if (gano) { vibrar([80, 50, 80, 50, 220]); SON.musica("victoria"); } else SON.para();
+  if (gano && R.b.nieve && !R.remoto) await seVa(R);
+  if (P.R !== R || P.cargando) return;
+  $("r-texto").textContent = gano ? (R.remoto ? `¡Has derrotado a ${R.rival}!` : suRival(R.modo).cae) : R.ruta ? "Se te han caído todos los que has traído." : R.b.sides[1].pokemonLeft ? (numRival(R.modo) > 1 ? rota("caida" + numRival(R.modo), numRival(R.modo) === 2 ? CAIDA_2 : CAIDA_3) : rota("caida", CAIDA)) : "Habéis caído los dos a la vez. Qué barbaridad.";
+  if (gano) { vibrar([80, 50, 80, 50, 220]); SON.musica(R.ruta && !deRuta(R).campeon() ? "medalla" : "victoria"); } else SON.para();
   await espera(1700);
-  if (gano && R.reglas >= 5 && R.modo === "tope") contar(PENSADOR === false || navigator.deviceMemory <= 2 ? "gana-sin-pensar" : "gana-pensando");      // 25/12: cuántos ganan sin la Cintia nueva por el móvil que tienen
-  if (P.R === R) acabar(gano);
+  if (gano && R.reglas >= 5 && baseDe(R.modo) === "tope") contar(PENSADOR === false || navigator.deviceMemory <= 2 ? "gana-sin-pensar" : "gana-pensando");      // 25/12: cuántos ganan sin la Cintia nueva por el móvil que tienen
+  if (P.R === R) try { (R.ruta ? deRuta(R).cartel : acabar)(gano); } catch (e) {      // 30/12: que un fallo al montar el cartel no deje a nadie atascado: el resultado ya está apuntado
+    console.error(e); contar("cartel-roto"); dialogoRapido(gano ? "¡Has ganado!" : "Has perdido", "El resultado está guardado.", [[gano ? "Otra vez" : "Revancha", "oro", () => { if (R.ruta) cerrarRapido(); else revancha(); }], ["Salir", "", () => cerrarRapido()]]);
+  }
 }
 // Con el combate ya decidido, salir o reiniciar llevan al cartel final en vez de dejarte sin él
 function irAlFinal() { P.alFinal = true; if (P.saltar) P.saltar(); }
@@ -922,6 +1007,7 @@ function irAlFinal() { P.alFinal = true; if (P.saltar) P.saltar(); }
 // Vale mientras el equipo sea el mismo: con el equipo nuevo del día, el combate viejo ya no cuenta.
 const GUARDADO = "reto-cintia-rapido-combate";
 function guardarCombate(R) {
+  if (R.ruta) return deRuta(R).guarda(R);
   if (R.b.ended) return borrarCombate();
   try {
     ALMACEN.setItem(GUARDADO, JSON.stringify({ v: 1, hoy, modo: P.modo, eq: P.eq, equipo: P.equipo, semilla: R.semilla, reglas: R.reglas, hechos: R.hechos, huella: huella(R), sorteo: P.sorteo, reto: P.reto, quedan: R.b.sides.map((s) => s.pokemonLeft) }));
@@ -930,13 +1016,13 @@ function guardarCombate(R) {
 }
 // El mismo combate abierto en dos pestañas: manda la última donde se ha tocado, y la otra se aparta sin apuntar nada
 function enOtraPestana(R) {
-  if (P.guardado !== R) return false;
+  if (R.ruta) return deRuta(R).otra(R); if (P.guardado !== R) return false;
   const g = combateGuardado();
-  if (g && String(g.semilla) === String(R.semilla) && g.hechos.length === R.hechos.length) return false;
+  if (g && String(g.semilla) === String(R.semilla) && g.hechos.length === R.hechos.length - (R.sobra || 0)) return false;
   cerrarRapido(); avisar("Ese combate lo has seguido en otra pestaña. Aquí tienes cómo está ahora.", true); $("rapido").scrollIntoView({ block: "start" });
   return true;
 }
-const borrarCombate = () => ALMACEN.removeItem(GUARDADO);
+const borrarCombate = () => (P.R && P.R.ruta ? deRuta(P.R).suelta() : ALMACEN.removeItem(GUARDADO));
 function combateGuardado() {
   try { const g = JSON.parse(ALMACEN.getItem(GUARDADO)); if (g && g.v === 1 && g.hoy === hoy && NOMBRE_CORTO[g.modo]) return g; } catch (e) {}
   return null;
@@ -967,7 +1053,7 @@ async function motorListo(tope) {
   } finally { relojes.forEach((x) => { clearTimeout(x); clearInterval(x); }); }
 }
 // 26/12: a alguien le empezó un combate sin club.js (aún bajando, o cortado por la red). Antes de empezar se mira que estén todas las piezas y la que falte se pide otra vez
-const PIEZAS = { "rapido_nombres.js": () => typeof NOMBRES_ES === "object" && "function", "victoria.js": () => typeof guardarVictoria, "club.js": () => typeof vestirCombate, "presumir.js": () => typeof cartelPresumir, "carta.js": () => typeof ponerCarta, "cuenta.js": () => typeof abreCuenta, "ligas.js": () => typeof cartelLiga, "volver.js": () => typeof ofertaModo };
+const PIEZAS = { "rapido_nombres.js": () => typeof NOMBRES_ES === "object" && "function", "contrincantes.js": () => typeof CONTRAS === "object" && "function", "rival2_equipo.js": () => typeof EQUIPO_2 === "object" && "function", "rival3_equipo.js": () => typeof EQUIPO_3 === "object" && "function", "rival2_alturas.js": () => typeof ALTURAS_2 !== "undefined" && "function", "victoria.js": () => typeof guardarVictoria, "club.js": () => typeof vestirCombate, "presumir.js": () => typeof cartelPresumir, "carta.js": () => typeof ponerCarta, "cuenta.js": () => typeof abreCuenta, "ligas.js": () => typeof cartelLiga, "volver.js": () => typeof ofertaModo };
 async function piezasListas() {
   const faltan = () => Object.keys(PIEZAS).filter((f) => { try { return PIEZAS[f]() !== "function"; } catch (e) { return true; } });
   if (!faltan().length) return;
@@ -1000,9 +1086,9 @@ async function seguirCombate() {
     Object.assign(P, { modo: g.modo, eq: g.eq, equipo: g.equipo, sorteo: g.sorteo || null, reto: g.reto || null, R: null });
     const R = rehacerCombate(g);
     Object.assign(P, { R, guardado: R, ver: {}, visto: {}, ocupado: true, clima: null, campo: null, roto: false });
-    document.querySelector(`input[name=rmodo][value=${g.modo}]`).checked = true;
+    marcaModo(g.modo);
     P.callado = true;                                  // se repasa todo sin enseñarlo: ataques y habilidades vistas, y el clima
-    for (const l of novedades(R)) { frase(l); mirarHabilidad(l); if (l[0] === "move") apuntarVisto(l[1], l[2]); }
+    for (const l of novedades(R)) { alDia(l, frase(l)); mirarHabilidad(l); if (l[0] === "move") apuntarVisto(l[1], l[2]); }
     P.callado = false;
     traerSprites(R);
     abrirPantalla(intentosHoy(claveLocal())); avisar(""); ponerClima();      // revisión 21/12: el clima, con la escena ya a la vista (si no, medía 0)
@@ -1025,8 +1111,9 @@ async function seguirCombate() {
 function cargando(si, texto) {
   P.cargando = si;
   for (const id of ["r-jugar", "r-seguir", "ir-rapido", "reto-ir"]) { $(id).disabled = si; }
-  if (si) { avisar(texto); $(RETO ? "reto-aviso" : "ir-rapido-aviso").textContent = texto; return (P.vez = (P.vez || 0) + 1); }
-  $("ir-rapido-aviso").textContent = $("reto-aviso").textContent = "";
+  if (si && texto && !RETO) $("ir-rapido").textContent = texto;      // 31/12: con mala red, el aviso de abajo no se veía y el botón parecía muerto
+  if (si) { avisar(RETO ? "" : texto); if (RETO) $("reto-aviso").textContent = texto; return (P.vez = (P.vez || 0) + 1); }
+  $("ir-rapido-aviso").textContent = $("reto-aviso").textContent = ""; if (DIA) pintarIntentos();
 }
 
 // ---------- empezar, salir y resultado ----------
@@ -1036,16 +1123,25 @@ let trasNombre = null;
 const moteAuto = () => /^Entrenador\d{4}$/.test(nombreGuardado());
 function nombreSiFalta() { if (!nombreGuardado()) { const n = `Entrenador${1000 + Math.floor(Math.random() * 9000)}`; ALMACEN.setItem("reto-cintia-nombre", n); if ($("nombre")) $("nombre").value = n; } }
 function pedirNombre(luego, cambia, boton) {
-  const d = $("r-pide"); trasNombre = luego; $("r-pide-mal").textContent = ""; $("r-pide-nombre").value = nombreGuardado(); $("r-pide-si").textContent = boton || (cambia ? "Guardar" : "A por Cintia"); $("r-pide-no").textContent = cambia ? "Dejarlo como está" : "Ahora no";
+  const d = $("r-pide"); trasNombre = luego; $("r-pide-mal").textContent = ""; $("r-pide-nombre").value = nombreGuardado(); $("r-pide-si").textContent = boton || (cambia ? "Guardar" : `A por ${elRival().n}`); $("r-pide-no").textContent = cambia ? "Dejarlo como está" : "Ahora no";
   if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
   $("r-pide-nombre").focus(); if (!cambia) contar("nombre-pedido");
   porAdelantado();                                     // mientras lo escribe, se va cargando el combate
 }
 function cerrarNombre() { const d = $("r-pide"); if (d.close) d.close(); else d.removeAttribute("open"); }
-const NOMBRE_CORTO = { tope: "Renclot", aleatorio: "Aleatorio", normal: "Normal", lloron: "Llorón" };
-const alAzar = (m) => m === "aleatorio" || m === "lloron";      // modos con equipo nuevo en cada intento
+const NOMBRE_CORTO = { tope: "Renclot", aleatorio: "Aleatorio", normal: "Normal", lloron: "Llorón", tope2: "Renclot", aleatorio2: "Aleatorio", normal2: "Normal", tope3: "Renclot", aleatorio3: "Aleatorio", normal3: "Normal" };
+const contraQuien = (m) => conQuien("contra", numRival(m));      // con Cintia no se dice: es lo de siempre
+const alAzar = (m) => baseDe(m) === "aleatorio" || m === "lloron";      // modos con equipo nuevo en cada intento
 const ganadas = (m) => (typeof loMio === "function" ? ((loMio().dias[hoy] || {})[m] || {}).w || 0 : 0);      // club.js llega después: en un móvil lento puede no estar aún      // victorias de hoy en ese modo
-const modoElegido = () => document.querySelector("input[name=rmodo]:checked").value;
+const modoElegido = () => conRival(document.querySelector("input[name=rmodo]:checked").value);
+// Pone el modo y, con él, su rival (combates guardados y retos por enlace)
+function marcaModo(m) { if (numRival(m) !== RIVAL_ES) ponRival(numRival(m), false); (document.querySelector(`input[name=rmodo][value=${baseDe(m)}]`) || document.querySelector("input[name=rmodo][value=tope]")).checked = true; }
+// Lo que es cada modo y cómo lo llevas hoy, debajo del botón: solo el del elegido
+function pintaModoQue() {
+  const s = document.querySelector("input[name=rmodo]:checked").nextElementSibling, p = s.querySelector("small");
+  const azar = /aleatorio|lloron/.test(RK("rmodo")); $("con-que").textContent = azar ? "con lo que te toque" : diaElegido() ? `con mi equipo del Día ${diaElegido()}` : ESPECIAL ? `con ${ESPECIAL}` : "con mi equipo de hoy"; $("especial").classList.toggle("no", azar || !!diaElegido()); if (typeof verAntes === "function") verAntes();
+  $("modo-que").innerHTML = `${s.querySelector(".que").textContent}${p && !p.hidden ? ` <b>${p.textContent}.</b>` : ""}`;
+}
 const cuantos = (n) => `${n} ${n === 1 ? "intento" : "intentos"}`;
 function pintarIntentos() {
   const m = modoElegido(), n = intentosHoy("rapido-" + m), gano = ALMACEN.getItem(`reto-cintia-gano-${hoy}-rapido-${m}`) === "1";
@@ -1053,28 +1149,28 @@ function pintarIntentos() {
   $("r-intentos").textContent = n ? `Hoy llevas ${cuantos(n)} en modo ${NOMBRE_CORTO[m]}${gano ? (ganadas(m) > 1 ? ` y le has ganado ${ganadas(m)} veces` : " y ya le has ganado") : ""}.` : "";
   const g = combateGuardado();
   $("r-medias").hidden = !g;
-  if (g) $("r-medias-texto").innerHTML = `<b>Tienes un combate a medias ${g.reto ? `del reto de ${esc(g.reto.de)}` : `en modo ${NOMBRE_CORTO[g.modo]}`}.</b> A ti ${g.quedan[0] === 1 ? "te queda 1" : `te quedan ${g.quedan[0]}`} y a Cintia ${g.quedan[1] === 1 ? "le queda 1" : `le quedan ${g.quedan[1]}`}.<span class="r-medias-eq">${g.eq.map((p) => `<img src="${sprite(p.especie)}" alt="${esc(NOMBRES_ES.pokemon[p.especie])}">`).join("")}</span>`;
-  $("r-jugar").textContent = g ? "Rendirme y empezar otra" : n ? "Otra vez" : "A por Cintia";
-  $("r-jugar").className = "boton " + (g ? "linea" : "oro");
-  // 30/12: a un amigo de Pau se le quedó puesto Normal y «Jugar ya» no lo decía. Si no es Renclot, el botón dice el modo y se vuelve de un toque
-  const otro = g ? (g.reto ? "tope" : g.modo) : m, nm = NOMBRE_CORTO[otro];
-  $("ir-rapido").textContent = g ? (otro === "tope" ? "Seguir mi combate" : `Seguir en modo ${nm}`) : otro !== "tope" ? `Jugar en modo ${nm}` : n ? "Otra vez contra Cintia" : "Jugar ya";
-  $("ir-modo").hidden = !!g || otro === "tope"; $("ir-modo").firstChild.data = `Tienes puesto el modo ${nm}. `;
-  const bajo = document.querySelector(".jugar-ya > p:last-child"); if (bajo) bajo.hidden = otro !== "tope" && /Empiezas en modo/.test(bajo.textContent);
+  if (g) $("r-medias-texto").innerHTML = `<b>Tienes un combate a medias ${g.reto && g.reto.pasado ? `con el equipo del Día ${g.reto.dia}${contraQuien(g.modo)}` : g.reto ? `del reto de ${esc(g.reto.de)}` : `en modo ${NOMBRE_CORTO[g.modo]}${contraQuien(g.modo)}`}.</b> A ti ${g.quedan[0] === 1 ? "te queda 1" : `te quedan ${g.quedan[0]}`} y a ${suRival(g.modo).n} ${g.quedan[1] === 1 ? "le queda 1" : `le quedan ${g.quedan[1]}`}.<span class="r-medias-eq">${g.eq.map((p) => `<img src="${spriteDe(p.especie, g.modo)}" alt="${esc(NOMBRES_ES.pokemon[p.especie])}">`).join("")}</span>`;
+  $("r-jugar").hidden = !g; $("r-jugar").textContent = g && !g.reto && numRival(g.modo) !== RIVAL_ES ? `Dejarlo y jugar contra ${elRival().n}` : "Rendirme y empezar otra"; pintaModoQue();      // 28/12: un solo sitio para jugar, la portada. Este botón, solo con un combate a medias
+  // 30/12: a un amigo de Pau se le quedó puesto Normal y «Jugar ya» no lo decía. Si no es Renclot, el botón dice el modo
+  const otro = g ? (g.reto ? "tope" : g.modo) : m, enEse = baseDe(otro) === "tope" ? "" : ` en modo ${NOMBRE_CORTO[otro]}`;
+  $("ir-rapido").textContent = g ? (numRival(g.modo) !== RIVAL_ES ? `Seguir contra ${suRival(g.modo).n}${enEse.replace(" modo", "")}` : enEse ? `Seguir${enEse}` : "Seguir mi combate") : enEse ? `${n ? "Otra vez" : "Jugar"}${enEse}` : n ? `Otra vez contra ${elRival().n}` : "Jugar ya"; if (diaElegido()) $("ir-rapido").textContent = sigueDia(g) ? "Seguir mi combate" : `Jugar el Día ${diaElegido()}`; $("sin-nada").hidden = !!nombreGuardado();
+  if (sinAbrir()) $("ir-rapido").textContent = cuandoAbre(); if (!P.cargando) $("ir-rapido").disabled = sinAbrir();
   botonReto();
 }
 // Va al mismo registro con su propio nombre de evento («rapido-victoria»), para que no se mezcle con el ranking del Platino real
 const EN_PRUEBAS = EN_CASA;                            // en mi ordenador no se cuentan visitas, y el registro es el de pruebas (app.js)
 // La derrota lleva a cuántos le tumbaste («rapido-derrota-4»). Con el equipo al azar de un colega va como modo «reto»: no entra en el ranking,
 // que si no bastaría con pasarse un enlace con seis legendarios.
-function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (RIVAL[m] && /^(intento|victoria|derrota-[0-6])$/.test(evento)) { const antes = evento !== "intento" && P.puntosAntes && P.puntosAntes.m === m ? tras(m, P.puntosAntes.p, "intento") : misPuntos(m); if (evento === "intento" || antes !== null) { if (evento === "intento") P.puntosAntes = { m, p: antes ?? 1000 }; ponPuntos(m, tras(m, antes ?? 1000, evento)); } } if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
-const conSuEquipo = () => !!P.reto && alAzar(P.modo);
-const claveLocal = () => "rapido-" + (conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
+function apuntar(evento) { const m = conSuEquipo() ? "reto" : P.modo; apuntaMio(evento, m); if (m === "reto" && evento !== "intento") sumaPartida(false); else if (RAPIDO_ABIERTO && m !== "reto" && /^(victoria|derrota-)/.test(evento)) sumaMia(evento === "victoria" && baseDe(m) === "tope"); if (RIVAL[m] && /^(intento|victoria|derrota-[0-6])$/.test(evento)) { const antes = evento !== "intento" && P.puntosAntes && P.puntosAntes.m === m ? tras(m, P.puntosAntes.p, "intento") : misPuntos(m); if (evento === "intento" || antes !== null) { if (evento === "intento") P.puntosAntes = { m, p: antes ?? 1000 }; ponPuntos(m, tras(m, antes ?? 1000, evento)); } } if (RAPIDO_ABIERTO) registrar("rapido-" + evento, m); if (!EN_PRUEBAS) contar(`rapido-${evento.replace(/-\d$/, "")}-${m}`); }
+const deAntes = () => !!(P.reto && P.reto.pasado), diaDe = () => (deAntes() ? P.reto.dia : DIA.dia);
+const diaElegido = () => (typeof OTRODIA === "object" && DIA && OTRODIA.dia && OTRODIA.dia < DIA.dia && RK("rmodo") === "tope" ? OTRODIA.dia : 0);      // el de la tira de días, o 0 si es hoy
+const conSuEquipo = () => !!P.reto && (alAzar(P.modo) || deAntes()), colega = () => (P.reto && P.reto.de ? P.reto : null);      // 30/12: el equipo de un día anterior tampoco cuenta (dias_pasados.js)
+const claveLocal = () => "rapido-" + (deAntes() ? `dia-${P.reto.dia}-${P.modo}` : conSuEquipo() ? "reto-" + P.reto.codigo : P.modo);      // intentos y récord, aparte para cada reto
 function dialogoRapido(titulo, texto, botones, extra = "") {
   $("r-hoja-dentro").className = ""; $("r-hoja-dentro").innerHTML = `<h2>${titulo}</h2><p>${texto}</p>${extra}`;
   for (const [t, clase, f] of botones) {
     const b = document.createElement("button");
-    b.className = "boton " + clase; b.textContent = t; b.onclick = () => { cerrarHoja(); f(); };
+    b.className = clase === "rinde" ? "enlace rinde" : "boton " + clase; b.textContent = t; b.onclick = () => { cerrarHoja(); f(); };
     $("r-hoja-dentro").append(b);
   }
   P.hoja = 0; $("r-hoja").hidden = false; detras(true); $("r-hoja").querySelector(".boton").focus({ preventScroll: true }); $("r-hoja-dentro").scrollTop = 0;
@@ -1085,6 +1181,7 @@ const EQUIPOS = {};
 // 27/12: el equipo viene dentro de hoy.json («pk»). GitHub guarda cada archivo hasta 10 min por su cuenta y, al cambiar el día, llegaba el día nuevo con la partida vieja
 const equipoJunto = (m) => { const q = DIA && DIA.pk && DIA.pk[m === "normal" ? "normal" : "tope"]; return q && q.length === DIA.equipo.length ? q.map((x) => leerPK4(b64(x), 0)) : null; };
 function traerEquipo(m) {
+  m = baseDe(m) === "normal" ? "normal" : "tope";      // el mismo equipo contra los dos rivales
   try { const eq = equipoJunto(m); if (eq && esDeHoy(eq)) return Promise.resolve(eq); } catch (e) {}      // si algo no cuadra, por el camino de siempre
   return EQUIPOS[m] || (EQUIPOS[m] = fresco(m === "normal" ? "hoy_normal.sav" : "hoy_tope.sav").then(async (r) => {
     if (!r.ok) throw new Error("no está el equipo de hoy");
@@ -1095,14 +1192,14 @@ function porAdelantado() {
   if (navigator.connection && navigator.connection.saveData) return;      // quien ahorra datos, solo si juega
   cargarMotor().catch(() => {});
   if (typeof NOMBRES_ES === "undefined") return;      // no ha bajado: se pide otra vez al empezar
-  const m = modoElegido(), cintia = NOMBRES_ES.cintia[DIFICULTAD[m].cintia];
-  cintia.forEach((p) => traerImg(sprite(p.especie)));
-  if (!alAzar(m)) traerEquipo(m).then((eq) => eq.forEach((p) => { traerImg(sprite(p.especie)); traerImg(spriteEspalda(p.especie)); }), () => {});
+  const m = modoElegido(), cintia = suEquipo(m);
+  cintia.forEach((p) => traerImg(spriteDe(p.especie, m)));
+  if (!alAzar(m)) traerEquipo(m).then((eq) => eq.forEach((p) => { traerImg(spriteDe(p.especie, m)); traerImg(espaldaDe(p.especie, m)); }), () => {});
 }
 // Solo se espera a los dos que salen primero; los demás llegan mientras se juega
 const traerSprites = (R) => Promise.all(R.b.sides.flatMap((s, k) => s.pokemon.map((p) => {
   if (p.oculto) return null;                           // remoto: del rival, los que aún no han salido no se conocen
-  const d = [traerImg(sprite(p.species.num)), k ? null : traerImg(spriteEspalda(p.species.num))];
+  const d = [traerImg(spr(p.species.num, R)), k ? null : traerImg(sprEspalda(p.species.num, R))];
   return p.isActive ? Promise.all(d) : null;
 })));
 // En Aleatorio solo llevan objeto tres de los seis (Pau, 17/12), sin repetir y con una roca de clima como mucho. Sale del sorteo: en un reto, el colega lleva los mismos.
@@ -1140,14 +1237,14 @@ const ELIGE_ABRE = false;      // 25/12 (Pau): sin preguntar con quién abres; a
 async function elegirPrimero(eq, equipo) {
   const R = crearCombate(eq, "tope"), j = $("r-juego"); R.muestra = true;      // solo para enseñar las fichas: ni se guarda ni se apunta
   Object.assign(P, { modo: "tope", eq, equipo, R, ver: {}, visto: {}, clima: null, campo: null, roto: false }); ponerClima();
-  await Promise.all(eq.map((p) => traerImg(spriteEspalda(p.especie))));
+  await Promise.all(eq.map((p) => traerImg(sprEspalda(p.especie))));
   if (P.R !== R) return -1;
   let cual = Math.max(0, eq.findIndex((p) => String(p.especie) === ALMACEN.getItem(ABRE())));
   avisar(""); abrirPantalla();
   j.classList.remove("mira"); j.classList.add("cambia", "abre"); $("r-texto").textContent = "¿Con quién abres?"; { const x = $("r-num").querySelector("small"); if (/^Intento/.test(x.textContent)) x.textContent = `Intento ${intentosHoy(claveLocal()) + 1}`; }
   const pintar = (foco) => {
     const im = $("r-yo").querySelector(".sprite"); vestir("p1", eq[cual].especie); im.style.visibility = ""; im.alt = ""; im.classList.remove("fuera", "ko");
-    $("r-ataques").innerHTML = R.b.sides[0].pokemon.map((p, i) => `<button class="r-saca${i === cual ? " este" : ""}" data-abre="${i}" aria-pressed="${i === cual}"><img src="${sprite(p.baseSpecies.num)}" alt=""><span><b>${esc(p.name)}</b><span class="tipos">${p.getTypes().map(chipTipo).join("")}</span><small>${i === cual ? "Ver ficha" : ""}</small></span></button>`).join("")
+    $("r-ataques").innerHTML = R.b.sides[0].pokemon.map((p, i) => `<button class="r-saca${i === cual ? " este" : ""}" data-abre="${i}" aria-pressed="${i === cual}"><img src="${spr(p.baseSpecies.num, undefined, 1)}" alt=""><span><b>${esc(p.name)}</b><span class="tipos">${p.getTypes().map(chipTipo).join("")}</span><small>${i === cual ? "Ver ficha" : ""}</small></span></button>`).join("")
       + `<button class="r-va" data-va="1">Abrir con ${esc(R.b.sides[0].pokemon[cual].name)}</button>`;
     $("r-ataques").querySelector(foco ? ".este" : ".r-va").focus({ preventScroll: true });
   };
@@ -1159,34 +1256,36 @@ async function elegirPrimero(eq, equipo) {
 }
 async function empezarRapido(reto = null) {
   if (P.cargando || entrandoVs()) return;
+  if (sinAbrir(numRival(reto ? reto.modo : modoElegido()))) { const t = `${suRival(reto ? reto.modo : modoElegido()).n} ${cuandoAbre().replace("Abre", "abre")}, con el equipo nuevo.`; avisar(t); $("reto-aviso").textContent = t; return; }
   if (typeof antesDeJugarVs === "function" && antesDeJugarVs(() => empezarRapido(reto))) return;      // 27/12 (Pau): si te han retado, sale antes que la revancha
   SON.abrir();
   nombreSiFalta();
-  const vez = cargando(true, "Buscando a Cintia…"), modo = reto ? reto.modo : modoElegido();
+  const vez = cargando(true, `Buscando a ${suRival(reto ? reto.modo : modoElegido()).n}…`), modo = reto ? reto.modo : modoElegido();
   try {
     await Promise.all([motorConTope(), diaAlDia()]);
-    if (modo === "aleatorio" && !reto) setTimeout(() => { if (!hayDias("semana")) traeDias("semana"); }, 3000);      // para enseñar tus trofeos de la semana al acabar
+    if (baseDe(modo) === "aleatorio" && !reto) setTimeout(() => { if (!hayDias("semana")) traeDias("semana"); }, 3000);      // para enseñar tus trofeos de la semana al acabar
     let eq, equipo, sorteo = null;
     if (alAzar(modo) && (!reto || reto.sorteo.v === 4)) {      // 18/12 (Pau): sets de Showdown, los seis con objeto y nivel según lo fuerte que es cada uno
       const e = sorteo = reto ? reto.sorteo : sorteo4();
       if (!e.ids.every((i, k) => ALEA4[i] && formasDe(i)[e.variantes[k]])) throw new Error("ese reto no vale");
-      eq = e.ids.map((i, k) => pokeDe4(i, e.variantes[k], modo === "aleatorio" ? BAJA_ALEATORIO : 0)); equipo = eq.map(fichaDe4);
+      eq = e.ids.map((i, k) => pokeDe4(i, e.variantes[k], baseDe(modo) === "aleatorio" ? BAJA_ALEATORIO : 0)); equipo = eq.map(fichaDe4);
     } else if (alAzar(modo)) {      // los retos de antes del 18/12, con su equipo de entonces
       const pokes = await cargarPokes(), esp = mapas(SIM.Dex.forFormat("gen4customgame")).especie;
       const vale = (p, i) => !esp.get(i + 1).nfe, e = sorteo = reto ? reto.sorteo : equipoAleatorio(pokes, vale);
       if (reto && !e.ids.every((i) => vale(pokes[i], i))) throw new Error("ese reto no vale");      // últimas evoluciones de la 4.ª gen. y los que no evolucionan
       eq = e.ids.map((i, k) => leerPK4(b64(pokes[i]["80"][e.variantes[k]][0]), 0)); equipo = fichaAleatoria(pokes, e);
-      if (modo === "aleatorio") eq = soloAlgunos(eq, e);      // en Llorón, los seis
+      if (baseDe(modo) === "aleatorio") eq = soloAlgunos(eq, e);      // en Llorón, los seis
+    } else if (reto && reto.pasado) { eq = await traerDia(reto.dia); equipo = [];
     } else {
       eq = await traerEquipo(modo);
-      if (!esDeHoy(eq)) { delete EQUIPOS[modo]; await diaAlDia(true); eq = await traerEquipo(modo); }      // han subido el equipo nuevo con la página abierta
-      if (!esDeHoy(eq)) { delete EQUIPOS[modo]; contar("rapido-equipo-mal"); throw new Error("equipo mal"); }      // 19/12 (Pau): nunca con otro equipo que el del día
+      if (!esDeHoy(eq)) { for (const k in EQUIPOS) delete EQUIPOS[k]; await diaAlDia(true); eq = await traerEquipo(modo); }      // han subido el equipo nuevo con la página abierta
+      if (!esDeHoy(eq)) { for (const k in EQUIPOS) delete EQUIPOS[k]; contar("rapido-equipo-mal"); throw new Error("equipo mal"); }      // 19/12 (Pau): nunca con otro equipo que el del día
       equipo = DIA.equipo;
       if (reto && reto.dia !== DIA.dia) { if (RETO) pintarReto(); cerrarRapido(); return; }      // el equipo del día ya es otro
     }
     if (P.vez !== vez) return;                         // se ha ido mientras cargaba
     eq = eq.map((p) => (p.set ? p : { ...p, nivel: DIFICULTAD[modo].nivel }));      // los de Showdown traen su nivel
-    if (ELIGE_ABRE && modo === "tope" && reglasDe(modo) >= 5) {      // 24/12 (Pau): en modo Renclot, antes de cada combate, con quién abres; desde el equipo del 25/12
+    if (ELIGE_ABRE && !(reto && reto.pasado) && baseDe(modo) === "tope" && reglasDe(modo) >= 5) {      // 24/12 (Pau): en modo Renclot, antes de cada combate, con quién abres; desde el equipo del 25/12
       const dia = hoy, t0 = Date.now(), medias = () => String((combateGuardado() || {}).semilla), antes = medias(), k = await elegirPrimero(eq, equipo);
       if (k < 0 || P.vez !== vez) return;
       if (medias() !== antes) return cerrarRapido();      // ha empezado otro en otra pestaña: no se le quita
@@ -1203,12 +1302,12 @@ async function empezarRapido(reto = null) {
     await traerSprites(R);
     if (P.R !== R) return;
     avisar("");
-    abrirRapido();
+    abrirRapido(); traeFantasma(P.reto);
   } catch (e) {
     console.error(e); contar("rapido-error"); contar("rapido-motivo-empezar-" + porQue(e));
     if (P.vez !== vez) return;
     cerrarRapido();
-    avisar(/reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : /motor tarda/.test(e.message) ? "Sigue cargando. Espera un poco y dale otra vez." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
+    avisar(/día mal/.test(e.message) ? "Ese día no ha cargado. Prueba otra vez en un rato." : /reto no vale/.test(e.message) ? "Ese reto no vale. Que te lo mande otra vez, o juega el de hoy." : /equipo mal/.test(e.message) ? "El equipo de hoy no ha cargado bien. Prueba otra vez en un rato." : /motor tarda/.test(e.message) ? "Sigue cargando. Espera un poco y dale otra vez." : "No se ha podido empezar. Mira tu conexión y prueba otra vez.", true); $("rapido").scrollIntoView({ block: "start" });
   } finally { cargando(false); }
 }
 // La página puede llevar horas abierta: antes de empezar se mira si ya hay equipo nuevo
@@ -1234,27 +1333,42 @@ async function diaAlDia(obligado) {
   if (antes && await webVieja()) { location.reload(); return new Promise(() => {}); }      // equipo nuevo con el código de ayer: no se juega así
   await arrancar();
   if (!hoy) throw new Error("no se sabe qué día es");
-  if (antes && antes !== hoy) document.querySelector("input[name=rmodo][value=tope]").checked = true;      // 30/12: equipo nuevo, otra vez en Renclot, aunque ayer acabaras en otro
+  if (antes && antes !== hoy) { document.querySelector("input[name=rmodo][value=tope]").checked = true; OTRODIA.dia = 0; }      // 30/12: equipo nuevo, otra vez Renclot y el de hoy, aunque ayer acabaras en otro
   if (antes && antes !== hoy) pintarIntentos();      // los de ayer y el combate a medias de ayer ya no valen
   if (antes && antes !== hoy || obligado) for (const m in EQUIPOS) delete EQUIPOS[m];
 }
 const esDeHoy = (eq) => eq.map((p) => p.especie).join() === DIA.equipo.map((p) => p.especie).join();
 function abrirPantalla(intento) {
   P.prisa = false; P.alFinal = false; P.abierto = performance.now(); cerrarMenu(); $("r-cae").classList.remove("sale");
-  const j = $("r-juego"); j.classList.remove("entrada", "vs"); j.classList.toggle("repe", !!P.repe);
+  const j = $("r-juego"); j.classList.remove("entrada", "vs", "ultima", "seva"); j.classList.toggle("repe", !!P.repe);
   for (const id of ["r-yo", "r-ella"]) { $(id).classList.add("vacia"); $(id).querySelector(".sprite").className = "sprite fuera"; }
   cerrarHoja(); $("r-ataques").innerHTML = ""; $("r-equipo").innerHTML = "";
-  if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); aparte(true); $("r-salir").focus({ preventScroll: true }); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
-  ponerTanteoCombate();
+  if (j.hidden) { j.hidden = false; document.documentElement.classList.add("jugando"); aparte(true); j.tabIndex = -1; j.focus({ preventScroll: true }); if (!(history.state && history.state.rapido)) history.pushState({ rapido: true }, ""); }
+  vestirRival(P.R); ponerTanteoCombate(); pintarPanel();
   P.fotos = P.fotos || ["gana", "pierde"].map((x) => Object.assign(new Image(), { src: `img/renclot_${x}.webp` }));      // la foto del cartel final, lista antes de que haga falta
-  SON.abrir(); SON.musica("cintia"); SON.preparar(P.R.b.sides.flatMap((s) => s.pokemon.filter((p) => !p.oculto).map((p) => p.species.num)));      // remoto: sin los ocultos
+  if (P.R.b.nieve) { arrecia(6 - P.R.b.sides[1].pokemonLeft); if (P.R.b.sides[1].pokemonLeft === 1) P.visto.ultima = true; } else delete $("r-escena").dataset.t;
+  SON.abrir(); if (intento !== "callada") SON.musica(P.R.remoto ? "cintia" : suRival(P.R.modo).musica); SON.preparar(P.R.b.sides.flatMap((s) => s.pokemon.filter((p) => !p.oculto).map((p) => p.species.num)));      // remoto: sin los ocultos
+}
+// La escena, con su rival: sala, suelos, su dibujo y la presentación. Contra un amigo, la de siempre
+function vestirRival(R) {
+  const k = R.remoto ? 1 : numRival(R.modo), r = R.remoto ? CONTRAS[1] : suRival(R.modo), j = $("r-juego"), pon = (sel, src) => { const i = j.querySelector(sel); if (!i || i.getAttribute("src") === src) return; let v = 0; i.onerror = () => { if (v++ < 3) setTimeout(() => { if (i.getAttribute("src") === src) i.src = src; }, 700 * v); }; i.style.visibility = "hidden"; i.onload = () => (i.style.visibility = ""); i.src = src; };      // si la red falla un momento, lo vuelve a pedir
+  j.classList.toggle("rival2", k === 2); j.classList.toggle("rival3", k === 3); j.classList.toggle("ruta", !!R.ruta); j.classList.toggle("evento", !!R.ev); $("r-escena").style.backgroundImage = R.ruta && r.sala ? `url(${r.sala})` : ""; for (const q of [".r-vs .ella", ".r-cae"]) j.querySelector(q).style.backgroundImage = R.ruta ? `url(${r.banda})` : "";
+  pon(".r-suelo-ella", r.sueloElla); pon(".r-suelo-yo", r.sueloYo); pon(".r-cintia", r.pie); pon(".r-vs .ella img", r.vs); j.querySelector(".r-vs .n1").textContent = r.n.toUpperCase(); if (!R.remoto) j.setAttribute("aria-label", `Combate contra ${r.n}`);
 }
 async function abrirRapido() {
-  const R = P.R, j = $("r-juego"), n = intentosHoy(claveLocal());
-  abrirPantalla(n); await vestirCombate(); if (P.R !== R) return;
-  $("r-texto").textContent = R.remoto ? `¡${R.rival} quiere luchar!` : "¡Cintia, la Campeona, quiere luchar!";
+  const R = P.R, j = $("r-juego"), n = R.ruta ? 1 : intentosHoy(claveLocal()); if (!R.remoto && !R.ruta && numRival(R.modo) !== RIVAL_ES) marcaModo(R.modo);      // si cambiaste de rival mientras cargaba, la página sigue al combate
+  const callada = !R.remoto && R.b.nieve && n <= 1;      // la primera subida del día a la cima: nieve, él y silencio. Las revanchas, como siempre
+  abrirPantalla(callada ? "callada" : n); await vestirCombate(); if (P.R !== R) return;
+  if (R.b.nieve) { P.clima = "Hail"; ponerClima(); } else if (!R.remoto && !R.ruta && R.b.field && R.b.field.weather === "sandstorm") { P.clima = "Sandstorm"; ponerClima(); }
+  if (!R.remoto) { pintarBotones(); bloquear(); }      // 28/12: tu equipo y tus ataques, apagados, desde el primer momento: antes, media pantalla en negro
+  const toque = new Promise((ok) => j.addEventListener("pointerdown", () => ok(true), { once: true }));
+  if (callada) {
+    j.classList.add("entrada", "sube"); $("r-texto").textContent = "......"; ponerBolas();
+    await Promise.race([new Promise((ok) => setTimeout(ok, 1700)), toque]); j.classList.remove("sube"); if (P.R !== R) return; SON.musica(suRival(R.modo).musica);
+  }
+  $("r-texto").textContent = R.remoto ? `¡${R.rival} quiere luchar!` : suRival(R.modo).entra;
   j.classList.add("entrada", "vs"); ponerBolas();
-  await Promise.race([espera(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : n > 1 ? 500 : 1900), new Promise((ok) => j.addEventListener("pointerdown", ok, { once: true }))]);      // la revancha, casi sin ceremonia; un toque la salta (18/12)
+  await Promise.race([espera(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : n > 1 ? 500 : 1900), toque]);      // la revancha, casi sin ceremonia; un toque la salta (18/12)
   j.classList.remove("entrada", "vs");
   if (P.R !== R) return;
   P.prisa = n > 1; pintarBotones(); bloquear();        // para ir leyendo tus ataques mientras salen
@@ -1266,33 +1380,36 @@ async function abrirRapido() {
 function cerrarRapido() {
   cerrarMini();
   tiempo("");                                          // revisión 21/12: el clima se para al salir del combate
-  if (P.prueba) { P.prueba = false; ponModo("tope"); }
+  if (P.prueba) { P.prueba = false; ponModo(conRival("tope")); }
   if (P.eligiendo) P.eligiendo.ok(-1);
   if (PENSADOR) { PENSADOR.terminate(); PENSADOR = null; piensaEn = ""; marcaPiensa(false); }      // al salir se cierra: su copia del motor ocupa memoria
   P.R = P.repe = P.pausa = null; if (P.sigue) P.sigue(); P.vez = (P.vez || 0) + 1; cerrarHoja(); pintarIntentos(); SON.para();
   if (P.saltar) P.saltar();
   if ($("r-juego").hidden) return;
   if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(() => { if ($("r-juego").hidden) verMarcador(); }, 600);
-  $("r-juego").hidden = true; document.documentElement.classList.remove("jugando"); aparte(false); if ($("comparte") && $("comparte").open) $("comparte").close();
+  $("r-juego").hidden = true; document.documentElement.classList.remove("jugando"); if (typeof pintaTotal === "function") pintaTotal(); aparte(false); if ($("comparte") && $("comparte").open) $("comparte").close();
   if (RANKING.length) verRanking(); if (typeof verLigas === "function") verLigas();      // lo que acabas de hacer ya sale en el ranking y en tu liga
   if (history.state && history.state.rapido) history.back();
+  if (typeof MUNDI !== "undefined") MUNDI.rival();      // que la escena de la portada vuelva a moverse
 }
 function salirRapido() {
   if (P.eligiendo || (P.R && P.R.muestra)) return cerrarRapido();              // aún no ha empezado: no hay nada que rendir
   if (P.R && P.R.remoto) return VS.salir();           // contra un amigo: rendirse o volver, en vs.js
   if (P.repe) return cerrarRapido();
+  if (P.R && P.R.ruta && !(P.R.b.ended && $("r-hoja").hidden)) return deRuta(P.R).sal();
   if (P.cargando && P.R && P.R.b.ended) return cerrarRapido();      // con mala red, entre un combate y otro
   if (P.R && P.R.b.ended && $("r-hoja").hidden) return irAlFinal();
   if (P.R && P.R.b.ended) return salirFinal();           // volver.js
   if (!P.R || P.roto) return cerrarRapido();
   if (enOtraPestana(P.R)) return;
-  const luego = combateGuardado() ? [["Guardar y salir", "linea", cerrarRapido]] : [];
+  if (!P.R.hechos.length) { borrarCombate(); return cerrarRapido(); }      // aún no has hecho nada: no hay nada que perder
+  const luego = combateGuardado() ? [["Guardar y salir", "guarda", cerrarRapido]] : [];
   dialogoRapido("¿Lo dejas?", luego.length ? "Si lo guardas, tu equipo te espera tal cual hasta que salga el equipo nuevo del día. Si te rindes, cuenta como perdido." : "Si te rindes, este combate cuenta como perdido.", [
     ["Seguir jugando", "oro", () => {}],
     ...luego,
     // 18/12: de 1.600 que tocaban Salir a mitad, 1.500 se rendían y se iban a la portada. Aquí se rinden y siguen jugando, sin pasar por ella.
-    ["Rendirme y empezar otra", "linea", () => { if (!P.R || P.cargando) return; cerrarHoja(); P.ocupado = true; bloquear(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); }],
-    ["Rendirme y salir", "linea", () => { const R = P.R; if (!R) return; if (R.hechos.length) { const n = resumenCombate(R).tumbados; apuntar("derrota-" + n); mejorDeHoy(n); } borrarCombate(); cerrarRapido(); if (R.hechos.length) ensenarRapido(false, R); }]]);
+    ["Rendirme y empezar otra", "rinde", () => { if (!P.R || P.cargando) return; cerrarHoja(); P.ocupado = true; bloquear(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); }],
+    ["Rendirme y salir", "rinde", () => { const R = P.R; if (!R) return; if (R.hechos.length) { const n = resumenCombate(R).tumbados; apuntar("derrota-" + n); mejorDeHoy(n); } borrarCombate(); cerrarRapido(); }]]);      // 31/12: al mapa, sin bajarte hasta la tarjeta de una derrota
   P.alCerrar = cerrarHoja;
 }
 // Reinicio: un toque pregunta en el propio botón y el segundo lo hace. Si aún no has atacado, a la primera.
@@ -1300,7 +1417,7 @@ let seguro = null;
 function quitarSeguro() { clearTimeout(seguro); seguro = null; $("r-otra").classList.remove("on"); $("r-otra").lastChild.textContent = "Reiniciar"; }
 function cerrarMenu() { $("r-menu").hidden = true; $("r-ajustes").setAttribute("aria-expanded", "false"); quitarSeguro(); }
 function reiniciar() {
-  if (!P.R || P.repe || P.cargando || !$("r-hoja").hidden || performance.now() - P.abierto < 1500) return;      // varios toques seguidos son uno
+  if (!P.R || P.repe || P.R.ruta || P.cargando || !$("r-hoja").hidden || performance.now() - P.abierto < 1500) return;      // varios toques seguidos son uno
   if (P.R.b.ended) return irAlFinal();
   if (P.roto) { cerrarMenu(); P.ocupado = true; bloquear(); $("r-texto").textContent = "Otra vez desde el principio…"; return revancha(); }      // 21/12: tras «El combate se ha roto» ya no hay guardado: no es de otra pestaña
   if (enOtraPestana(P.R)) return;
@@ -1316,7 +1433,7 @@ function reiniciar() {
 }
 function ensenarRapido(gano, R, ya = false) {
   const v = comoVas(gano, resumenCombate(R).tumbados), m = miPuesto(gano), p = m && m.corto ? m : porDelante(v);      // lo mejor que llevas hoy
-  tarjeta({ gano: v.gano, tumbados: v.n, modo: "rapido-" + P.modo, dia: DIA.dia, intentos: v.intentos, nombre: nombreGuardado(), delante: p ? p.corto : "", ya, carta: v.gano && gano ? cartaDe(R) : esCasi(gano, resumenCombate(R).tumbados) ? cartaCasi(R, resumenCombate(R).tumbados) : null, enlace: alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(v.gano, v.n) });
+  tarjeta({ gano: v.gano, tumbados: v.n, modo: "rapido-" + P.modo, dia: DIA.dia, intentos: v.intentos, nombre: nombreGuardado(), delante: p ? p.corto : "", ya, carta: v.gano && gano ? cartaDe(R) : gano ? null : cartaCasi(R, resumenCombate(R).tumbados), enlace: alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(v.gano, v.n) });
 }
 // 18/12 (Pau): mi cara cambia en cada tarjeta. Sacadas de las grabaciones de los retos (días 2 a 7); nunca la misma dos veces seguidas.
 // Por cada foto, a qué altura (%) va la cara: la tarjeta la recorta a 16:9 o a 3:1 y así nunca queda cortada. La primera es la de antes.
@@ -1330,22 +1447,23 @@ function caraAlAzar(gano) {
 }
 function cartelResumen(gano, deQuien = "Tu mejor Pokémon") {
   const { b } = P.R, r = resumenCombate(P.R), num = (k, n) => b.sides[k].pokemon.find((p) => p.name === n).baseSpecies.num;
-  const dato = (o, k, t, tumbo, nada) => (o ? `<div><img src="${sprite(num(k, o.n))}" alt=""><p>${t}<b>${esc(o.n)}</b>${o.ko ? `${tumbo} ${o.ko}` : nada}</p></div>` : "");
+  const dato = (o, k, t, tumbo, nada) => (o ? `<div><img src="${spr(num(k, o.n))}" alt=""><p>${t}<b>${esc(o.n)}</b>${o.ko ? `${tumbo} ${o.ko}` : nada}</p></div>` : "");
   return `<div class="r-resumen">
-    <div class="r-suyos">${b.sides[1].pokemon.map((p) => (r.vistos.has(p.name) ? `<img src="${sprite(p.baseSpecies.num)}" alt="${esc(p.name)}${p.fainted ? ", debilitado" : ""}" class="${p.fainted ? "caido" : ""}">` : '<img src="img/platino/ball.png" alt="No lo has visto" class="bola">')).join("")}</div>
+    <div class="r-suyos">${b.sides[1].pokemon.map((p) => `<span>${(r.vistos.has(p.name) ? `<img src="${spr(p.baseSpecies.num)}" alt="${esc(p.name)}${p.fainted ? ", debilitado" : ""}" class="${p.fainted ? "caido" : ""}">${gano || p.fainted ? "" : barra(p)}` : '<img src="img/platino/ball.png" alt="No lo has visto" class="bola">')}</span>`).join("")}</div>
     <div class="r-pareja">${dato(r.mejor, 0, deQuien, "tumbó a", "el que más daño hizo")}${dato(r.verdugo, 1, gano ? "Quien más guerra dio" : "Quien te barrió", "se llevó a", "el que más daño hizo")}</div></div>`;
 }
 const claveMejor = () => `reto-cintia-mejor-${hoy}-${claveLocal()}`;
-const mejorDeHoy = (n) => { if (n > Number(ALMACEN.getItem(claveMejor()) || 0)) ALMACEN.setItem(claveMejor(), String(n)); };
+const mejorDeHoy = (n) => { if (deAntes() && typeof apuntaAntes === "function") apuntaAntes(n); if (n > Number(ALMACEN.getItem(claveMejor()) || 0)) ALMACEN.setItem(claveMejor(), String(n)); };
 function apuntarFinal(R) {
   const gano = R.b.winner === "Tú", k = `reto-cintia-gano-${hoy}-${claveLocal()}`, n = 6 - R.b.sides[1].pokemonLeft;
-  const antes = miClub(); mejorDeHoy(n);
+  const antes = miClub(); mejorDeHoy(n); if (conSuEquipo() && !deAntes()) ganaPB("amigos", PB_VS.amigos[gano ? 0 : 1]);
   if (!gano) apuntar("derrota-" + n);
   else if (ALMACEN.getItem(k) !== "1" || (cuentanTodas(P.modo) && !P.reto)) {      // en Aleatorio (17/12), Normal y Llorón (18/12) cuentan todas
-    apuntar("victoria"); ALMACEN.setItem(k, "1"); if (P.modo === "tope" && !P.reto && hoy >= "2026-12-30" && R.b.sides[0].pokemonLeft > 0) apuntar("vivos-" + R.b.sides[0].pokemonLeft);      // 30/12 (Pau): desempata el ranking
-    if (P.modo === "tope" && R.reglas >= 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, "tope");      // solo la puede ver Renclot (victoria.js)
-    else if (P.modo === "aleatorio" && !P.reto && RAPIDO_ABIERTO && tengoCuenta() && P.sorteo && P.sorteo.v === 4) guardarVictoria(R, P.eq, "aleatorio", P.sorteo);      // 27/12: para comprobar los trofeos antes de dar el premio
+    apuntar("victoria"); ALMACEN.setItem(k, "1"); if (baseDe(P.modo) === "tope" && !P.reto && R.b.sides[0].pokemonLeft > 0) apuntar("vivos-" + R.b.sides[0].pokemonLeft);      // 30/12 (Pau): desempata el ranking
+    if (baseDe(P.modo) === "tope" && !deAntes() && R.reglas >= 3 && RAPIDO_ABIERTO) guardarVictoria(R, P.eq, P.modo);      // solo la puede ver Renclot (victoria.js)
+    else if (baseDe(P.modo) === "aleatorio" && !P.reto && RAPIDO_ABIERTO && tengoCuenta() && P.sorteo && P.sorteo.v === 4) guardarVictoria(R, P.eq, P.modo, P.sorteo);      // 27/12: para comprobar los trofeos antes de dar el premio
   }
+  else sumaPartida();      // ya le habías ganado hoy: para el ranking no, para las palizas sí
   P.premio = premioDelCombate(antes, R, gano);
   if (RAPIDO_ABIERTO && Date.now() - VISTO > 90000) setTimeout(() => { if ($("r-juego").hidden || !P.R || P.R.b.ended) verMarcador(); }, 4000);      // nunca a mitad del siguiente combate: daba tirones. Al salir se pone al día (cerrarRapido)
        // el ranking cambia cada minuto: no hace falta pedirlo en cada combate
@@ -1360,18 +1478,19 @@ function rota(monton, lista) {
   return lista[k];
 }
 function queDecir(gano, { tumbados: n, verdugo }) {
-  const m = P.modo, monton = gano ? (m === "lloron" ? "ganoLloron" : "gano") : n === 6 ? "empate" : n === 5 ? "uno" : n > 2 ? "casi" : n ? "algo" : "cero";
-  const mias = !gano && n < 5 && !conSuEquipo() && FINAL["en_" + m] || [], lista = [...FINAL[monton], ...mias].filter((t) => !(gano && m === "tope" && suResultado() === 6 && /Yo no puedo/.test(t[1])));      // 27/12: si yo también le he ganado hoy, no se dice que no puedo
-  const pon = (t) => t.replace("{n}", n).replace("{faltan}", 6 - n).replace("{verdugo}", verdugo ? verdugo.n : "Garchomp");
-  return rota(monton, lista).map(pon);
+  const m = baseDe(P.modo), rv = numRival(P.modo), F = rv > 1 ? { ...FINAL, ...(rv === 2 ? FINAL_2 : FINAL_3) } : FINAL, monton = gano ? (m === "lloron" ? "ganoLloron" : "gano") : n === 6 ? "empate" : n === 5 ? "uno" : n > 2 ? "casi" : n ? "algo" : "cero";
+  const mias = !gano && n < 5 && !conSuEquipo() && F["en_" + m] || [], lista = [...F[monton], ...mias].filter((t) => !(gano && m === "tope" && suResultado() === 6 && /Yo no puedo/.test(t[1])));      // 27/12: si yo también le he ganado hoy, no se dice que no puedo
+  const pon = (t) => t.replace("{n}", n).replace("{faltan}", 6 - n).replace("{verdugo}", verdugo ? verdugo.n : suRival(P.modo).peligro);
+  return rota(monton + (rv > 1 ? rv : ""), lista).map(pon);
 }
 // Manda el reto con tu resultado: el menú de compartir del móvil o, si no hay, al portapapeles
 async function retar(gano, tumbados, boton) {
   const azar = alAzar(P.modo), v = azar ? { gano, n: tumbados } : comoVas(gano, tumbados);      // con el equipo del día, lo mejor que llevas hoy
   contar("rapido-retar");
-  const r = P.reto || contestaA(), n = v.gano ? 6 : azar ? tumbados : v.n, otro = r && (r.gano ? 6 : r.n);
-  const empieza = !r ? (v.gano ? "Le he ganado a Cintia. A que tú no." : n ? `Le he tumbado ${n} de 6 a Cintia. A que no me superas.` : "Cintia me ha barrido, 0 de 6. Peor que yo no lo haces.") : r.tarde ? `${r.de}, te contesto con el equipo de hoy: ${n} de 6. Te toca.` : n > otro ? `${r.de}, te he superado: ${n} a ${otro}. Te toca.` : n < otro ? `${r.de}, me ganas ${otro} a ${n}. Dame la revancha.` : `${r.de}, empate a ${n}. Hay que desempatar.`;
-  return compartir(`${empieza}\n${textoPresumir(gano, tumbados, azar)}`, enlaceReto(v.gano, v.n), boton);
+  const r = colega() || contestaA(), n = v.gano ? 6 : azar ? tumbados : v.n, otro = r && (r.gano ? 6 : r.n);
+  const empieza = !r ? (v.gano ? `Le he ganado a ${rivalDe()}. A que tú no.` : n ? `Le he tumbado ${n} de 6 a ${rivalDe()}. A que no me superas.` : `${rivalDe()} me ha barrido, 0 de 6. Peor que yo no lo haces.`) : r.tarde ? `${r.de}, te contesto con el equipo de hoy: ${n} de 6. Te toca.` : n > otro ? `${r.de}, te he superado: ${n} a ${otro}. Te toca.` : n < otro ? `${r.de}, me ganas ${otro} a ${n}. Dame la revancha.` : `${r.de}, empate a ${n}. Hay que desempatar.`;
+  const c = await subeCombate(v), u = enlaceReto(v.gano, v.n);      // 29/12: con tu combate dentro
+  return compartir(`${empieza}\n${textoPresumir(gano, tumbados, azar)}`, c ? `${u}&v=${c}` : u, boton);
 }
 async function compartir(texto, enlace, boton, cuenta = "retar-enviado") {
   if (navigator.share) {
@@ -1392,30 +1511,32 @@ function acabar(gano) {
   const R = P.R, { tumbados } = resumenCombate(R), n = gano ? comoVas(true, 6).intentos : intentosHoy(claveLocal()), mejor = Number(ALMACEN.getItem(claveMejor()) || 0), yaGano = ALMACEN.getItem(`reto-cintia-gano-${hoy}-${claveLocal()}`) === "1", [titulo, texto] = queDecir(gano, resumenCombate(R));
   const van = cuentanTodas(P.modo) && !P.reto ? ganadas(P.modo) : 0, carta = gano && van < 2;      // a partir de la segunda del día en Aleatorio, el cartel corto: lo suyo es seguir
   P.alFinal = P.adios = false; const otroModo = ofertaModo(contarSeguidas(gano));
-  const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Esta no, pero hoy ya le ganaste una. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
+  const llevas = gano && van > 1 ? `Van ${van} hoy, en modo ${NOMBRE_CORTO[P.modo]}${contraQuien(P.modo)}. ` : gano ? `${n === 1 ? "A la primera" : `Te ha costado ${cuantos(n)}`}, en ${resumenCombate(R).turnos} ${resumenCombate(R).turnos === 1 ? "turno" : "turnos"}. ` : yaGano ? "Esta no, pero hoy ya le ganaste una. " : mejor > tumbados ? `Tu récord de hoy sigue en ${mejor}. ` : "";
   // 27/12: al ganar, el nombre va pegado a la carta: casi la mitad la compartía como «Entrenador1234»
   const mote = moteAuto() && !conSuEquipo() ? `<p class="r-mote">${PUNTOS[P.modo] && !tengoCuenta() ? "Te llamas" : gano ? "Sales como" : "Sales en el ranking como"} <b>${esc(nombreGuardado())}</b>. <button type="button" class="enlace" id="r-mote">Ponte tu nombre</button></p>` : "";
   const d = $("r-hoja-dentro"); d.className = "r-final";
   d.innerHTML = `<div class="r-foto"><img ${caraAlAzar(gano)} alt="" width="528" height="400"><b aria-label="Le has tumbado a ${gano ? 6 : tumbados} de 6">${gano ? 6 : tumbados}/6</b></div>
-    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${P.reto ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelPresumir(gano, tumbados, !carta) + mote : ""}
-      <div class="r-yt">${$("mi-short").hidden ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="${esc($("mi-short").querySelector("b").textContent)}"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
-        <p>${contraRenclot(gano, tumbados) || (gano ? "Cada día hay un equipo nuevo, y yo también me peleo con él." : rota("sigue", SIGUE))}</p>
+    <div class="r-fin"><h2>${titulo}</h2><p>${llevas}${texto}</p>${otroModo}${colega() ? `<p class="r-duelo">${contraReto(gano, tumbados)}</p>` : ""}${gano ? cartelResumen(gano) + cartelPresumir(gano, tumbados, !carta) + mote : ofertaCampeon() + resumenDerrota(tumbados) + mote}
+      ${gano ? cartelPremio(P.premio, otroModo ? "" : ofertaCampeon() || ofertaMeta() || ofertaRopa()) : ""}
+      <div class="r-yt">${!videoVale(numRival(P.modo)) ? "" : `<a class="r-yt-dia" data-yt="final-video" href="${esc($("mi-short").href)}" target="_blank" rel="noopener" aria-label="${esc(`${$("mi-short").querySelector("b").textContent}. ${$("mi-short-titulo").textContent}`)}"><img src="${esc($("mi-short-img").src)}" alt=""></a>`}
+        <p>${contraRenclot(gano, tumbados) || (gano ? (numRival(P.modo) === 3 ? "Cada día hay un equipo nuevo. Y él vuelve a la cueva a esperarte." : numRival(P.modo) === 2 ? "Cada día hay un equipo nuevo. Y él sigue ahí arriba, esperando." : "Cada día hay un equipo nuevo, y yo también me peleo con él.") : numRival(P.modo) === 3 ? rota("sigue3", SIGUE_3) : numRival(P.modo) === 2 ? rota("sigue2", SIGUE_2) : rota("sigue", SIGUE))}</p>
         <a class="boton yt" data-yt="final" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></div>
-      ${gano ? cartelPremio(P.premio, otroModo ? "" : ofertaCampeon() || ofertaMeta() || ofertaRopa()) : ofertaCampeon() + resumenDerrota(tumbados) + mote}
-      ${gano ? cartelResumen(gano) : ""}${!otroModo && laLiga() ? cartelLiga() : ""}
-      ${gano && P.premio && P.premio.racha ? cartelRacha() : ""}<p class="r-cuando">${!gano && (P.modo === "tope" || P.modo === "aleatorio") ? palizaNumero() : ""}Hoy llevas ${cuantos(n)} ${conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}`}.${gano && P.modo === "tope" ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
+      ${!otroModo && laLiga() ? cartelLiga() : ""}
+      ${gano && P.premio && P.premio.racha ? cartelRacha() : ""}<p class="r-cuando">${gano ? "" : palizaNumero()}Hoy llevas ${cuantos(n)} ${deAntes() ? `con el equipo del Día ${P.reto.dia}. No cuenta para el ranking` : conSuEquipo() ? `con el equipo de ${esc(P.reto.de)}. Aquí no cuenta para el ranking` : `en modo ${NOMBRE_CORTO[P.modo]}${contraQuien(P.modo)}`}.${gano && baseDe(P.modo) === "tope" && !deAntes() ? " Me guardo tu combate para ver cómo lo has hecho. Igual sale en un vídeo." : ""}</p></div>
     <div class="r-pie"></div>`;
   if ($("r-copiar")) $("r-copiar").onclick = () => compartirResultado(gano, tumbados);
   if ($("r-mote")) $("r-mote").onclick = () => pedirNombre(() => { const x = $("r-mote") && $("r-mote").parentNode; if (x && !moteAuto()) x.innerHTML = `Listo: ahora eres <b>${esc(nombreGuardado())}</b>.`; contar("mote-cambiado"); if (!x || moteAuto() || P.R !== R) return; if (carta) ponerCarta(R); else if (esCasi(gano, tumbados)) P.carta = cartaCasi(R, tumbados); }, true);      // 26/12: la imagen, con el nombre nuevo
   const ins = d.querySelector(".r-insta a"); if (ins) ins.onclick = () => contar("resultado-instagram");
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = f; pie.append(x); return x; };
-  const otra = () => pon(gano ? (van ? "A por otra" : "Otra vez") : "Revancha", "boton" + (carta ? "" : " oro"), () => { cerrarHoja(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); });
-  const reto = () => { const x = pon(P.reto || contestaA() ? `Contestar a ${(P.reto || contestaA()).de}` : "Que lo intente un amigo", "boton pasa", () => retar(gano, tumbados, x)); return x; };      // este no cierra el cartel
-  const presume = () => pon("Compartir mi victoria", "boton oro", async () => { contar("victoria-compartir"); const b = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 1500))]); (b ? mandaImagen : (x, ...y) => compartir(y[0], y[1], null, y[2]))(b, textoPresumir(true, 6), P.reto || alAzar(P.modo) && !P.sorteo ? WEB : enlaceReto(true, 6), "victoria-enviada"); });
-  if (carta) ponerCarta(R);
+  const otra = () => pon(gano ? (van ? "A por otra" : "Otra vez") : alAzar(P.modo) && !P.reto ? "Otro equipo" : "Revancha", "boton" + (carta ? "" : " oro"), () => { cerrarHoja(); $("r-texto").textContent = alAzar(P.modo) && !P.reto ? "Buscando otro equipo…" : "Otra vez desde el principio…"; revancha(); });
+  const reto = () => { const x = pon(colega() || contestaA() ? `Contestar a ${(colega() || contestaA()).de}` : "Retar a un amigo", "boton pasa", () => retar(gano, tumbados, x)); return x; };      // este no cierra el cartel
+  const presume = () => pon("Compartir mi victoria", "boton oro", async () => { contar("victoria-compartir"); const b = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 1500))]); (b ? mandaImagen : (x, ...y) => compartir(y[0], y[1], null, y[2]))(b, textoPresumir(true, 6), enlaceReto(true, 6), "victoria-enviada"); });
+  if (carta) ponerCarta(R); else P.carta = null;
   if (esCasi(gano, tumbados)) { P.carta = cartaCasi(R, tumbados); const b = $("r-casi"); if (b) b.onclick = async () => { contar("casi-compartir"); const x = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 2500))]); if (x) mandaImagen(x, textoPresumir(false, tumbados, true), alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(false, tumbados), "casi-enviada"); else compartirResultado(gano, tumbados); }; }
-  const primero = carta ? presume() : otra(); if (carta) otra(); else reto();      // en Aleatorio, lo primero es seguir sumando
-  if (carta) reto().className = "enlace"; else pon("Para mis historias", "enlace", () => { cerrarRapido(); ensenarRapido(gano, R, true); }); pon("Salir", "enlace", salirFinal);
+  const faltaHoy = (r) => ALMACEN.getItem(`reto-cintia-gano-${hoy}-rapido-${claveRival(baseDe(P.modo), r)}`) !== "1", elOtro = [1, 2].map((k) => (numRival(P.modo) + k - 1) % 3 + 1).find(faltaHoy), modoOtro = elOtro && claveRival(baseDe(P.modo), elOtro), porCaer = elOtro && carta && !P.reto && !conSuEquipo() && baseDe(P.modo) !== "lloron" && !R.remoto;      // 29/12: tras ganar a uno, el otro con el mismo equipo
+  const aPor = () => pon(`A por ${CONTRAS[elOtro].n}`, "boton", () => { contar("a-por-el-otro"); cerrarRapido(); ponRival(elOtro); marcaModo(modoOtro); setTimeout(() => $("ir-rapido").click(), 450); });
+  const conReto = carta && (colega() || contestaA()), primero = conReto ? reto() : carta ? presume() : otra(); if (conReto) { primero.className = "boton oro"; presume().className = "boton"; } else if (carta) porCaer ? aPor() : otra(); else reto();      // en Aleatorio, lo primero es seguir sumando
+  if (carta) { if (porCaer || conReto) otra().className = "enlace"; if (!conReto) reto().className = "enlace"; } else { const x = pon("Mi tarjeta", "enlace", async () => { contar("tarjeta-final"); x.disabled = true; if (!P.carta) P.carta = gano ? cartaDe(R) : cartaCasi(R, tumbados); const b = await Promise.race([P.carta, new Promise((ok) => setTimeout(ok, 6000, null))]); x.disabled = false; if (b) mandaImagen(b, textoPresumir(gano, tumbados, !gano), alAzar(P.modo) || conSuEquipo() ? WEB : enlaceReto(gano, tumbados), "tarjeta-enviada"); else compartirResultado(gano, tumbados); }); } pon("Salir", "enlace", salirFinal);
   P.hoja = 0; $("r-hoja").hidden = false; detras(true); d.scrollTop = 0; primero.focus({ preventScroll: true });
   d.style.pointerEvents = "none"; setTimeout(() => (d.style.pointerEvents = ""), 450);      // quien venía tocando para ir rápido no pulsa nada sin querer
 }
@@ -1424,18 +1545,18 @@ function ponerNombre(n) { ALMACEN.setItem("reto-cintia-nombre", n); $("nombre").
 // ---------- retos entre colegas ----------
 // El enlace lleva el modo, cómo quedó quien reta y, en los modos al azar, su equipo: ?reto=a4-<6 Pokémon>&de=Nombre (7 = le ganó).
 // En Renclot y Normal lleva el día: es el equipo de hoy, y solo vale mientras no salga el siguiente.
-const LETRA = { tope: "t", aleatorio: "a", normal: "n", lloron: "l" };
+const LETRA = { tope: "t", aleatorio: "a", normal: "n", lloron: "l", tope2: "u", aleatorio2: "b", normal2: "o", tope3: "m", aleatorio3: "x", normal3: "s" };
 const codigoEquipo = (s) => (s.v === 4 ? "4." + s.ids.map((i, k) => (i * 128 + s.variantes[k]).toString(36)).join(".") : s.ids.map((i, k) => (i * 2 + s.variantes[k]).toString(36)).join("."));
 function enlaceReto(gano, tumbados) {
   if (alAzar(P.modo) && !P.sorteo) return WEB;         // combate guardado de antes de que hubiera retos
-  return `${WEB}reto.html?reto=${LETRA[P.modo]}${gano ? 7 : tumbados}-${alAzar(P.modo) ? codigoEquipo(P.sorteo) : DIA.dia}&de=${encodeURIComponent(nombreGuardado())}`;
+  return `${WEB}${numRival(P.modo) > 1 ? "reto" + numRival(P.modo) : "reto"}.html?reto=${LETRA[P.modo]}${gano ? 7 : tumbados}-${alAzar(P.modo) ? codigoEquipo(P.sorteo) : diaDe()}${deAntes() ? "&p=1" : ""}${moteAuto() ? "" : `&de=${encodeURIComponent(nombreGuardado())}`}`;
 }
 function leerReto(q) {
-  const x = /^([tanl])([0-7])-([0-9a-z.]{1,40})$/.exec(q.get("reto") || "");
+  const x = /^([tanubomxs])([0-7])-([0-9a-z.]{1,40})$/.exec(q.get("reto") || "");
   if (!x) return null;
   const modo = Object.keys(LETRA).find((m) => LETRA[m] === x[1]), gano = x[2] === "7";
-  const r = { modo, gano, n: gano ? 6 : Number(x[2]), de: limpiarNombre(q.get("de")) || "Tu amigo", codigo: x[3] };
-  if (!alAzar(modo)) { r.dia = /^\d+$/.test(x[3]) ? Number(x[3]) : 0; return r.dia > 0 && (!DIA || r.dia <= DIA.dia + 1) ? r : null; }
+  const r = { modo, gano, n: gano ? 6 : Number(x[2]), de: limpiarNombre(q.get("de")) || "Tu amigo", codigo: x[3] }; if (/^[0-9a-f]{12}$/.test(q.get("v") || "")) r.v = q.get("v");
+  if (!alAzar(modo)) { r.dia = /^\d+$/.test(x[3]) ? Number(x[3]) : 0; if (q.get("p") === "1" && baseDe(modo) === "tope" && DIA && r.dia > 0 && r.dia < DIA.dia) r.pasado = true; return r.dia > 0 && (!DIA || r.dia <= DIA.dia + 1) ? r : null; }
   if (x[3].split(".").length === 7 && x[3].startsWith("4.")) {      // 18/12: equipo con sets de Showdown (los viejos tienen 6 trozos)
     const v = x[3].slice(2).split(".").map((t) => parseInt(t, 36)), ids = v.map((t) => Math.floor(t / 128));
     if (v.length !== 6 || v.some((t) => !(t >= 0)) || new Set(ids).size !== 6 || ids.some((i) => !ALEA4[i])) return null;
@@ -1451,21 +1572,21 @@ const contestaA = () => (TARDE && TARDE.modo === P.modo ? TARDE : null);
 let RETO = null;                                       // el del enlace con el que has entrado
 // 26/12: si lo que tienes a medias es ese mismo reto, el botón lo sigue en vez de darlo por perdido
 function retoAMedias() { const g = RETO && combateGuardado(), x = g && g.reto; return !!(x && x.modo === RETO.modo && x.codigo === RETO.codigo && x.de === RETO.de && x.n === RETO.n && x.gano === RETO.gano); }
-function botonReto() { if (RETO && DIA) $("reto-ir").textContent = retoAMedias() ? "Seguir el reto" : !alAzar(RETO.modo) && RETO.dia !== DIA.dia ? "Jugar el de hoy" : "Aceptar el reto"; }
+function botonReto() { if (RETO && DIA) $("reto-ir").textContent = retoAMedias() ? "Seguir el reto" : !alAzar(RETO.modo) && !RETO.pasado && RETO.dia !== DIA.dia ? "Jugar el de hoy" : "Aceptar el reto"; }
 function pintarReto() {
-  const r = RETO, azar = alAzar(r.modo), tarde = !azar && r.dia !== DIA.dia, hizo = r.gano ? "le ha ganado a Cintia" : r.n ? `le ha tumbado a ${r.n} de 6` : "no le ha tumbado ni a uno";
+  const r = RETO, azar = alAzar(r.modo), tarde = !azar && !r.pasado && r.dia !== DIA.dia, hizo = r.gano ? (numRival(r.modo) > 1 ? "le ha ganado" : "le ha ganado a Cintia") : r.n ? `ha tumbado a ${r.n} de los 6` : "no ha tumbado ni a uno";
   $("reto-quien").textContent = `${r.de} te reta`;
   $("reto-texto").textContent = tarde && r.dia > DIA.dia ? `Es con el equipo del día ${r.dia}, que sale a las ${horaAqui().hora}. Vuelve entonces y le contestas.`
     : tarde ? `Era con el equipo del día ${r.dia}, y ya ha salido el nuevo. Juega el de hoy y le contestas.`
-    : `${azar ? "Con este equipo" : "Con el equipo de hoy"}, en modo ${NOMBRE_CORTO[r.modo]}, ${hizo}. ${r.gano ? "A ver si tú también." : r.n ? "A ver si le superas." : "Tampoco es tan difícil superarlo."}`;
-  $("reto-equipo").innerHTML = tarde ? "" : (azar ? r.sorteo.ids.map((i, k) => `<img src="${sprite(numDe(r.sorteo, k))}" alt="${esc(NOMBRES_ES.pokemon[numDe(r.sorteo, k)])}">`) : Array(6).fill('<img src="img/platino/ball.png" alt="" class="bola">')).join("");
-  botonReto();
+    : `${azar ? "Con este equipo" : r.pasado ? `Con el equipo del Día ${r.dia}` : "Con el equipo de hoy"}, en modo ${NOMBRE_CORTO[r.modo]}${contraQuien(r.modo)}, ${hizo}. ${r.gano ? "A ver si tú también." : r.n ? "A ver si tú puedes con más." : "Tampoco es tan difícil superarlo."}`;
+  $("reto-equipo").innerHTML = tarde ? "" : r.pasado ? (INDICE.find((d) => d.dia === r.dia) || { especies: [] }).especies.map((e) => `<img src="${spriteDe(e, r.modo)}" alt="">`).join("") : (azar ? r.sorteo.ids.map((i, k) => `<img src="${spriteDe(numDe(r.sorteo, k), r.modo)}" alt="${esc(NOMBRES_ES.pokemon[numDe(r.sorteo, k)])}">`) : Array(6).fill('<img src="img/platino/ball.png" alt="" class="bola">')).join("");
+  botonReto(); $("reto-ver").hidden = !r.v; $("reto-ver").textContent = `Ver cómo le fue a ${r.de}`; $("reto-ver").onclick = () => verCombateDe(r);
   let avisado = false;
   $("reto-ir").onclick = () => {
     const g = combateGuardado();
     if (retoAMedias()) return seguirCombate();
     if (g && g.hechos.length && !avisado) { avisado = true; $("reto-aviso").textContent = "Tienes un combate a medias. Toca otra vez y lo das por perdido."; return; }
-    contar("reto-aceptado"); if (tarde) document.querySelector(`input[name=rmodo][value=${r.modo}]`).checked = true;
+    contar("reto-aceptado"); if (tarde || numRival(r.modo) !== RIVAL_ES) marcaModo(r.modo);
     TARDE = tarde ? { ...r, tarde: true } : null; empezarRapido(tarde ? null : r);
   };
   $("ir-rapido").className = "boton linea"; document.body.classList.add("con-reto");
@@ -1473,7 +1594,7 @@ function pintarReto() {
 }
 function contraReto(gano, n) {
   const r = P.reto, de = esc(r.de);
-  if (gano) return r.gano ? `Empate con ${de}: los dos le habéis ganado. Qué nivel.` : `${de} se quedó en ${r.n} de 6 y tú le has ganado. Que se entere.`;
+  if (gano) return r.gano ? `Empate con ${de}: una victoria cada uno. Qué nivel.` : `${de} se quedó en ${r.n} de 6 y tú le has ganado. Que se entere.`;
   if (r.gano) return `${de} le ganó con este equipo. De momento, va por delante.`;
   if (n === r.n) return `Empate con ${de}: ${n} de 6 cada uno. Esto hay que desempatarlo.`;
   return n > r.n ? `${de} le tumbó a ${r.n} y tú a ${n}. Reto superado.` : `${de} le tumbó a ${r.n} y tú a ${n}. Le toca a ${de} reírse.`;
@@ -1487,8 +1608,8 @@ function mandarRecords() {
 
 // ---------- arranque ----------
 (() => {
-  Object.assign(NOMBRE_MODO, { "rapido-tope": "Combate rápido, Renclot", "rapido-aleatorio": "Combate rápido, Aleatorio", "rapido-normal": "Combate rápido, Normal", "rapido-lloron": "Combate rápido, modo Llorón" });
-  if (!RAPIDO_ABIERTO && !new URLSearchParams(location.search).has("rapido")) return;
+  Object.assign(NOMBRE_MODO, { "rapido-tope2": "Combate rápido, Renclot", "rapido-aleatorio2": "Combate rápido, Aleatorio", "rapido-normal2": "Combate rápido, Normal", "rapido-tope3": "Combate rápido, Renclot", "rapido-aleatorio3": "Combate rápido, Aleatorio", "rapido-normal3": "Combate rápido, Normal", "rapido-tope": "Combate rápido, Renclot", "rapido-aleatorio": "Combate rápido, Aleatorio", "rapido-normal": "Combate rápido, Normal", "rapido-lloron": "Combate rápido, modo Llorón" });
+  if (!RAPIDO_ABIERTO && !new URLSearchParams(location.search).has("rapido")) { $("rapido").hidden = true; return; }
   $("rapido").hidden = false;
   document.querySelectorAll(".solo-rapido").forEach((x) => (x.hidden = false));
   $("r-prueba").hidden = RAPIDO_ABIERTO;
@@ -1499,7 +1620,7 @@ function mandarRecords() {
     if (n !== nombreGuardado()) {                       // los nombres con cuenta son de su dueño (cuenta.js)
       si.disabled = true; const de = await nombreOcupado(n); si.disabled = false;
       if (!$("r-pide").open) return;
-      if (de) { $("r-pide-mal").textContent = "Ese nombre ya tiene dueño. Si eres tú, entra en tu cuenta desde la portada, arriba del todo."; $("r-pide-nombre").focus(); return; }
+      if (de) { $("r-pide-mal").textContent = "Ese nombre ya tiene dueño. Si eres tú, entra en tu cuenta desde la pestaña Perfil."; $("r-pide-nombre").focus(); return; }
     }
     ponerNombre(n); cerrarNombre(); if (trasNombre) trasNombre();
   };
@@ -1518,24 +1639,26 @@ function mandarRecords() {
   $("r-juego").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !b.disabled) SON.toca("boton"); }, true);
   const jugando = history.state && history.state.rapido;      // la página se ha recargado con el combate abierto
   (function alLlegarElDia() {                          // el día lo trae app.js; hasta entonces no se sabe cuántos intentos llevas
-    if (!hoy) return setTimeout(alLlegarElDia, 60);
+    if (!hoy || document.readyState === "loading") return setTimeout(alLlegarElDia, 60);      // 28/12: y que estén ya todos los archivos (club.js): con mala red, el reto de un amigo no salía
     pintarIntentos(); mandarRecords();
     RETO = leerReto(new URLSearchParams(location.search));
-    if (RETO) { pintarReto(); contar("reto-abierto"); }
+    if (RETO) { ponRival(numRival(RETO.modo), false); pintarReto(); contar("reto-abierto"); }
     if (jugando && !(typeof VS !== "undefined" && VS.aMedias())) { if (combateGuardado()) seguirCombate(); else { history.replaceState(null, ""); if (deOtroDia()) { borrarCombate(); $("ir-rapido-aviso").textContent = "Ha salido el equipo nuevo. El combate que tenías a medias era del anterior."; } } }      // remoto: al recargar a mitad de un combate contra un amigo, lo recupera vs.js
   })();
+  // «Jugar ya» se ve desde el principio: si lo tocan antes de estar listo, entra en cuanto se pueda
+  (function toqueGuardado() { if (!window.QUIERE_JUGAR) return; if (!hoy || document.readyState === "loading") return setTimeout(toqueGuardado, 80); window.QUIERE_JUGAR = 0; pintarIntentos(); if ($("r-juego").hidden) $("ir-rapido").click(); })();
   const cerca = new IntersectionObserver((v) => { if (v.some((q) => q.isIntersecting)) { cerca.disconnect(); porAdelantado(); } }, { rootMargin: "900px" });
   cerca.observe($("rapido")); cerca.observe($("ir-rapido"));      // revisión 18/12: el motor empieza a bajar en cuanto se ve «Jugar ya»
   $("ir-rapido").addEventListener("pointerdown", porAdelantado, { once: true });
   document.querySelectorAll("input[name=rmodo]").forEach((x) => (x.onchange = () => { pintarIntentos(); porAdelantado(); }));
   $("r-seguir").onclick = seguirCombate;
-  $("ir-modo").querySelector("button").onclick = () => { contar("modo-a-renclot"); document.querySelector("input[name=rmodo][value=tope]").checked = true; pintarIntentos(); porAdelantado(); };
   $("r-jugar").onclick = () => empezarRapido();
-  $("ir-rapido").onclick = () => { contar("jugar-ya"); if (combateGuardado()) seguirCombate(); else empezarRapido(); };      // de la portada al combate, de un toque
+  $("ir-rapido").onclick = () => { contar("jugar-ya"); if (diaElegido()) return juegaDia(diaElegido()); if (combateGuardado()) seguirCombate(); else empezarRapido(); };      // de la portada al combate, de un toque
   $("r-salir").onclick = salirRapido;
   $("r-otra").onclick = reiniciar;
   // 20/12 (Pau): en el móvil en vertical la escena va con las proporciones de la DS: todo a ancho / 256 (con el campeón de otro juego, lo mismo)
   const escalaDS = () => { const j = $("r-juego"), w = innerWidth, d = devicePixelRatio || 1;
+    for (const v of ["--ab", "--pie", "--aire"]) j.style.removeProperty(v);
     if (!(w < 800 && innerHeight > w)) { j.style.removeProperty("--k"); j.style.removeProperty("--kc"); return; }
     // 20/12 (Pau): nítida como en el emulador. Las cajas y el texto (--kc), a un número entero de puntos por píxel de la DS;
     // si así quedan demasiado estrechos (menos del 85 % del ancho), al ancho entero.
@@ -1544,7 +1667,9 @@ function mandarRecords() {
     // mismo (--ab): así no cambia de tamaño de un turno a otro ni al sacar a otro. Los lados del fondo se recortan; los Pokémon, nunca.
     const alto = (x) => (x ? x.getBoundingClientRect().height : 0), ab = parseFloat(getComputedStyle(j).getPropertyValue("--ab")) || 90, pie = parseFloat(getComputedStyle(j).getPropertyValue("--pie")) || 66;
     const libre = innerHeight - (alto(j.querySelector(".r-arriba")) || 52) - 47 * kc - (2 * ab + 18) - pie, tope = Math.min(libre / 144, w / 166), nitida = Math.floor(tope * d) / d;
-    j.style.setProperty("--k", String(Math.max(1, nitida >= tope * .93 ? nitida : tope))); };
+    const k = Math.max(1, nitida >= tope * .93 ? nitida : tope); j.style.setProperty("--k", String(k));
+    // 28/12: en los móviles altos sobraba un hueco negro abajo. Se reparte: ataques y equipo más grandes y, lo que quede, por encima de ellos
+    const sobra = Math.floor(libre - 144 * k); if (sobra > 6) { const a = Math.min(26, Math.floor(sobra * .35)), q = Math.min(20, sobra - 2 * a); j.style.setProperty("--ab", ab + a + "px"); j.style.setProperty("--pie", pie + q + "px"); j.style.setProperty("--aire", Math.max(0, sobra - 2 * a - q) + "px"); } };
   addEventListener("resize", escalaDS); escalaDS();
   if (window.ResizeObserver) new ResizeObserver(() => escalaDS()).observe($("r-juego").querySelector(".r-arriba"));
   { const tx = $("r-texto"), ajusta = () => { tx.classList.remove("largo"); if (tx.scrollHeight > tx.clientHeight + 1) tx.classList.add("largo"); };      // 20/12: si no cabe en 2 líneas, letra algo menor
@@ -1588,17 +1713,27 @@ function mandarRecords() {
   fila.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) abrirMini(deQuien(e.target)); }); fila.addEventListener("focusout", cerrarMini);
   $("r-bolas-ella").onclick = (e) => { const x = e.target.closest("[data-rival]"); if (performance.now() - larga < 500) { e.stopPropagation(); return; } if (x && P.R && !P.ocupado) { e.stopPropagation(); if (performance.now() - P.libre > 450) { cerrarMini(); verRival(x.dataset.rival); } } };
   $("r-escena").onclick = $("r-texto").onclick = () => { if (P.saltar) P.saltar(); };
+  // 28/12: y tocando los ataques o el equipo, que es donde está el pulgar. El toque de más, justo al acabar el turno, no elige ataque (contra un amigo, como siempre)
+  for (const id of ["r-ataques", "r-equipo"]) $(id).addEventListener("click", (e) => {
+    if (!P.R || P.R.remoto) return;
+    if (P.ocupado && P.saltar) { P.prisaDedo = performance.now(); P.saltar(); e.stopImmediatePropagation(); } else if (!P.ocupado && performance.now() - P.libre < 350 && P.libre - (P.prisaDedo || 0) < 900) e.stopImmediatePropagation();
+  }, true);
   addEventListener("keydown", (e) => {
     if ($("r-juego").hidden) return;
     const hoja = !$("r-hoja").hidden;
     if (!hoja && /^(Enter| )$/.test(e.key) && e.target.classList && e.target.classList.contains("placa")) { e.preventDefault(); e.target.click(); }
     if (e.key === "Escape") { if (!$("r-menu").hidden) cerrarMenu(); else if (hoja && (P.hoja || P.alCerrar)) cerrarHoja(); else if (!hoja) salirRapido(); }      // 21/12: con el menú del volumen abierto, Escape solo lo cierra
-    else if (!hoja && /^[1-4]$/.test(e.key)) { const b = $("r-ataques").querySelector(`[data-mov="${e.key}"]`); if (b && !b.disabled) b.click(); }
+    else if (!hoja && /^[1-6]$/.test(e.key) && !e.target.closest("input")) { const b = $("r-ataques").querySelector(`[data-mov="${e.key}"]`) || $("r-ataques").querySelectorAll(".r-saca")[e.key - 1]; if (b && !b.disabled) b.click(); }
   });
-  addEventListener("popstate", () => {                 // botón «atrás» del móvil: pregunta antes de tirar el combate
-    if ($("r-juego").hidden) return;
+  addEventListener("popstate", () => { 
+                    // botón «atrás» del móvil: pregunta antes de tirar el combate
+    if ($("r-juego").hidden) return; const encima = document.querySelector("dialog[open]");
+    if (encima) { encima.close(); history.pushState({ rapido: true }, ""); return; }      // atrás cierra lo de encima, no el cartel de haber ganado
     if (P.R && !P.roto && !(P.R.b.ended && !$("r-hoja").hidden)) history.pushState({ rapido: true }, "");
-    else return cerrarRapido();                        // en el cartel final, atrás es irse
+    else { const ruta = P.R && P.R.ruta && !P.R.ev; cerrarRapido(); if (ruta) RUTA.vuelta(); return; }      // en el cartel final, atrás es irse; en La Ruta hay que repintar, o se queda la ficha de antes del combate
     salirRapido();
   });
 })();
+
+// La letra del combate, antes de que haga falta: en el primer combate salía un momento la del navegador
+addEventListener("load", () => setTimeout(() => { if (document.fonts) for (const f of ["PlatinoNum", "PlatinoTexto"]) document.fonts.load(`16px "${f}"`).catch(() => {}); }, 2500));

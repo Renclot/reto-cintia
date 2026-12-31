@@ -21,19 +21,19 @@ function porDelante(v) {
   const m = P.modo, r = conSuEquipo() ? { total: 0 } : repartoHoy(m); if (r.total < NUM_MINIMO) return null;
   if (v.gano) {
     const somos = r.ganan + 1, de = r.total + 1; if (somos / de > 0.2) return null;
-    return { grande: miles(somos), texto: `${somos === 1 ? "persona le ha ganado hoy, y eres tú. Han jugado" : "le habéis ganado hoy en modo " + NOMBRE_CORTO[m] + ". Lo han intentado"} ${miles(de)}.`, corto: somos === 1 ? "Hoy no le ha ganado nadie más" : `Solo le hemos ganado ${miles(somos)} de ${miles(de)} hoy` };
+    return { grande: miles(somos), texto: `${somos === 1 ? "persona le ha ganado hoy, y eres tú. Han jugado" : "le habéis ganado hoy" + conQuien("a", numRival(m)) + " en modo " + NOMBRE_CORTO[m] + ". Lo han intentado"} ${miles(de)}.`, corto: somos === 1 ? "Hoy no le ha ganado nadie más" : `Solo le hemos ganado ${miles(somos)} de ${miles(de)} hoy` };
   }
   const p = r.pct(v.n);
-  if (p >= 50) return { grande: `${p} %`, texto: `Llevas ${v.n} de 6: vas por delante del ${p} % de los que han jugado hoy en modo ${NOMBRE_CORTO[m]}.`, corto: `Por delante del ${p} % de hoy` };
+  if (p >= 50) return { grande: `${p} %`, texto: `Llevas ${v.n} de 6: vas por delante del ${p} % de los que han jugado hoy en modo ${NOMBRE_CORTO[m]}${contraQuien(m)}.`, corto: `Por delante del ${p} % de hoy` };
   for (let k = v.n + 1; k < 7; k++) { const q = r.pct(k); if (q >= 25 && q >= p + 10) return { grande: `${v.n} de 6`, texto: `Túmbale a ${k} y pasas por delante del ${q} % de hoy.`, corto: "" }; }
   return null;
 }
 function textoPresumir(gano, tumbados, esteCombate) {
-  const azar = alAzar(P.modo), v = esteCombate ? { gano, n: gano ? 6 : tumbados, intentos: 0 } : comoVas(gano, tumbados), p = esteCombate ? null : (miPuesto(gano) || {}).corto ? miPuesto(gano) : porDelante(v), van = esteCombate || P.modo !== "aleatorio" ? 0 : ganadas("aleatorio");
+  const azar = alAzar(P.modo), v = esteCombate ? { gano, n: gano ? 6 : tumbados, intentos: 0 } : comoVas(gano, tumbados), p = esteCombate ? null : (miPuesto(gano) || {}).corto ? miPuesto(gano) : porDelante(v), van = esteCombate || baseDe(P.modo) !== "aleatorio" ? 0 : ganadas(P.modo);
   const veces = v.gano && v.intentos === 1 ? ", a la primera" : v.intentos ? `, ${cuantos(v.intentos)}` : "";
-  return [`Reto Cintia, día ${DIA.dia}${P.modo === "tope" ? "" : `, modo ${NOMBRE_CORTO[P.modo]}`}`,
-    `${"🟣".repeat(v.n)}${"⚫".repeat(6 - v.n)} ${van > 1 ? `Le he ganado ${van} veces hoy` : `${v.gano ? "Le he ganado" : `${v.n} de 6`}${veces}`}`, p && p.corto,
-    esteCombate && azar ? "Te dejo mi mismo equipo. ¿Le ganas tú?" : azar ? "¿Le ganas tú?" : "Es el mismo equipo para todos. ¿Le ganas tú?"].filter(Boolean).join("\n") + "\n";
+  return [`Reto de Renclot contra ${suRival(P.modo).n}, día ${diaDe()}${baseDe(P.modo) === "tope" ? "" : `, modo ${NOMBRE_CORTO[P.modo]}`}`,
+    `${suRival(P.modo).color.repeat(v.n)}${"⚫".repeat(6 - v.n)} ${van > 1 ? `Le he ganado ${van} veces hoy` : `${v.gano ? "Le he ganado" : `${v.n} de 6`}${veces}`}`, p && p.corto,
+    esteCombate && azar ? "Te dejo mi mismo equipo. ¿Le ganas tú?" : azar ? "¿Le ganas tú?" : deAntes() ? `Con el equipo del Día ${P.reto.dia}. ¿Le ganas tú?` : "Es el mismo equipo para todos. ¿Le ganas tú?"].filter(Boolean).join("\n") + "\n";
 }
 // Al acabar: en qué puesto vas hoy en ese modo y qué te hace falta para subir
 function miPuesto(gano) {
@@ -48,26 +48,26 @@ function miPuesto(gano) {
       corto: n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"}` : "" }; }
   // 27/12: con empate en cabeza no es verdad que no haya nadie por delante; se dice con cuántos y la carta pone «A la primera»
   const iguales = n === 0 ? todos.filter((r) => r !== yo && porPuesto(r, yo) === 0).length : 0, otros = iguales === 1 ? "otro" : `otros ${miles(iguales)}`;
-  return { pos: iguales ? null : [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"} en modo ${NOMBRE_CORTO[P.modo]}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} trofeos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : iguales ? ` Empatado con ${otros}.` : n === 0 ? " Nadie por delante." : ""}`, corto: iguales ? `Voy el 1.º de ${miles(todos.length)} hoy, empatado con ${otros}` : n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"}` : "" };
+  return { pos: iguales ? null : [n + 1, todos.length], grande: `${miles(n + 1)}.º`, texto: `de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"} en modo ${NOMBRE_CORTO[P.modo]}${contraQuien(P.modo)}${PUNTOS[P.modo] ? `, con ${miles(puntos(yo))} trofeos${P.puntosAntes && P.puntosAntes.m === P.modo && misPuntos(P.modo) != null ? ` (${(d => (d > 0 ? "+" : d < 0 ? "−" : "±") + Math.abs(d))(misPuntos(P.modo) - P.puntosAntes.p)} en este combate)` : ""}` : ""}.${sube ? ` ${sube}.` : iguales ? ` Empatado con ${otros}.` : n === 0 ? " Nadie por delante." : ""}`, corto: iguales ? `Voy el 1.º de ${miles(todos.length)} hoy, empatado con ${otros}` : n < 100 || n < todos.length / 5 ? `Voy el ${miles(n + 1)}.º de ${miles(todos.length)} ${SEMANAL(P.modo) ? "esta semana" : "hoy"}` : "" };
 }
 // Tú contra Renclot (18/12, Pau): su resultado del vídeo se apunta cada día en su cuenta (resultado_dia.py); al acabar en modo Renclot se compara con el tuyo
 const RENCLOT = "Renclot#418e045ef38d";                // el código de su cuenta, el mismo que sale en el ranking
 function suResultado() {
   let m = -1, w = false;
-  for (const f of RANKING) if (f.jugador === RENCLOT && f.rapido && f.modo === "tope" && f.fecha === hoy) { if (f.evento === "victoria") w = true; if (f.tumbados > m) m = f.tumbados; }
+  for (const f of RANKING) if (f.jugador === RENCLOT && f.rapido && f.modo === P.modo && f.fecha === hoy) { if (f.evento === "victoria") w = true; if (f.tumbados > m) m = f.tumbados; }
   return w ? 6 : m;
 }
 function contraRenclot(gano, tumbados) {
-  if (P.modo !== "tope" || P.reto) return ""; const s = suResultado(); if (s < 0) return "";
+  if (baseDe(P.modo) !== "tope" || P.reto) return ""; const s = suResultado(); if (s < 0) return "";
   const t = gano ? 6 : tumbados, mas = t > s;
-  const txt = gano && s === 6 ? "<b>Renclot también le ganó hoy.</b> Estamos en paz." : gano && s < 6 ? `<b>Tú le ganas, y Renclot solo le tumbó ${s}.</b>` : mas ? `<b>¡Has superado a Renclot!</b> Él tumbó ${s}, tú ${t}.` : t === s ? `<b>Empate con Renclot.</b> Los dos le tumbasteis ${s}.` : s === 6 ? `<b>Renclot sí le ganó.</b> Tú, ${t}: te faltan ${6 - t}.` : `<b>Renclot tumbó ${s}.</b> Te quedas a ${s - t} de empatarle. Venga, que yo no soy tan bueno.`;
+  const txt = gano && s === 6 ? "<b>Yo también le gané hoy.</b> Estamos en paz." : gano && s < 6 ? (s ? `<b>Tú le ganas y yo solo le tumbé ${s}.</b> Precioso.` : "<b>Tú le ganas y yo no le tumbé ni uno.</b> Precioso.") : mas ? `<b>¡Me has superado!</b> Yo ${s ? `le tumbé ${s}` : "no le tumbé ni uno"} y tú ${t}.` : t === s ? (s ? `<b>Empate conmigo:</b> ${s} cada uno.` : "<b>Empate conmigo:</b> ni uno. Qué dos.") : s === 6 ? `<b>Yo sí le gané.</b> ${6 - t === 1 ? "A ti te falta uno." : `A ti te faltan ${6 - t}.`}` : `<b>Yo le tumbé ${s}.</b> Te quedas a ${s - t} de empatarme. Venga, que tampoco soy tan bueno.`;
   if (mas) contar("supera-renclot");
-  return `<span class="r-vsren${mas ? " gana" : ""}">${txt}${$("mi-short").hidden || $("mi-short").dataset.fijo ? "" : ` <a class="enlace" data-yt="renclot-vs" href="${esc($("mi-short").href)}" target="_blank" rel="noopener">${s === 6 ? "Mira mi vídeo" : "Míralo sufrir"}</a>`}</span>`;
+  return `<span class="r-vsren${mas ? " gana" : ""}">${txt}${$("mi-short").hidden || $("mi-short").dataset.fijo ? "" : ` <a class="enlace" data-yt="renclot-vs" href="${esc($("mi-short").href)}" target="_blank" rel="noopener">${s === 6 ? "Mira mi vídeo" : "Mírame sufrir"}</a>`}</span>`;
 }
 // Logros nuevos con su momento (18/12, Pau): uno a uno, con su dibujo y su nombre, como al ganar una medalla
 function medallas(logros) {
-  if (!logros || !logros.length) return ""; const ver = logros.slice(0, 3), mas = logros.length - ver.length;
-  return `<div class="r-medallas"><b>${logros.length === 1 ? "¡Logro nuevo!" : `¡${logros.length} logros nuevos!`}</b>${ver.map((l, k) => `<p style="--k:${k}"><img src="${sprite(l.e)}" alt=""><span><b>${esc(l.n)}</b><small>${esc(l.que)}</small></span><i>+${l.pb}</i></p>`).join("")}${mas > 0 ? `<small class="mas">Y ${mas} más en tu perfil.</small>` : ""}</div>`;
+  if (!logros || !logros.length) return ""; const ver = [...logros].sort((a, b) => b.pb - a.pb).slice(0, 3), mas = logros.length - ver.length;
+  return `<div class="r-medallas"><b>${logros.length === 1 ? "¡Logro nuevo!" : `¡${logros.length} logros nuevos!`}</b>${ver.map((l, k) => `<p style="--k:${k}"><img src="${sprite(l.e)}" alt=""><span><b>${esc(l.n)}</b><small>${esc(l.que)}</small>${premiosDe(l.id).length ? `<span class="lo-premios">${premiosDe(l.id).map(dibujaPremio).join("")}</span>` : ""}</span><i>+${l.pb}</i></p>`).join("")}${mas > 0 ? `<small class="mas">Y ${mas} más en tu perfil.</small>` : ""}</div>`;
 }
 // En Aleatorio, aunque aún no salgas en el ranking (va con 1-2 min de retraso), tus puntos se ven siempre (revisión 18/12)
 function puntosSolos() {
@@ -96,8 +96,8 @@ function hojaCompartir(texto, enlace, cuenta, imagen) {
   let d = $("comparte"); if (!d) { d = document.createElement("dialog"); d.id = "comparte"; d.className = "r-pide"; d.setAttribute("aria-label", "Compartir"); document.body.append(d); d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("a, [data-cierra]")) d.close(); }); }
   const t = encodeURIComponent(texto + enlace), copiaImg = imagen && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write;
   const MAS = `${EN_ANDROID && !imagen ? `<a class="boton" id="comparte-mas" href="${esc(menuEnChrome(texto, enlace))}">Abrir el menú de mi móvil</a>` : ""}${EN_MOVIL ? `<a class="boton" id="comparte-insta" href="${esc(EN_ANDROID ? porIntent("https://www.instagram.com/direct/inbox/", "com.instagram.android") : "https://www.instagram.com/direct/inbox/")}">Instagram</a>` : ""}`;
-  d.innerHTML = `<h2>¿A quién se lo mandas?</h2>${imagen ? `<figure><img src="${URL.createObjectURL(imagen)}" alt="Tu carta"><figcaption>Mantén pulsada la imagen para guardarla.</figcaption></figure>` : ""}<div class="comparte-a">${[["WhatsApp", "https://wa.me/?text=" + t], ["Telegram", `https://t.me/share/url?url=${encodeURIComponent(enlace)}&text=${encodeURIComponent(texto.trim())}`], ...(EN_ANDROID && !imagen ? [] : [["X", "https://x.com/intent/post?text=" + t]])].map(([n, u], k) => `${k === 1 ? MAS : ""}<a class="boton${k ? "" : " oro"}" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join("")}</div><p class="comparte-nota" id="comparte-nota" role="status"></p>
-    ${copiaImg ? '<button type="button" class="boton" id="comparte-img">Copiar la imagen</button>' : ""}<button type="button" class="enlace" id="comparte-copia">Copiar el mensaje</button><button type="button" class="enlace" data-cierra>Cerrar</button>`;
+  d.innerHTML = `<div class="comparte-cab"><h2>¿A quién se lo mandas?</h2><button type="button" data-cierra>Cerrar</button></div>${imagen ? `<figure><img src="${URL.createObjectURL(imagen)}" alt="Tu carta"><figcaption>Mantén pulsada la imagen para guardarla.</figcaption></figure>` : ""}<div class="comparte-a">${[["WhatsApp", "https://wa.me/?text=" + t], ["Telegram", `https://t.me/share/url?url=${encodeURIComponent(enlace)}&text=${encodeURIComponent(texto.trim())}`], ...(EN_ANDROID && !imagen ? [] : [["X", "https://x.com/intent/post?text=" + t]])].map(([n, u], k) => `${k === 1 ? MAS : ""}<a class="boton${k ? "" : " oro"}" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join("")}</div><p class="comparte-nota" id="comparte-nota" role="status"></p>
+    ${copiaImg ? '<button type="button" class="boton" id="comparte-img">Copiar la imagen</button>' : ""}<button type="button" class="enlace" id="comparte-copia">Copiar el mensaje</button>`;
   const nota = (t) => { const n = $("comparte-nota"); if (n) n.textContent = t; }, sigueAqui = (t) => setTimeout(() => { if (document.visibilityState === "visible") nota(t); }, 1800);
   // Instagram no deja mandar un texto ya escrito: se copia, se abren tus chats y lo pegas
   if ($("comparte-insta")) $("comparte-insta").onclick = async (e) => { e.preventDefault(); e.stopPropagation(); const a = e.currentTarget, bien = await alPortapapeles(texto + enlace, a); contar("compartir-en-instagram"); nota(bien ? "Copiado. Abre un chat y pégalo." : "Copia el mensaje de aquí y pégalo en un chat."); if (bien) setTimeout(() => { location.href = a.href; }, 900); };
@@ -110,33 +110,64 @@ function hojaCompartir(texto, enlace, cuenta, imagen) {
 // La racha, al acabar: en qué día vas y qué cae si vuelves
 function cartelRacha() {
   const c = miClub(), r = c.racha; if (!r.hechoHoy) return `<p class="r-cuando">${cuandoHayEquipo()}</p>`;
-  const sig = r.seguidos + 1, premio = r.seguidos < 3 && !c.tiene("s103") ? { en: 3 - r.seguidos, que: "León de Diamante y Maya de Perla, solo para los que vuelven", ver: ent(103, 1) + ent(104, 1) } : r.dia < 7 && !c.tiene("s95") ? { en: 7 - r.dia, que: "León y Maya de viaje", ver: ent(95, 1) + ent(96, 1) } : null;
+  const sig = r.seguidos + 1, premio = r.seguidos < 3 && !c.tiene("s103") ? { en: 3 - r.seguidos, que: "León de Diamante y Maya de Perla, solo para quien vuelve", ver: ent(103, 1) + ent(104, 1) } : null;
   return `<div class="r-racha"><ol>${PREMIO_RACHA.map((_, k) => `<li>${k < r.dia ? ballDe(c.lleva.p) : `<img class="bola" src="img/platino/ball.png" alt="">`}</li>`).join("")}</ol>
     <p><b>${r.seguidos === 1 ? "Primer día de racha" : `Llevas ${r.seguidos} días seguidos`}</b>${cuandoHayEquipo()} Vuelve y son ${sig}: +${PREMIO_RACHA[r.dia % 7]} PB.</p>
     ${premio ? `<p class="r-racha-premio"><span>${premio.ver}</span>Te ${premio.en === 1 ? "falta 1 día" : `faltan ${premio.en} días`} para ${premio.que}.</p>` : ""}</div>`;
 }
 // ---------- la meta del día, entre todos (Pau, 17/12): está en app.js, que la necesitan el ranking y la tienda ----------
+// 30/12 (Pau): el total de siempre, en la pantalla principal; la meta, dentro de cada reto y la misma para todos. Tocar cualquiera abre el premio, en el Ranking
+const abreMeta = (e) => { contar(e.currentTarget.id === "duelo" ? "meta-desde-mapa" : "meta-desde-jugar"); document.querySelector("#pie [data-va=ranking]").click(); setTimeout(() => $("meta-todos").scrollIntoView({ block: "start" }), 60); };
+function tejaPalizas() {
+  const { va } = METAS; if (!va) return; const [[s], quien] = premioMeta(va.k), q = $("mc-ella-que"), t = q.closest(".mitad");
+  $("mc-ella").textContent = miles(va.falta); q.innerHTML = `palizas más y os lleváis ${aQuien(quien)}<i class="barra-meta"><i style="width:${va.pct}%"></i></i>`; let d = t.querySelector(".meta-skin"); if (!d) { d = document.createElement("span"); d.className = "meta-skin"; d.setAttribute("aria-hidden", "true"); t.append(d); } if (d.s !== s) d.innerHTML = ent(d.s = s, 1);
+  t.setAttribute("role", "button"); t.tabIndex = 0; t.setAttribute("aria-label", `Faltan ${miles(va.falta)} palizas para la meta de ${miles(va.hasta)}. Ver el premio`);
+  t.onclick = abreMeta; t.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abreMeta(e); } };
+}
+// 31/12 (Pau): la franja de arriba del mapa: todas las palizas contra las victorias en modo Renclot (una por persona, día y rival), de siempre. Las cifras suben desde lo que viste la última vez
+let subiendo = 0;
+const DUELO = (() => { try { return JSON.parse(ALMACEN.getItem("reto-cintia-duelo-r")) || [1575000, 15900]; } catch (e) { return [1575000, 15900]; } })();      // de salida, un poco por debajo de lo que dará el servidor al abrir (hasta el 30/12 solo cuentan Renclot y Aleatorio): si el ranking no carga, la franja no sale vacía. Nunca por encima, que se quedaría clavada
+const ponDuelo = (p, v) => { $("du-pal").textContent = p ? miles(p) : ""; $("du-vic").textContent = v ? miles(v) : ""; $("duelo").classList.toggle("sin", !p); $("duelo").classList.toggle("sinv", !v); };
+function vistoDuelo() { const l = miClub().lleva, s = l ? +l.s : 0; if (vistoDuelo.s !== s) $("du-yo").innerHTML = ent(vistoDuelo.s = s, 1); }
+// La tuya se ve subir nada más salir del combate, sin esperar al servidor
+const MIAS_YA = [0, 0]; function sumaMia(gano) { MIAS_YA[0]++; if (gano) MIAS_YA[1]++; }
+function pintaTotal(porVictorias = 0) {
+  const t = $("duelo"); if (!METAS.total) return; const mia = $("r-juego").hidden ? MIAS_YA.splice(0, 2, 0, 0) : [0, 0];
+  const p = Math.max(DUELO[0] + mia[0], METAS.total), v = Math.max(DUELO[1] + mia[1], VIVO && VIVO.victorias || 0, porVictorias);
+  if (mia[0]) { t.classList.remove("mia", "gana"); void t.offsetWidth; t.classList.add("mia"); if (mia[1]) t.classList.add("gana"); }
+  vistoDuelo(); t.onclick = abreMeta;
+  t.setAttribute("aria-label", `${miles(p)} palizas y ${miles(v)} victorias en modo Renclot entre todos. Ver la meta`);
+  const { va } = METAS, hoyVan = VIVO && VIVO.victoriasHoy; $("du-barra").style.width = va.pct + "%"; $("du-meta").textContent = `. A las ${miles(va.hasta)} os lleváis ${aQuien(premioMeta(va.k)[1])}`; $("du-hoy").textContent = hoyVan ? `, ${miles(hoyVan)} hoy` : "";
+  const [p0, v0] = [DUELO[0] && DUELO[0] < p ? DUELO[0] : DUELO[0] ? p : Math.round(p * .985), DUELO[1] && DUELO[1] < v ? DUELO[1] : DUELO[1] ? v : Math.round(v * .97)];
+  DUELO[0] = p; DUELO[1] = v; ALMACEN.setItem("reto-cintia-duelo-r", JSON.stringify(DUELO)); cancelAnimationFrame(subiendo);
+  if ((p0 === p && v0 === v) || QUIETO.matches) return ponDuelo(p, v);
+  const t0 = performance.now(), paso = (x) => { const k = 1 - (1 - Math.min(1, Math.max(0, x - t0) / 1600)) ** 3; ponDuelo(Math.round(p0 + (p - p0) * k), Math.round(v0 + (v - v0) * k)); if (k < 1) subiendo = requestAnimationFrame(paso); }; paso(t0);
+}
+document.addEventListener("DOMContentLoaded", () => { ponDuelo(...DUELO); });
+// Lo más alto que se ha visto de cada día: el total nunca baja aunque una respuesta llegue a medias o con menos días
+const TOPE_DIA = new Map();
 function contarPalizas() {
-  const por = new Map(); let todas = 0;
-  // 19/12 (Pau): suman los combates de Renclot y de Aleatorio, derrotas y victorias (Pau, 19/12 22:40); «todas» (premio de los primeros días) sigue solo con Renclot
-  for (const f of RANKING) if ((f.modo === "tope" || f.modo === "aleatorio") && (f.evento === "derrota" || f.evento === "victoria")) { por.set(f.fecha, (por.get(f.fecha) || 0) + f.n); if (f.modo === "tope" && f.evento === "derrota") todas += f.n; }
+  const por = new Map(); let todas = 0; const ganadas = new Set();
+  // Hasta el 30/12 sumaban los combates de Renclot y Aleatorio. Desde METAS_DESDE, «toda partida jugada en la página cuenta como paliza» (Pau), contra quien sea y en La Ruta
+  for (const f of RANKING) if ((["tope", "aleatorio"].includes(baseDe(f.modo)) || (f.modo !== "club" && f.fecha >= METAS_DESDE)) && (f.evento === "derrota" || f.evento === "victoria")) { por.set(f.fecha, (por.get(f.fecha) || 0) + f.n); if (f.evento === "victoria" && baseDe(f.modo) === "tope") ganadas.add(f.fecha + f.modo + f.quien); if (f.modo === "tope" && f.evento === "derrota") todas += f.n; }
   if (VIVO) for (const [f, , p, d] of VIVO.dias) { por.set(f, p); if (!PARTES.has(f)) todas += d; }      // 22/12: los días cerrados vienen sumados del servidor
+  if (VIVO) for (const [f, n] of VIVO.palizas || []) por.set(f, n);      // y los vivos, también
   if (todas >= 50000) ALMACEN.setItem("reto-cintia-meta-82", "1");      // los de la tele: se ganaron con las palizas de los primeros días
-  PALIZAS_POR = por; META_DIA = metaDe(hoy);      // 18/12: la de hoy sale de las palizas de ayer
-  for (const [f, n] of por) if (n >= metaDe(f)) ALMACEN.setItem("reto-cintia-meta-" + f, "1");
-  PALIZAS = por.get(hoy) || 0;
-  const d = $("meta-todos"), premio = premioDe(DIA.dia); d.hidden = !premio; if (!premio) return;
-  const [skins, quien, titulo] = premio, hecha = metaHecha(hoy), tuyo = hecha && miClub().tiene("s" + skins[0]);
-  d.innerHTML = `<span class="meta-quien">${skins.map((s) => ent(s, 2)).join("")}</span><div><h2>${hecha ? "¡Conseguido entre todos!" : titulo}</h2>
-    <p>Hoy, <b>${miles(PALIZAS)}</b>${hecha ? "" : ` de ${miles(META_DIA)}`} palizas. ${tuyo ? `Ya tienes ${aQuien(quien)}.` : hecha ? `Acaba un combate hoy y te llevas ${aQuien(quien)}.` : `Si llegamos, os lleváis ${aQuien(quien)}.`}</p>
-    <span class="barra-meta"><i style="width:${Math.min(100, PALIZAS / META_DIA * 100)}%"></i></span>
-    <p class="nota">${tuyo ? `<a href="#club">Ponérmelo</a>. ` : `Solo para quien acabe un combate hoy. ${hecha ? "" : "Perder también suma. "}`}Con el próximo equipo, otro premio.</p></div>`;
+  for (const [f, n] of por) if (n > (TOPE_DIA.get(f) || 0)) TOPE_DIA.set(f, n); for (const [f, n] of TOPE_DIA) por.set(f, n);
+  PALIZAS_POR = por; PALIZAS = por.get(hoy) || 0; for (const [f, n] of por) if (f < METAS_DESDE && n >= metaDe(f)) ALMACEN.setItem("reto-cintia-meta-" + f, "1");
+  cuentaMetas(por); pintaTotal(ganadas.size); const mias = misFechas(); for (const h of METAS.hechas) if (jugoEn(h, mias)) apuntaClub("logro-hito-" + h.k);      // ganada: se queda apuntada y ya no depende de las cuentas
+  const { va } = METAS, [skins, quien, titulo] = premioMeta(va.k), d = $("meta-todos"), ya = jugoEn(va, mias), tuyo = miClub().tiene("s" + skins[0]); d.hidden = false;
+  d.innerHTML = `<span class="meta-quien">${skins.map((s) => ent(s, 2)).join("")}</span><div><h2>${titulo}</h2>
+    <p>Faltan <b>${miles(va.falta)}</b> palizas para llegar a ${miles(va.hasta)}. Al llegar, os lleváis ${aQuien(quien)}.</p>
+    <span class="barra-meta"><i style="width:${va.pct}%"></i></span>
+    <p class="nota">${tuyo ? `Ya tienes ${aQuien(quien)}, de una meta anterior.` : ya ? "Tú ya has jugado para esta meta: cuando lleguemos, el premio es tuyo." : "Acaba una partida antes de que lleguemos y el premio es tuyo."} Suma cada combate que acabes, ganes o pierdas. La Ruta también.</p></div>`;
 }
 // La de Instagram (Pau, 17/12): para todos, en tres escalones. El número va en insta.json, que se cambia a mano. Los dibujos (img/reto/1.png y 2.png) NO se suben
 // hasta llegar a su escalón: lo que está en la web lo ve cualquiera.
 let INSTA_N = 0;
 const INSTA = [[1000, "La silueta del próximo rival"], [5000, "Quién es el próximo rival"], [10000, "El reto contra él"]];
 async function metaInsta() {
+  if (CONTRAS[2]) return;                              // la meta era llegar a este rival: ya está abierto
   const j = await (await fresco("insta.json")).json(), n = Number(j.seguidores), d = $("meta-insta"); if (!(n > 0)) return; INSTA_N = n;
   const k = INSTA.findIndex((m) => n < m[0]), va = k < 0 ? INSTA.length : k, [tope, que] = INSTA[Math.min(va, INSTA.length - 1)];
   d.innerHTML = `<span class="meta-quien meta-rival" aria-hidden="true">?</span><div><p>${va > 2 ? "Reto nuevo abierto: lo habéis conseguido entre todos." : `${que}, a los ${miles(tope)} en Instagram.`}</p>
@@ -154,28 +185,35 @@ function lineaInsta() {
 // 18/12 (Pau): al perder, la tarjeta en corto (antes, casi dos pantallas) y con pinta de marcador del juego: en un panel, a quién has tumbado,
 // tu puesto, los PB y la racha. Sin la lista de logros, sin ofertas de ropa y sin «Compartir mi resultado» (lo usaban 14 de 5.800).
 // Al ganar, todo sigue como estaba.
+// 29/12: por qué has perdido, en una línea: quién te tumbó a más y cómo acabó
+function porQuien() {
+  const v = resumenCombate(P.R).verdugo, p = v && P.R.b.sides[1].pokemon.find((q) => q.name === v.n); if (!p || !v.ko) return "";
+  const x = Math.max(1, Math.round(p.hp / p.maxhp * 100)); return `<div class="r-m-quien"><span><b>${esc(v.n)}</b> te ha tumbado a ${v.ko}${p.fainted ? ", pero se fue con ellos" : x === 100 ? " y sigue con la vida entera" : ` y se ha quedado al ${x} %`}.</span></div>`;
+}
 function resumenDerrota(tumbados) {
   const p = sinSesion() || miPuesto(false) || puntosSolos() || porDelante(comoVas(false, tumbados)), q = P.premio, c = miClub(), r = c.racha;
-  const filas = [p ? `<div class="r-m-puesto"><b>${p.grande}</b><span>${p.texto.replace(/ en modo [A-Za-zÁ-ú]+/, "")}</span></div>` : "",
-    q && q.total ? `<div class="r-m-pb"><b>+${q.total} PB</b><span>Tienes ${miles(q.saldo)}.</span></div>` : "",
+  const filas = [p ? `<div class="r-m-puesto"><b>${p.grande}</b><span>${p.texto.replace(/ en modo [A-Za-zÁ-ú]+( contra (Cintia|Rojo|Máximo))?/, "")}</span></div>` : "",
+    q && q.total ? `<div class="r-m-pb"><b>+${miles(q.total)} PB</b><span>Tienes ${miles(q.saldo)}.</span></div>` : "",
     esCasi(false, tumbados) ? `<div class="r-m-casi"><b>A ${6 - tumbados}</b><span>de ganarle. <button type="button" class="enlace" id="r-casi">Compartir mi carta</button></span></div>` : "",
     q && q.racha && r.hechoHoy ? `<div class="r-m-racha"><span class="r-pips" aria-hidden="true">${PREMIO_RACHA.map((_, k) => `<img src="img/platino/ball.png" alt=""${k < r.dia ? "" : ' class="falta"'}>`).join("")}</span><span>${r.seguidos === 1 ? "Día 1 de racha" : `${r.seguidos} días seguidos`}. Con el próximo equipo, +${PREMIO_RACHA[r.dia % 7]} PB.</span></div>` : ""];
-  return `<div class="r-marcador">${cartelResumen(false)}${filas.join("")}</div>${medallas(q && q.logros)}`;
+  return `<div class="r-marcador">${cartelResumen(false)}${porQuien()}${filas.join("")}</div>${medallas(q && q.logros)}`;
 }
 metaInsta().catch(() => {});      // sin insta.json no se enseña nada
-const palizaNumero = () => { const p = premioDe(DIA.dia); return p && PALIZAS && PALIZAS < META_DIA ? `Tu paliza también suma: hoy faltan ${miles(META_DIA - PALIZAS)} para ${p[1]}. ` : ""; };
+const palizaNumero = () => (METAS.va ? `Tu paliza también suma: faltan ${miles(Math.max(1, METAS.va.falta - 1))} para llevaros ${aQuien(premioMeta(METAS.va.k)[1])}. ` : "");
 // En la portada, si vuelves
 function rachaPortada() {
   const r = miClub().racha, p = document.querySelector(".jugar-ya > p:last-child"); if (!p) return;
   const c = miClub();
   const va = typeof laCuenta === "function" && CUENTAS, cta = va && laCuenta(), invitado = va && new URLSearchParams(location.search).get("liga");
-  if (!c.dias) { p.innerHTML = (cta ? "" : invitado ? "Para jugar no hace falta cuenta. Para la liga, sí. " : "Sin instalar nada y sin cuenta. ") + 'Empiezas en modo Renclot, el más bestia. <a href="#rapido">Ver los otros tres</a>'; return; }
+  if (!c.dias) { p.innerHTML = (cta ? "" : invitado ? "Para jugar no hace falta cuenta. Para la liga, sí. " : "Sin instalar nada y sin cuenta. ") ; return; }
   // 27/12: a quien ya ha jugado hoy en modo Renclot se le dice cómo va
   if (r.seguidos && r.hechoHoy) {
-    const de = (q) => ALMACEN.getItem(`reto-cintia-${q}-${hoy}-rapido-tope`), n = Number(de("intentos") || 0), van = r.seguidos > 1 ? `Llevas ${r.seguidos} días seguidos. ` : "";
+    const de = (q) => ALMACEN.getItem(`reto-cintia-${q}-${hoy}-rapido-${conRival("tope")}`), n = Number(de("intentos") || 0), van = r.seguidos > 1 ? `Llevas ${r.seguidos} días seguidos. ` : "";
     if (de("gano") === "1") { p.textContent = `${van}Hoy ya le has ganado. ${cuandoHayEquipo()}`; return; }
     if (n) { p.textContent = `${van}Hoy, ${Number(de("mejor") || 0)} de 6 en ${n} ${n === 1 ? "intento" : "intentos"}.`; return; }
   }
   p.textContent = !r.seguidos ? (c.mejorRacha > 1 ? `Se te cortó la racha. Acaba un combate hoy y empiezas otra: +${PREMIO_RACHA[0]} PB.` : `Ya hay otro equipo. Acaba un combate hoy y empiezas racha: +${PREMIO_RACHA[0]} PB.`) : r.hechoHoy ? (r.seguidos > 1 ? `Llevas ${r.seguidos} días seguidos. Hoy ya cuenta.` : "Hoy ya cuenta para tu racha.") : `Llevas ${r.seguidos} ${r.seguidos === 1 ? "día" : "días seguidos"}. Acaba un combate hoy y son ${r.seguidos + 1}.`;
 }
 if (DIA) rachaPortada();
+
+if (!METAS.total) { ponDuelo(...DUELO); $("duelo").onclick = abreMeta; }

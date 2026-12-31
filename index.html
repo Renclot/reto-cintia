@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="darkreader-lock">
-<title>Reto Cintia: juega contra Cintia de Pokémon Platino online</title>
-<meta name="description" content="Juega gratis contra Cintia (Cynthia), la campeona de Pokémon Platino, en el móvil o el PC y sin instalar nada. Cada día, un equipo sorpresa.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#62cdde"><meta name="darkreader-lock">
+<title>Reto de Renclot: gánale a Cintia, a Rojo o a Máximo</title>
+<meta name="description" content="Juega gratis contra Cintia (Cynthia), Rojo y Máximo, en el móvil o el PC y sin instalar nada. Cada día, un equipo sorpresa. Y La Ruta: un Locke por Kanto, Johto, Hoenn y Sinnoh.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Renclot">
-<meta property="og:title" content="¿Le ganas a Cintia con mi equipo de hoy? · Reto Cintia">
-<meta property="og:description" content="Cada día un equipo sorpresa contra Cintia en Pokémon Platino. El mismo que me toca a mí. Si tú le ganas y yo no, no pasa nada. Bueno, un poco sí.">
+<meta property="og:title" content="¿Le ganas a Cintia, a Rojo o a Máximo con mi equipo de hoy?">
+<meta property="og:description" content="Cada día un equipo sorpresa, el mismo que me toca a mí. Si tú le ganas y yo no, no pasa nada. Bueno, un poco sí.">
 <meta property="og:url" content="https://renclot.github.io/reto-cintia/">
 <meta property="og:locale" content="es_ES">
 <link rel="canonical" href="https://renclot.github.io/reto-cintia/">
@@ -20,45 +20,57 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" media="print" onload="this.media='all'">
+<link rel="preload" as="image" href="img/mapa/mar.png"><link rel="preload" as="image" fetchpriority="high" href="img/mapa/sinnoh.png"><link rel="preload" as="image" fetchpriority="high" href="img/mapa/johto.png"><link rel="preload" as="image" fetchpriority="high" href="img/mapa/hoenn.png">
 <link rel="icon" href="img/platino/icono.png">
-<link rel="stylesheet" href="estilo.css?v=2912d">
-<link rel="stylesheet" href="rapido.css?v=1229c">
-<link rel="stylesheet" href="vs.css?v=1540a">
+<link rel="stylesheet" href="estilo.css?v=3121n">
+<link rel="stylesheet" href="rapido.css?v=3121n">
+<link rel="stylesheet" href="vs.css?v=3121n">
+<link rel="stylesheet" href="piel.css?v=3121n">
+<link rel="stylesheet" href="mapa.css?v=3121n">
+<link rel="stylesheet" href="ruta.css?v=3121n"><link rel="stylesheet" href="premios.css?v=3121n">
 </head>
-<body>
-
-<header class="barra">
-  <a class="marca" data-yt="marca" href="https://www.youtube.com/@renclot" target="_blank" rel="noopener">RENCLOT</a>
-  <nav class="menu" aria-label="Secciones">
-    <a href="#reto">El reto</a>
-    <a href="#ranking-ir">Ranking</a>
-    <a href="#contenido">Quién soy</a>
-  </nav>
-  <nav class="redes" aria-label="Mis redes">
-    <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok</a>
-    <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram</a>
-    <a class="red twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">Twitch</a>
-    <a class="red yt" data-yt="cabecera" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">YouTube</a>
-  </nav>
+<body data-ve="jugar">
+<script>/* 29/12: con mala red se puede tocar un rival o La Ruta antes de que haya llegado todo. El toque se guarda y se hace al acabar de cargar */
+if (document.readyState === "loading") { let q = null; document.addEventListener("click", (e) => { const b = document.readyState === "loading" && e.target.closest("[data-punto], #ir-ruta, #mi-boton, #pie [data-va]"); if (!b) return; e.stopPropagation(); e.preventDefault(); q = b.id ? "#" + b.id : b.dataset.va ? `#pie [data-va="${b.dataset.va}"]` : `[data-punto="${b.dataset.punto}"]`; b.style.opacity = ".6"; }, true);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(() => { if (!q) return; const b = document.querySelector(q); if (b) { b.style.opacity = ""; b.click(); } }, 0)); }
+</script>
+<button type="button" class="a-jugar" onclick="document.getElementById('ir-rapido').click()">Jugar ya</button>
+<main id="sitio">
+  <h1 class="oculto">Reto de Renclot</h1>
+  <div id="mapa"><div id="mundo"></div></div>
+  <div class="escena" aria-hidden="true"><canvas></canvas></div>
+  <div class="franja"><button type="button" class="duelo sin" id="duelo" aria-label="Palizas y victorias en modo Renclot entre todos"><span class="du du-ella"><img id="du-cara" src="img/vs/cara_1.png" alt="" width="24" height="24"><span><b id="du-pal"></b><small>palizas<span> de todos</span><i id="du-meta"></i></small></span><span class="du-barra"><i id="du-barra"></i></span></span><span class="dia-num" id="dia-num"></span><span class="du du-tu"><span><b id="du-vic"></b><small>victorias<i id="du-hoy"></i></small></span><span class="du-yo" id="du-yo"></span></span></button>
+  <button type="button" class="flota" hidden></button>
+  <div class="otro" id="otro-rival" role="group" aria-label="Otros rivales" hidden></div>
+  <div class="mandos"><button type="button" data-zoom="1.7" aria-label="Acercar el mapa">+</button><button type="button" data-zoom=".59" aria-label="Alejar el mapa">-</button></div></div>
   <button type="button" id="mi-boton" class="mi-boton">Entrar</button>
-</header>
-<a id="en-directo" class="en-directo" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener" hidden><i aria-hidden="true"></i><b>ESTOY EN DIRECTO</b><span>Vente a Twitch</span></a>
+</main>
 
-<div class="vs-portada" id="reto">
-  <div class="mitad ella"><img src="img/vs/cintia_hd.webp" alt="" width="700" height="609"><p class="tanteo"><b>CINTIA</b><strong id="mc-ella" hidden></strong><span id="mc-ella-que" hidden></span></p></div>
-  <div class="mitad tu"><img src="img/vs/lucas.png" alt="" width="90" height="64"><p class="tanteo"><b>TODOS</b><strong id="mc-tu" hidden></strong><span id="mc-tu-que" hidden></span></p></div>
-  <img class="vs" src="img/vs/vs.png" alt="contra" width="58" height="34">
-</div>
-<section class="portada">
-  <div class="portada-jugar">
-    <p class="dia-num" id="dia-num">DÍA —</p><p class="dia-nota" id="dia-nota"></p>
-    <h1>¿Le ganas a Cintia con mi equipo de hoy?</h1>
+<section id="carta" class="claro">
+<button type="button" class="asa" aria-label="Encoger o abrir la ficha"></button>
+<div id="hoja">
+<a id="en-directo" class="en-directo" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener" hidden><i aria-hidden="true"></i><b>ESTOY EN DIRECTO</b><span>Vente a Twitch</span></a>
+<div data-hoja="jugar">
+  <div id="ruta" hidden></div>
+  <div id="cerrada" class="ficha-r" hidden><span class="cara-r no" aria-hidden="true">?</span><div><p class="sitio" id="cerrada-sitio"></p><h2 id="cerrada-que"></h2></div></div>
+  <button type="button" id="cerrada-ir" class="boton oro" hidden></button>
+  <div class="rival-abierto">
+  <fieldset class="contra muro-contra fi-contra"><legend class="oculto">Contra quién</legend><label><input type="radio" name="contra" value="1" checked><span><img src="img/vs/cara_1.png" alt=""><b>Cintia</b></span></label><label><input type="radio" name="contra" value="2"><span><img src="img/vs/cara_2.png" alt=""><b>Rojo</b></span></label><label><input type="radio" name="contra" value="3"><span><img src="img/vs/cara_3.png" alt=""><b>Máximo</b></span></label></fieldset>
+  <div class="ficha-r"><span class="cara-r"><img id="ficha-cara" src="img/vs/cara_1.png" alt="" width="48" height="48"></span><div><p class="sitio" id="ficha-sitio">Liga Pokémon, Sinnoh</p><b class="nom" data-rival>Cintia</b><h2>¿Le ganas a <span data-rival>Cintia</span> <span id="con-que">con mi equipo de hoy</span>?</h2><p class="hoy-van" id="hoy-van" hidden></p></div><img id="especial" class="especial" alt="" hidden></div>
+  <script>/* 31/12: con mala red se veía a Cintia y al tocar «Jugar ya» salía Rojo. El rival de verdad, desde el primer momento; y si lo cambias antes de que cargue, se respeta */
+(() => { const N = ["", "Cintia", "Rojo", "Máximo"], K = "reto-cintia-rival", H = document.documentElement, est = Date.now() < Date.parse("2027-01-07T19:00:00+01:00"); let r = 0; try { r = +localStorage.getItem(K); } catch (e) {} if (!N[r]) r = est && Date.now() >= Date.parse("2026-12-31T19:00:00+01:00") ? 2 : 1;
+  const pon = () => { if (typeof ponRival === "function") return; H.classList.toggle("con-rojo", r === 2); H.classList.toggle("con-maximo", r === 3); if (est) H.classList.add("estreno"); document.querySelectorAll("[data-rival]").forEach((x) => (x.textContent = N[r])); document.querySelectorAll("input[name=contra]").forEach((x) => (x.checked = +x.value === r)); document.getElementById("du-cara").src = `img/vs/cara_${r}.png`; document.getElementById("ficha-cara").src = `img/vs/cara_${r}.png`; };
+  document.querySelector(".fi-contra").addEventListener("change", (e) => { if (typeof ponRival === "function") return; r = +e.target.value; try { localStorage.setItem(K, r); } catch (x) {} pon(); }); pon(); })();
+</script>
+  <div class="su-equipo" id="su-equipo"></div>
+  <p class="su-dato" id="su-dato" aria-live="polite"></p>
     <div id="reto-caja" class="reto-caja ventana" hidden>
       <p class="reto-quien" id="reto-quien"></p>
       <p id="reto-texto"></p>
       <div id="reto-equipo" class="r-medias-eq"></div>
       <button class="boton oro" id="reto-ir">Aceptar el reto</button>
+      <button type="button" class="boton" id="reto-ver" hidden></button>
       <p id="reto-aviso" class="aviso-carga" role="status"></p>
     </div>
     <div id="liga-caja" class="reto-caja ventana" hidden>
@@ -69,15 +81,38 @@
     </div>
     <div id="vs-llama" class="vs-llama" role="alert" hidden></div>
     <div id="vs-caja" class="reto-caja ventana vs-caja" role="region" aria-label="Combate contra otra persona" aria-live="polite" hidden></div>
-    <div class="jugar-ya solo-rapido" hidden>
-      <div class="jugar-fila"><button class="boton oro" id="ir-rapido">Jugar ya</button><a href="#club" id="ir-club" class="ir-club" hidden></a></div>
-      <p id="ir-modo" hidden>Tienes puesto otro modo. <button type="button" class="enlace">Volver a Renclot</button></p>
+    <div class="rapido" id="rapido">
+    <p id="r-prueba" class="aviso-app" hidden><b>Versión de prueba.</b> Todavía no cuenta en el ranking.</p>
+    <fieldset class="elige">
+      <legend class="oculto">Modo</legend>
+      <label><input type="radio" name="rmodo" value="tope" checked><span><b>Renclot</b><em>El difícil</em><i class="que">Mi equipo de hoy, y <span data-rival>Cintia</span> al máximo. Aquí sufro hasta yo.</i></span></label>
+      <label><input type="radio" name="rmodo" value="aleatorio"><span><b>Aleatorio</b><em>Seis al azar</em><i class="que">Otros seis en cada intento. Suerte con eso.</i></span></label>
+      <label><input type="radio" name="rmodo" value="normal"><span><b>Normal</b><em>El del juego</em><i class="que">Mi equipo de hoy contra <span id="modo-juego">la Cintia</span> del juego.</i></span></label>
+    </fieldset>
+    <div class="jugar-ya solo-rapido">
+      <div class="jugar-fila"><button class="boton oro" id="ir-rapido" onclick="window.QUIERE_JUGAR=1;this.textContent='Un momento…'">Jugar ya</button><a href="#club" id="ir-club" class="ir-club" hidden></a></div><p id="ir-rapido-aviso" class="aviso-carga" role="status"></p>
+      <div id="r-medias" class="r-medias" hidden><p id="r-medias-texto"></p><button id="r-seguir" class="boton oro">Seguir donde lo dejaste</button></div>
+      <button id="r-jugar" class="boton linea" type="button" hidden>Rendirme y empezar otra</button>
+      <p id="r-estado" class="estado" role="status"></p>
+      <p id="modo-que" class="modo-que" aria-live="polite"></p>
+      <div id="tira-dias" class="tira-dias" role="group" aria-label="Con el equipo de qué día" hidden></div>
+      <div id="otro-dia" class="otro-dia" aria-live="polite" hidden></div>
+      <button type="button" id="ir-ruta" class="ir-ruta"><span><b>La Ruta</b><small>Un Locke por cuatro regiones. Al que cae no lo vuelves a ver</small></span></button>
+      <p class="mas-t">Contra otra persona</p>
       <div class="vs-dos" id="vs-dos" hidden><button class="boton" id="vs-buscar" type="button">Buscar rival</button><button class="boton" id="vs-ir" type="button">Reta a un amigo</button></div>
-      <p id="ir-rapido-aviso" class="aviso-carga" role="status"></p>
+      
       <p id="mi-liga" hidden></p>
-      <p>Sin instalar nada y sin cuenta.</p>
+      <p id="r-quien" class="nota" hidden>Juegas como <b id="r-quien-n"></b>. <button type="button" id="r-cambiar" class="enlace">Cambiar</button></p>
+      <p id="r-intentos" class="nota r-intentos"></p>
+      <p id="sin-nada">Sin instalar nada y sin cuenta.</p>
     </div>
-  </div>
+    </div>
+  <p class="dia-nota" id="dia-nota"></p>
+<div class="vs-portada">
+  <div class="mitad ella"><p class="tanteo"><b id="mc-n">CINTIA</b><strong id="mc-ella" hidden></strong><span id="mc-ella-que" hidden></span></p></div>
+  <div class="mitad tu"><img src="img/vs/lucas.png" alt="" width="90" height="64"><p class="tanteo"><b>TODOS</b><strong id="mc-tu" hidden></strong><span id="mc-tu-que" hidden></span></p></div>
+  <img class="vs" src="img/vs/vs.png" alt="contra" width="58" height="34">
+</div>
   <div class="portada-dia">
     <a id="mi-short" class="mi-short" target="_blank" rel="noopener" hidden>
       <img id="mi-short-img" alt="" width="96" height="128">
@@ -86,13 +121,11 @@
     <p class="cuenta" id="cuenta" hidden></p>
     <p class="dia-fecha" id="dia-fecha"></p>
   </div>
-  <p class="sub">Seis Pokémon al azar, los mismos que me tocaron a mí. No sabrás cuáles hasta el primer turno. Si tú le ganas y yo no, no pasa nada. Bueno, un poco sí.</p>
-</section>
-
-<main>
+  <p class="sub">Seis Pokémon al azar, los mismos que me tocaron a mí. No sabes cuáles hasta el primer turno. Si tú le ganas y yo no, no pasa nada. Bueno, un poco sí.</p>
+  </div>
   <section class="bloque compartir" id="compartir" hidden>
     <h2 id="compartir-titulo">Tu resultado</h2>
-    <p class="nota">Hecha para tus historias. En Instagram, ponle encima el enlace de la web. O mándasela a un amigo, a ver si puede. Y ponme en los comentarios <a id="yt-comenta" data-yt="comentarios" href="https://www.youtube.com/@renclot" target="_blank" rel="noopener">del vídeo</a> a cuántos le has tumbado.</p>
+    <p class="nota">Esta tarjeta es para tus historias. En Instagram, ponle encima el enlace de la web. O mándasela a un amigo, a ver si puede. Y ponme en los comentarios <a id="yt-comenta" data-yt="comentarios" href="https://www.youtube.com/@renclot" target="_blank" rel="noopener">del vídeo</a> a cuántos le has tumbado.</p>
     <div class="compartir-caja">
       <canvas id="tarjeta" width="1080" height="1920" aria-label="Tarjeta con tu resultado del reto"></canvas><img id="tarjeta-img" alt="Tarjeta con tu resultado del reto" hidden>
       <div class="compartir-botones">
@@ -101,112 +134,9 @@
       </div>
     </div>
   </section>
-  <section class="bloque rapido" id="rapido" hidden>
-    <h2>Elige cuánto quieres sufrir</h2>
-    <p id="r-prueba" class="aviso-app" hidden><b>Versión de prueba.</b> Todavía no cuenta en el ranking.</p>
-    <div id="r-medias" class="r-medias" hidden><p id="r-medias-texto"></p><button id="r-seguir" class="boton oro">Seguir donde lo dejaste</button></div>
-    <fieldset class="elige">
-      <legend class="oculto">Modo</legend>
-      <label><input type="radio" name="rmodo" value="tope" checked><span><b>Renclot</b>Mi equipo de hoy contra Cintia al máximo. Es el que cuenta.</span></label>
-      <label><input type="radio" name="rmodo" value="aleatorio"><span><b>Aleatorio</b>Seis al azar en cada intento, legendarios incluidos. Puedes ganar las veces que quieras y cuentan todas.</span></label>
-      <label><input type="radio" name="rmodo" value="normal"><span><b>Normal</b>Mi equipo de hoy contra la Cintia del juego. Se puede, pero hay que pensar.</span></label>
-      <label><input type="radio" name="rmodo" value="lloron"><span><b>Llorón</b>Equipo al azar y Cintia flojita. Nadie te juzga. Bueno, yo un poco.</span></label>
-    </fieldset>
-    <div class="a-jugar"><button id="r-jugar" class="boton oro">A por Cintia</button>
-      <p id="r-quien" class="nota" hidden>Juegas como <b id="r-quien-n"></b>. <button type="button" id="r-cambiar" class="enlace">Cambiar</button></p>
-      <p id="r-intentos" class="nota r-intentos"></p>
-      <p id="r-estado" class="estado" role="status"></p></div>
-  </section>
-
-  <section class="meta-todos" id="meta-todos" hidden></section>
-  <section class="meta-todos meta-insta" id="meta-insta" hidden></section>
-
-  <dialog id="r-pide" class="r-pide" aria-label="Tu nombre para el ranking">
-    <form id="r-pide-form">
-      <h2>¿Cómo te llamas?</h2>
-      <p>Es para el ranking: sales con tus intentos, a cuántos le has tumbado y, si cae, tu victoria. Lo ve todo el mundo, así que mejor un mote.</p>
-      <input id="r-pide-nombre" class="campo" maxlength="16" placeholder="De 3 a 16 letras o números" aria-label="Tu nombre para el ranking" autocomplete="off" enterkeyhint="go">
-      <p id="r-pide-mal" class="estado mal" role="status"></p>
-      <button class="boton oro" id="r-pide-si">A por Cintia</button>
-      <button type="button" id="r-pide-no" class="boton linea">Ahora no</button>
-    </form>
-  </dialog>
-
-  <dialog id="club" class="perfil" aria-labelledby="club-titulo">
-    <div class="perfil-arriba"><h2 id="club-titulo" tabindex="-1" autofocus>Tu perfil</h2><p id="club-saldo"></p><button type="button" id="club-cerrar">Cerrar</button></div>
-    <div id="club-ficha" class="ficha"></div>
-    <div id="club-vistas" role="tablist" aria-label="Tu perfil">
-      <button type="button" role="tab" data-v="tienda">Tienda</button><button type="button" role="tab" data-v="logros">Logros</button><button type="button" role="tab" data-v="cuenta">Cuenta</button>
-    </div>
-    <div class="perfil-dentro">
-      <div data-vista="tienda">
-        <p class="nota">Cada día que juegas ganas Puntos de Batalla (PB). Aquí los cambias por cosas para lucir en el ranking y en el combate. Ventaja, ninguna: aquí se viene a sufrir.</p>
-        <div id="club-meta" hidden></div>
-        <div id="club-pestanas" role="tablist" aria-label="Qué quieres cambiar">
-          <button type="button" role="tab" data-p="s">Skins</button><button type="button" role="tab" data-p="b">Bandas</button><button type="button" role="tab" data-p="p">Balls</button><button type="button" role="tab" data-p="t">Títulos</button><button type="button" role="tab" data-p="n">Nombre</button>
-        </div>
-        <div id="club-cosas"></div>
-        <button type="button" id="club-mas" class="boton" hidden></button>
-        <div id="club-elige" class="club-elige" role="status" hidden></div>
-      </div>
-      <div data-vista="logros" hidden>
-        <h3>Tu racha</h3>
-        <div class="club-racha"><ol id="club-racha"></ol><p id="club-racha-que"></p></div>
-        <div id="club-logros" class="logros"></div>
-      </div>
-      <div data-vista="cuenta" hidden><div id="club-cuenta" class="club-cuenta"></div></div>
-    </div>
-  </dialog>
-  <dialog id="mi-cuenta" class="cuenta" aria-label="Tu cuenta">
-    <button type="button" id="mi-cuenta-cerrar">Cerrar</button>
-    <div id="mi-cuenta-arriba"></div>
-    <form id="mi-cuenta-form" novalidate></form>
-  </dialog>
-
-  <section class="bloque" id="liga" hidden></section>
-
-  <span id="ranking-ir"></span>
-  <div class="dupla claro">
-  <section class="bloque" id="ranking" hidden>
-    <div class="rk-cabeza"><h2>Ranking</h2>
-      <fieldset class="rk-cuando"><legend class="oculto">Cuándo</legend>
-        <label><input type="radio" name="rk-cuando" value="hoy" checked><span>Hoy</span></label>
-        <label id="rk-semana"><input type="radio" name="rk-cuando" value="semana"><span>Esta semana</span></label>
-        <label id="rk-ligas"><input type="radio" name="rk-cuando" value="ligas"><span>Ligas</span></label>
-      </fieldset></div>
-    <fieldset class="rk-modos">
-      <legend class="oculto">Modo</legend>
-      <label><input type="radio" name="rk-modo" value="tope" checked><span>Renclot</span></label>
-      <label><input type="radio" name="rk-modo" value="aleatorio"><span>Aleatorio</span></label>
-      <label><input type="radio" name="rk-modo" value="normal"><span>Normal</span></label>
-      <label id="rk-lloron"><input type="radio" name="rk-modo" value="lloron"><span>Llorón</span></label>
-      <label id="rk-rival"><input type="radio" name="rk-modo" value="rival"><span>Rivales</span></label>
-    </fieldset>
-    <p id="rk-premio" class="rk-premio" hidden></p>
-    <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
-    <ol id="ranking-filas"></ol>
-    <div class="rk-pie"><button type="button" id="ranking-mas" class="boton" hidden></button><button type="button" id="rk-viste" class="boton oro"></button></div>
-    <p id="ranking-nota" class="nota"></p>
-    <button type="button" id="rk-que" class="enlace"></button>
-  </section>
-  <section class="bloque yt-bloque" id="youtube">
-    <h2>En YouTube sufro a lo grande</h2>
-    <p>Los vídeos largos: combates épicos y desastres, bien montados.</p>
-    <div id="videos-largos" class="videos"></div>
-    <a class="boton yt" data-yt="bloque" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a>
-    <p class="nota">Slowpoke tardó tres años en suscribirse. Tú puedes ir más rápido.</p>
-  </section>
-  </div>
-
-  <section class="bloque" id="dias" hidden>
-    <h2>Muro de la fama</h2>
-    <p class="nota">Quién le ganó con mi equipo, en modo Renclot. Si sales, haz captura.</p>
-    <div id="dias-lista" class="dias"></div>
-    <button type="button" id="dias-mas" class="boton" hidden>Ver todos los días</button>
-  </section>
-
-  <section class="bloque rival">
-    <h2>El equipo de Cintia</h2>
+  <section class="bloque rival" hidden>
+    <h2>El equipo de <span data-rival>Cintia</span></h2>
+    <div id="equipo-1">
     <p class="nota">Así sale en Renclot y Aleatorio: 22 niveles de más y un objeto cada uno. Entre paréntesis, su nivel en Normal. Qué barbaridad.</p>
     <ul class="rival-equipo">
       <li><img src="img/cintia_equipo/442.png" alt="" width="80" height="80"><b>Spiritomb</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
@@ -216,31 +146,113 @@
       <li><img src="img/cintia_equipo/350.png" alt="" width="80" height="80"><b>Milotic</b><span>Nv 80 <small>(58)</small></span><small>Restos</small></li>
       <li><img src="img/cintia_equipo/445.png" alt="" width="80" height="80"><b>Garchomp</b><span>Nv 84 <small>(62)</small></span><small>Baya Zidra</small></li>
     </ul>
+    </div>
+    <div id="equipo-2" hidden></div><div id="equipo-3" hidden></div>
   </section>
-
-  <section class="bloque claro contenido" id="contenido">
+</div>
+<div data-hoja="ranking">
+  <p id="rk-nada" class="nota rk-nada" role="status" hidden>El ranking no carga ahora mismo. Tus partidas se apuntan igual: prueba en un rato.</p>
+  <section class="bloque" id="ranking" hidden>
+    <div class="rk-cabeza"><h2>Ranking</h2>
+      <fieldset class="rk-cuando"><legend class="oculto">Cuándo</legend>
+        <label><input type="radio" name="rk-cuando" value="hoy" checked><span>Hoy</span></label>
+        <label id="rk-semana"><input type="radio" name="rk-cuando" value="semana"><span><i>Esta </i>semana</span></label>
+        <label id="rk-ligas"><input type="radio" name="rk-cuando" value="ligas"><span>Ligas</span></label>
+      </fieldset></div>
+    <fieldset class="contra rk-contra"><legend class="oculto">Contra quién</legend><label><input type="radio" name="contra-rk" value="1" checked><span><img src="img/vs/cara_1.png" alt=""><b>Cintia</b></span></label><label><input type="radio" name="contra-rk" value="2"><span><img src="img/vs/cara_2.png" alt=""><b>Rojo</b></span></label><label><input type="radio" name="contra-rk" value="3"><span><img src="img/vs/cara_3.png" alt=""><b>Máximo</b></span></label></fieldset>
+    <fieldset class="rk-modos">
+      <legend class="oculto">Modo</legend>
+      <label><input type="radio" name="rk-modo" value="tope" checked><span>Renclot</span></label>
+      <label><input type="radio" name="rk-modo" value="aleatorio"><span>Aleatorio</span></label>
+      <label><input type="radio" name="rk-modo" value="normal"><span>Normal</span></label>
+      <label id="rk-rival"><input type="radio" name="rk-modo" value="rival"><span>Rivales</span></label>
+    </fieldset>
+    <p id="rk-premio" class="rk-premio" hidden></p>
+    <p id="ranking-cuantos" class="r-cuantos" role="status"></p>
+    <ol id="ranking-filas"></ol>
+    <div class="rk-pie"><button type="button" id="ranking-mas" class="boton" hidden></button><button type="button" id="rk-viste" class="boton"></button></div>
+    <p id="ranking-nota" class="nota"></p>
+    <button type="button" id="rk-que" class="enlace"></button>
+  </section>
+  <div class="juntas">
+    <section class="meta-todos" id="meta-todos" hidden></section>
+    <section class="meta-todos meta-insta" id="meta-insta" hidden></section>
+    <section class="bloque" id="liga" hidden></section>
+  </div>
+</div>
+<div data-hoja="muro">
+  <section class="bloque" id="dias" hidden>
+    <h2>Muro de la fama</h2>
+    <p class="nota">Quién le ganó a <span data-rival>Cintia</span> con mi equipo, en modo Renclot. Si sales, haz captura.</p>
+    <fieldset class="contra muro-contra"><legend class="oculto">Contra quién</legend><label><input type="radio" name="contra-muro" value="1" checked><span><img src="img/vs/cara_1.png" alt=""><b>Cintia</b></span></label><label><input type="radio" name="contra-muro" value="2"><span><img src="img/vs/cara_2.png" alt=""><b>Rojo</b></span></label><label><input type="radio" name="contra-muro" value="3"><span><img src="img/vs/cara_3.png" alt=""><b>Máximo</b></span></label></fieldset>
+    <div id="dias-lista" class="dias"></div>
+    <button type="button" id="dias-mas" class="boton" hidden>Ver todos los días</button>
+  </section>
+</div>
+<div data-hoja="perfil" hidden>
+  <section id="club" class="perfil" aria-labelledby="club-titulo">
+    <h2 id="club-titulo" class="oculto">Tu perfil</h2>
+    <div id="club-ficha" class="ficha"></div>
+    <div class="perfil-fijo"><div id="club-vistas" role="tablist" aria-label="Tu perfil">
+      <button type="button" role="tab" data-v="tienda">Tienda</button><button type="button" role="tab" data-v="logros">Logros</button><button type="button" role="tab" data-v="cuenta">Cuenta</button>
+    </div><p id="club-saldo"></p></div>
+    <div class="perfil-dentro">
+      <div data-vista="tienda">
+        <div id="club-meta" hidden></div>
+        <div id="club-pestanas" role="tablist" aria-label="Qué quieres cambiar">
+          <button type="button" role="tab" data-p="s">Skins</button><button type="button" role="tab" data-p="b">Bandas</button><button type="button" role="tab" data-p="p">Balls</button><button type="button" role="tab" data-p="t">Títulos</button><button type="button" role="tab" data-p="n">Nombre</button>
+        </div>
+        <div id="club-cosas"></div>
+        <button type="button" id="club-mas" class="boton" hidden></button>
+        <div class="pb-pie">
+        <p class="nota">Jugando ganas Puntos de Batalla (PB) y aquí los gastas en vestirte. Lo mejor te lo tienes que ganar. Ventaja en combate, ninguna.</p>
+        <details class="pb-como"><summary>¿Cómo se ganan?</summary><div id="pb-como"></div></details>
+        </div>
+        <div id="club-elige" class="club-elige" role="status" hidden></div>
+      </div>
+      <div data-vista="logros" hidden>
+        <div id="club-logros" class="logros"></div>
+        <h3>Tu racha</h3>
+        <div class="club-racha"><ol id="club-racha"></ol><p id="club-racha-que"></p></div>
+      </div>
+      <div data-vista="cuenta" hidden><div id="club-cuenta" class="club-cuenta"></div></div>
+    </div>
+  </section>
+</div>
+<div data-hoja="renclot">
+  <section class="bloque contenido" id="contenido">
     <div class="yo">
+      <img class="yo-foto" src="img/renclot_gana.webp" alt="Renclot celebrando con los brazos en alto" width="800" height="619" loading="lazy">
       <div>
         <h2>Soy Renclot</h2>
-        <p>Juego a Pokémon con la peor suerte del mundo (dato sin contrastar, pero mírate un vídeo y me cuentas). Le pongo mote a un Pokémon, le cojo cariño y a los diez minutos le meten un crítico. El reto de Cintia es solo una parte.</p>
+        <p>Juego a Pokémon con la peor suerte del mundo (dato sin contrastar, pero mírate un vídeo y me cuentas). Le pongo mote a un Pokémon, le cojo cariño y a los diez minutos le meten un crítico. Estos retos son solo una parte.</p>
       </div>
     </div>
+  <nav class="redes" aria-label="Mis redes">
+    <a class="red tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener">TikTok</a>
+    <a class="red instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener">Instagram</a>
+    <a class="red twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener">Twitch</a>
+    <a class="red yt" data-yt="cabecera" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">YouTube</a>
+  </nav>
     <div id="videos" hidden>
       <h3>Mis últimos Shorts</h3>
       <div id="videos-shorts" class="videos shorts"></div>
     </div>
     <div class="canales">
-      <h3>También estoy por aquí</h3>
-      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><b>Twitch</b><span>Directo de Pokémon cada día a las 18:00 de España, con gritos por cada crítico.</span></a>
-      <a class="canal tiktok" href="https://www.tiktok.com/@renclot" target="_blank" rel="noopener"><b>TikTok</b><span>Cada día contra Cintia, y Adivina el Pokémon.</span></a>
-      <a class="canal instagram" href="https://www.instagram.com/renclot_lives/" target="_blank" rel="noopener"><b>Instagram</b><span>Clips, puzzles y alguna muerte que todavía me duele.</span></a>
+      <a class="canal twitch" href="https://www.twitch.tv/renclot" target="_blank" rel="noopener"><b>Directo en Twitch</b><span>Pokémon casi cada día a las 18:00 de España, con gritos por cada crítico.</span></a>
     </div>
   </section>
-
+  <section class="bloque yt-bloque" id="youtube">
+    <h2>En YouTube sufro a lo grande</h2>
+    <p>Los vídeos largos: combates enteros, gritos y desastres. Sobre todo desastres.</p>
+    <div id="videos-largos" class="videos"></div>
+    <a class="boton yt" data-yt="bloque" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a>
+    <p class="nota">Slowpoke tardó tres años en suscribirse. Tú puedes ir más rápido.</p>
+  </section>
   <section class="bloque">
   <details class="manual" id="platino">
   <summary>Jugar con el Platino de verdad</summary>
-  <p>También puedes hacer el reto en tu emulador, con tu propia copia del juego. Tiene su ranking aparte.</p>
+  <p>También puedes hacer el reto en tu emulador, con tu propia copia del juego. Aquí es siempre contra Cintia y tiene su ranking aparte.</p>
   <section class="paso jugar" id="jugar" hidden>
     <h3>Juega aquí mismo</h3>
     <p>Sin instalar nada: móvil, tablet, Mac o PC. Eliges tu ROM una vez y te dejo delante de Cintia.</p>
@@ -338,18 +350,47 @@
   </details>
   </details>
   </section>
-</main>
-
 <footer>
   <span class="marca">RENCLOT</span>
   <p class="pie-yt">¿Has llegado hasta aquí abajo? Pues ya que estás. <a class="enlace" data-yt="pie" href="https://www.youtube.com/@renclot?sub_confirmation=1" target="_blank" rel="noopener">Suscríbete en YouTube</a></p>
-  <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company, y Cintia tampoco ha dado permiso. Gráficos, letra, música y sonidos: Pokémon Platino, de Nintendo, Creatures y Game Freak. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span> <a href="privacidad.html">Qué guardo y qué no</a>.</p>
-</footer>
+  <p class="letra">Aquí no hay ROM: para jugar al juego de verdad necesitas tu propia copia de Pokémon Platino en español. Web de fans sin relación con Nintendo, Game Freak ni The Pokémon Company. Cintia tampoco ha dado permiso, Rojo no ha dicho nada y Máximo estaba mirando piedras. Gráficos, letra, música y sonidos: Pokémon Platino, Pokémon HeartGold y Pokémon Esmeralda, de Nintendo, Creatures y Game Freak. Imágenes de los Pokémon: PokeAPI.<span class="solo-rapido" hidden> Motor del combate rápido: <a href="https://github.com/pkmn/ps" target="_blank" rel="noopener">@pkmn/sim</a>, de Pokémon Showdown (licencia MIT).</span><span class="solo-movil" hidden> Para jugar en el navegador: <a href="https://emulatorjs.org" target="_blank" rel="noopener">EmulatorJS</a> y DeSmuME, software libre (GPL).</span> <a href="privacidad.html">Qué guardo y qué no</a>.</p>
+</footer></div>
+</div>
+<nav id="pie" aria-label="Secciones"><button type="button" data-va="jugar"><i class="ic ic-jugar" aria-hidden="true"></i>Jugar</button><button type="button" data-va="ranking"><i class="ic ic-ranking" aria-hidden="true"></i>Ranking</button><button type="button" data-va="muro"><i class="ic ic-muro" aria-hidden="true"></i>Muro</button><button type="button" data-va="perfil"><i class="ic ic-perfil" aria-hidden="true"></i>Perfil</button><button type="button" data-va="renclot"><i class="ic ic-renclot" aria-hidden="true"></i>Renclot</button></nav>
+</section>
+
+  <dialog id="r-pide" class="r-pide" aria-label="Tu nombre para el ranking">
+    <form id="r-pide-form">
+      <h2>¿Cómo te llamas?</h2>
+      <p>Es para el ranking: sales con tus intentos, a cuántos le has tumbado y, si cae, tu victoria. Lo ve todo el mundo, así que mejor un mote.</p>
+      <input id="r-pide-nombre" class="campo" maxlength="16" placeholder="De 3 a 16 letras o números" aria-label="Tu nombre para el ranking" autocomplete="off" enterkeyhint="go">
+      <p id="r-pide-mal" class="estado mal" role="status"></p>
+      <button class="boton oro" id="r-pide-si">A por Cintia</button>
+      <button type="button" id="r-pide-no" class="boton linea">Ahora no</button>
+    </form>
+  </dialog>
+  <dialog id="ve-skin" class="cuenta ve-skin" aria-labelledby="ve-skin-n"></dialog>
+  <dialog id="mi-cuenta" class="cuenta" aria-label="Tu cuenta">
+    <button type="button" id="mi-cuenta-cerrar">Cerrar</button>
+    <div id="mi-cuenta-arriba"></div>
+    <form id="mi-cuenta-form" novalidate></form>
+  </dialog>
+
+
 
 <script>/* 27/12: si al abrir no baja uno de los archivos sin los que no se puede jugar, la página se recarga sola una vez (como mucho una por minuto) */
-addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "SCRIPT" && (t.getAttribute("src") || ""); if (!f || !/^(config|app|sonido|platino_alturas|rapido|rapido_nombres|rapido_textos|rapido_ui|aleatorio4|clics)\.js\?v=\w+$/.test(f)) return;
+addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "SCRIPT" && (t.getAttribute("src") || ""); if (!f || !/^(config|contrincantes|mapa|rivales|rival2_equipo|rival3_equipo|rival2_alturas|app|sonido|platino_alturas|rapido|rapido_nombres|rapido_textos|rapido_ui|aleatorio4|clics)\.js\?v=\w+$/.test(f)) return;
   try { if (Date.now() - (+sessionStorage.getItem("reto-cintia-recarga") || 0) < 60000) return; sessionStorage.setItem("reto-cintia-recarga", Date.now()); setTimeout(() => location.reload(), 800); } catch (x) {} }, true);</script>
-<script src="config.js?v=2920b"></script>
+<script>
+const laHora = () => {
+  const d = new Date(), h = Number(new URLSearchParams(location.search).get("hora") || d.getHours() + d.getMinutes() / 60), sur = -new Date(d.getFullYear(), 0, 1).getTimezoneOffset() > -new Date(d.getFullYear(), 6, 1).getTimezoneOffset() || /Buenos_Aires|Argentina|Montevideo|Sao_Paulo|Lima|La_Paz|Asuncion|Santiago/.test((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || ""), frio = (d.getMonth() > 8 || d.getMonth() < 3) !== sur, cae = frio ? 17.5 : 20;
+  document.getElementById("mapa").dataset.hora = h < 6.5 || h >= cae + 1.5 ? "noche" : h < 8.5 ? "alba" : h >= cae ? "tarde" : "dia";
+}; laHora();
+// Las islas, a la vista antes de que cargue el código (con datos móviles tarda): mismo encuadre que mapa.js, y se quitan al salir el mapa de verdad
+(() => { const m = document.getElementById("mapa"), W = m.clientWidth, H = m.clientHeight - 60; if (!matchMedia("(max-width: 799px) and (min-height: 501px), (max-width: 559px)").matches || H < 60) return; const cabe = (a, b) => Math.min(W / a, H / b), an = cabe(712, 412) / cabe(432, 588) / 1.05 > 1, [A, B] = an ? [712, 412] : [432, 588], z = cabe(A, B), x = (W - A * z) / 2, y = 60 + (H - B * z) / 2;
+  const d = document.createElement("div"); d.id = "previo"; d.innerHTML = [["sinnoh", an ? 420 : 150, 0, 280, 236], ["johto", an ? 296 : 14, an ? 238 : 240, 404, 170], ["hoenn", an ? 20 : 4, an ? 242 : 416, 272, 166]].map(([n, a, b, w, h]) => `<div class="region" style="left:${x + a * z}px;top:${y + b * z}px;width:${w * z}px;height:${h * z}px;background-image:url(img/mapa/${n}.png)"></div>`).join("") + '<div class="luz"></div>'; m.prepend(d); })();
+</script>
+<script src="config.js?v=3121n"></script>
 <div id="r-juego" class="r-juego platino" role="dialog" aria-modal="true" aria-label="Combate contra Cintia" hidden>
   <div class="r-arriba"><div class="r-izq"><button id="r-salir">Salir</button><button id="r-otra" aria-label="Empezar de cero"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Reiniciar</span></button></div><p id="r-num" aria-live="off"></p><div class="r-der"><button id="vs-cara" aria-expanded="false" aria-controls="vs-reac" aria-label="Reacciones" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1.5" fill="currentColor"/><path d="M8 14.2c1 1.7 2.4 2.6 4 2.6s3-.9 4-2.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><button id="r-vel" aria-label="Combate más rápido">x2</button><button id="r-ajustes" aria-expanded="false" aria-controls="r-menu" aria-label="Volumen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
     <div id="vs-reac" class="r-menu vs-reac" hidden></div>
@@ -375,27 +416,39 @@ addEventListener("error", (e) => { const t = e.target, f = t && t.tagName === "S
     <div class="ventana"><h2 id="m-d-titulo"></h2><p id="m-d-texto"></p><div id="m-d-botones"></div></div>
   </div>
 </div>
-<script src="app.js?v=3018a"></script>
-<script src="movil.js?v=1232c"></script>
-<script src="sonido.js?v=1256a"></script>
-<script src="platino_alturas.js?v=1232c"></script>
-<script src="rapido_nombres.js?v=1237a"></script>
-<script src="rapido.js?v=1256a"></script>
-<script src="rapido_textos.js?v=1228d"></script>
-<script src="aleatorio4.js?v=1710a"></script>
-<script src="animaciones.js?v=1256a"></script>
-<script src="rapido_ui.js?v=3018a"></script>
-<script src="vs_vista.js?v=1234a"></script>
-<script src="vs.js?v=1540a"></script>
-<script src="victoria.js?v=1256a"></script>
-<script src="club.js?v=3018a"></script>
-<script src="presumir.js?v=2920b"></script>
-<script src="carta.js?v=1235c"></script>
-<script src="cuenta.js?v=1710a"></script>
-<script src="vs_nombre.js?v=1428a"></script>
-<script src="rivales.js?v=2920a"></script>
-<script src="ligas.js?v=3018a"></script>
-<script src="volver.js?v=1228d"></script>
-<script src="clics.js?v=1244b"></script>
+<script src="contrincantes.js?v=3121n"></script>
+<script src="app.js?v=3121n"></script>
+<script src="mapa.js?v=3121n"></script>
+<script src="movil.js?v=3121n"></script>
+<script src="sonido.js?v=3121n"></script>
+<script src="platino_alturas.js?v=3121n"></script>
+<script src="rapido_nombres.js?v=3121n"></script>
+<script src="rival2_equipo.js?v=3121n"></script>
+<script src="rival3_equipo.js?v=3121n"></script>
+<script src="rival2_alturas.js?v=3121n"></script>
+<script src="rapido.js?v=3121n"></script>
+<script src="rapido_textos.js?v=3121n"></script>
+<script src="aleatorio4.js?v=3121n"></script>
+<script src="animaciones.js?v=3121n"></script>
+<script src="rapido_ui.js?v=3121n"></script>
+<script src="manejo.js?v=3121n"></script>
+<script src="vs_vista.js?v=3121n"></script>
+<script src="vs.js?v=3121n"></script>
+<script src="victoria.js?v=3121n"></script>
+<script src="repeticion.js?v=3121n"></script>
+<script src="club.js?v=3121n"></script>
+<script src="presumir.js?v=3121n"></script>
+<script src="carta.js?v=3121n"></script>
+<script src="cuenta.js?v=3121n"></script>
+<script src="vs_nombre.js?v=3121n"></script>
+<script src="rivales.js?v=3121n"></script>
+<script src="ligas.js?v=3121n"></script>
+<script src="volver.js?v=3121n"></script>
+<script src="dias_pasados.js?v=3121n"></script>
+<script src="ruta_datos.js?v=3121n"></script>
+<script src="ruta_comun.js?v=3121n"></script>
+<script src="ruta.js?v=3121n"></script>
+<script src="eventos.js?v=3121n"></script>
+<script src="clics.js?v=3121n"></script>
 </body>
 </html>

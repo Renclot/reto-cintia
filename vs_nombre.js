@@ -86,7 +86,7 @@ function contestarVs(r, si) {
 function ventanaRetoVs(r, sigue) {
   let d = $("vs-reto"); if (d) d.remove();
   d = document.createElement("dialog"); d.id = "vs-reto"; d.className = "vs-reto"; d.setAttribute("aria-label", `${r.de} te reta a un combate`); d.dataset.codigo = r.codigo;
-  d.innerHTML = `<p class="vs-reto-t">¡Te han retado!</p>${dueloVs({ nombre: r.de, j: r.j, lleva: r.lleva }, 2.5)}<p>En directo, con seis Pokémon al azar cada uno. 45 segundos por turno.</p><div class="vs-reto-b"><button type="button" class="boton oro">Aceptar</button><button type="button" class="boton">${sigue ? "Ahora no, sigo con Cintia" : "Ahora no"}</button></div>`;
+  d.innerHTML = `<p class="vs-reto-t">¡Te han retado!</p>${dueloVs({ nombre: r.de, j: r.j, lleva: r.lleva }, 2.5)}<p>En directo, con seis Pokémon al azar cada uno. 45 segundos por turno.</p><div class="vs-reto-b"><button type="button" class="boton oro">Aceptar</button><button type="button" class="boton">${sigue ? "Ahora no, sigo con " + suRival(P.modo).n : "Ahora no"}</button></div>`;
   d.sigue = sigue; let hecho = false; const fuera = (f) => { if (hecho) return; hecho = true; if (d.open) d.close(); d.remove(); f(); };
   const [a, b] = d.querySelectorAll("button"), abierta = performance.now(), aTiempo = () => performance.now() - abierta > 350;      // que un toque de antes no conteste por ti
   a.onclick = () => { if (aTiempo()) fuera(() => { contestarVs(r, true); aceptarLlamadaVs(r.codigo); }); };

@@ -15,7 +15,7 @@ h1, h2, h3 { font-weight: 800; line-height: 1.02; margin: 0; text-wrap: balance;
 .boton, .fichero span { display: inline-block; font: 800 17px/1.2 var(--leer); color: #fff; text-decoration: none; text-align: center; cursor: pointer; border: 0; border-radius: 0; padding: 16px 22px; background: var(--panel); } .claro .boton { background: var(--tinta); }
 .boton.oro, .claro .boton.oro { background: var(--oro); color: var(--tinta); }
 .boton.yt, .claro .boton.yt { background: var(--yt); color: #fff; }
-.boton:hover, .fichero span:hover { filter: brightness(1.15); } .boton.oro:hover { filter: brightness(1.06); } .boton:active { transform: scale(.98); } .boton:disabled { filter: brightness(.7); cursor: default; }
+@media (hover: hover) and (pointer: fine) { .boton:hover, .fichero span:hover { filter: brightness(1.05); } } .boton:active { transform: scale(.98); } .boton:disabled { filter: brightness(.7); cursor: default; }
 .enlace { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .claro .enlace { color: var(--azul); }
 
 /* Barra */
@@ -23,6 +23,14 @@ h1, h2, h3 { font-weight: 800; line-height: 1.02; margin: 0; text-wrap: balance;
 .marca { font: 400 32px/1 var(--pix); text-shadow: 1px 0 0 currentColor; text-decoration: none; }
 .menu, .redes { display: flex; gap: 4px; } .menu { margin-right: auto; } .menu a, .red { display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 16px; font-weight: 700; text-decoration: none; } .menu a:hover, .red:hover { text-decoration: underline; text-underline-offset: 4px; } .red.yt { min-height: 36px; margin: auto 0 auto 6px; padding: 0 12px; background: var(--yt); color: #fff; position: relative; } .red.yt::after { content: ""; position: absolute; inset: -4px 0; }
 
+/* Contra quién: arriba del todo y en el ranking. Lo elegido manda en toda la página */
+.contra { display: flex; } .contra label { position: relative; flex: 1 1 0; } .contra input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.contra span { display: block; padding: 0 12px; background: var(--ficha); font: 400 32px/52px var(--pix); text-align: center; cursor: pointer; } .contra input:not(:checked) + span { color: var(--suave); } .contra span:hover { background: #4a3859; }
+.contra input:checked + span { background: #6b3fa0; color: #fff; } .contra input[value="2"]:checked + span { background: #c02a2a; } .contra input[value="3"]:checked + span { background: #1f6a9c; } .contra input:focus-visible + span { outline: 3px solid var(--acento); outline-offset: -3px; }
+#ranking .contra { max-width: 720px; margin-top: 14px; } #ranking .contra span { font-size: 24px; line-height: 44px; } .con-reto:not(.con-liga) .contra-arriba { display: none; }
+.contra span img { width: 48px; height: 48px; margin: 2px 8px 2px 0; vertical-align: middle; image-rendering: pixelated; } #ranking .contra span img { display: none; } .contra input:not(:checked) + span img { opacity: .55; }
+.con-rojo .mitad.ella { background-image: url(img/vs/banda_rojo.png); } .con-maximo .mitad.ella, #equipo-3 .rival-equipo img { background-image: url(img/vs/banda_maximo.png); } .elige i { font-style: normal; } [id=modo-lloron][hidden], [id^=equipo-][hidden] { display: none; }
+#equipo-2 .rival-equipo img { background-image: url(img/vs/banda_rojo.png); }
 /* Portada: el marcador del día. --p es lo que mide un píxel del juego, igual para todo */
 .vs-portada { --p: 3px; position: relative; overflow: hidden; } .vs-portada img, .mitad { image-rendering: pixelated; }
 .mitad { position: relative; overflow: hidden; background: 0 0 / calc(256 * var(--p)) auto; } .mitad.ella { height: calc(62 * var(--p)); background-image: url(img/vs/banda_cintia.png); } .mitad.tu { height: calc(54 * var(--p)); background-image: url(img/vs/banda_tu.png); }
@@ -57,7 +65,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { padding: 0
 .corona { display: inline-block; width: 21px; height: 22px; margin-right: 5px; vertical-align: -4px; image-rendering: pixelated; }
 .rk-premio { display: flex; align-items: center; gap: 10px; max-width: 720px; margin: 12px 0 0; padding-right: 12px; background: var(--ficha); border-left: 4px solid var(--oro); } .rk-premio[hidden] { display: none; } .rk-premio .cara { flex: none; width: 44px; height: 48px; } .rk-premio .cara .ent { margin: -10px 0 0 -56px; } .rk-premio b { display: block; color: var(--oro); line-height: 1.2; } .rk-premio small { display: block; color: var(--suave); line-height: 1.3; } .claro .rk-premio b { color: var(--tinta); }
 /* Ranking en bandas y «Tu entrenador» (club.js). .ent: un entrenador de la hoja de 80 × 80 (--c columna, --f fila, --a alto, --z píxeles por píxel) */
-.ent { display: block; flex: none; width: calc(80px * var(--z)); height: calc(var(--a) * 1px * var(--z)); background: url(img/club/frente.webp?v=1235a) calc(-80px * var(--c) * var(--z)) calc((var(--a) - 80 * (var(--f) + 1)) * 1px * var(--z)) / calc(1200px * var(--z)) auto no-repeat; image-rendering: pixelated; }
+.ent { display: block; flex: none; width: calc(80px * var(--z)); height: calc(var(--a) * 1px * var(--z)); background: url(img/club/frente.webp?v=3121n) calc(-80px * var(--c) * var(--z)) calc((var(--a) - 80 * (var(--f) + 1)) * 1px * var(--z)) / calc(1200px * var(--z)) auto no-repeat; image-rendering: pixelated; }
 :is(#ranking-filas, #liga-filas) { list-style: none; margin: 0; padding: 0; max-width: 720px; font-variant-numeric: tabular-nums; } :is(#ranking-filas, #liga-filas) .pos { font: 400 32px/1 var(--pix); text-align: center; white-space: nowrap; } :is(#ranking-filas, #liga-filas) b, :is(#ranking-filas, #liga-filas) em, :is(#ranking-filas, #liga-filas) small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; } :is(#ranking-filas, #liga-filas) em { font-size: 15px; font-weight: 700; } :is(#ranking-filas, #liga-filas) small { font-size: 14px; } .nadie { padding: 24px 0; }
 .banda { position: relative; display: grid; grid-template: 100% / 60px minmax(0, auto) 1fr; align-items: center; gap: 0 8px; height: 88px; margin-bottom: 4px; overflow: hidden; color: #fff; background: center / cover; image-rendering: pixelated; }
 .banda.k1 { height: 148px; } .banda .pos { text-shadow: 2px 2px 0 var(--noche), -1px 0 0 var(--noche), 0 -1px 0 var(--noche); } .banda.k1 .pos { font-size: 64px !important; }
@@ -208,11 +216,7 @@ dialog.cuenta { margin: auto; width: min(100% - 24px, 420px); max-width: none; f
 /* 27/12: el aviso de la hoja de compartir (Instagram y «Más apps») */
 .comparte-nota { margin: 0; font-weight: 700; } .comparte-nota:empty { display: none; }
 .dia-nota { margin: 0 0 10px; font-weight: 800; font-size: 20px; line-height: 1.2; color: #fff; } .dia-nota:empty { display: none; }
-/* 28/12: el Pokémon de los días con equipo especial, al lado del entrenador */
-.mitad.tu #reto-poke { width: calc(56 * var(--p)); left: calc(50 * var(--p)); top: auto; bottom: calc(-9 * var(--p)); }
-@media (min-width: 800px) { .mitad.tu #reto-poke { width: calc(35 * var(--p)); left: auto; right: calc(13 * var(--p)); bottom: calc(-5 * var(--p)); } }
-.mitad.tu.especial img { display: none; } .mitad.tu.especial #reto-poke { display: block; image-rendering: auto; width: auto; height: calc(78 * var(--p)); left: 20px; top: calc(-11 * var(--p)); bottom: auto; }
-@media (min-width: 800px) { .mitad.tu.especial #reto-poke { height: calc(63 * var(--p)); left: auto; right: calc(23 * var(--p)); top: calc(1 * var(--p)); } }
+@media (min-width: 800px) { :is(.con-rojo, .con-maximo) .elige { grid-template-columns: repeat(3, 1fr); } }      /* 28/12: con Rojo son tres modos */
 /* 29/12: franja de «en directo», solo mientras emite */
 .en-directo { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 8px 16px; background: #6d2fe0; color: #fff; text-decoration: none; } .en-directo[hidden] { display: none; }
 .en-directo i { flex: none; width: 12px; height: 12px; background: #ff4b4b; box-shadow: 0 0 0 3px #fff; animation: late-directo 1.2s steps(2, jump-none) infinite; } @keyframes late-directo { to { background: #a30d0d; } }

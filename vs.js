@@ -1,7 +1,7 @@
 // Reto Cintia · combate en directo contra un amigo: la conexión con el servidor de combates (_claude/cintia/servidor_vs),
 // las pantallas de retar y aceptar, el temporizador, las reacciones y el cartel final. La escena es la de rapido_ui.js:
 // vs_vista.js convierte lo que manda el servidor en P.R, y todo lo de la escena que cambia va tras `R.remoto`.
-// No cuenta para nada: aquí no se llama a apuntar(), registrar(), apuntaMio() ni a nada del ranking o las palizas.
+// No cuenta para el ranking: aquí no se llama a apuntar() ni a apuntaMio(). Sí suma en las palizas (30/12, sumaPartida en club.js).
 "use strict";
 
 // Para todos desde el 24/12 a las 19:00 (hora de España), a la vez que el vídeo. Antes, solo con ?vs-pruebas
@@ -187,16 +187,16 @@ function mirarVs() {
   portadaRetoVs(true); cajaVs("Mirando quién te reta…"); $("vs-caja").classList.remove("vs-error");
   pedirVs({ t: "mirar", codigo: VS_CODIGO });
 }
-const botonCintiaVs = ["Jugar contra Cintia", "oro", () => { ocultarCajaVs(); if (combateGuardado()) seguirCombate(); else empezarRapido(); }];
+const botonCintiaVs = () => [`Jugar contra ${elRival().n}`, "oro", () => { ocultarCajaVs(); if (combateGuardado()) seguirCombate(); else empezarRapido(); }];
 function sinServidorVs() {
   contar("vs-sin-servidor");
   const antes = V.estado;
   cerrarConexionVs(); V.estado = "nada";
   if (antes === "jugando" || antes === "final") return;
   if (!$("r-juego").hidden && P.R && P.R.remoto) cerrarRapido();
-  if (VS_CODIGO && (antes === "mirando" || antes === "aceptando")) return cajaVs("No hemos podido conectar con el reto", [["Probar otra vez", "oro", mirarVs], ["Jugar contra Cintia", "", botonCintiaVs[2]]], "Mira tu conexión. El reto de tu amigo sigue abierto un rato.");
-  if (antes === "buscando") { pararBuscaVs(); cajaVs("Ahora mismo no se puede buscar rival", [["Probar otra vez", "oro", () => VS.buscar()], ["Jugar contra Cintia", "", botonCintiaVs[2]]], "Mira tu conexión o prueba en un rato."); portadaRetoVs(false); return; }
-  cajaVs("Ahora mismo no se puede jugar contra amigos. Prueba en un rato. Contra Cintia sí puedes", [botonCintiaVs]); portadaRetoVs(false);
+  if (VS_CODIGO && (antes === "mirando" || antes === "aceptando")) return cajaVs("No hemos podido conectar con el reto", [["Probar otra vez", "oro", mirarVs], [`Jugar contra ${elRival().n}`, "", botonCintiaVs()[2]]], "Mira tu conexión. El reto de tu amigo sigue abierto un rato.");
+  if (antes === "buscando") { pararBuscaVs(); cajaVs("Ahora mismo no se puede buscar rival", [["Probar otra vez", "oro", () => VS.buscar()], [`Jugar contra ${elRival().n}`, "", botonCintiaVs()[2]]], "Mira tu conexión o prueba en un rato."); portadaRetoVs(false); return; }
+  cajaVs(`Ahora mismo no se puede jugar contra amigos. Prueba en un rato. Contra ${elRival().n} sí puedes`, [botonCintiaVs()]); portadaRetoVs(false);
 }
 
 // ---------- la caja de la portada: esperar, aceptar y los errores ----------
@@ -236,7 +236,7 @@ function pantallaEsperaVs() {
     ...(typeof buscarNombreVs === "function" && CUENTAS ? [["Buscar por su nombre", "", buscarNombreVs]] : [["Copiar el enlace", "", async (b) => { const bien = await alPortapapeles(enlace, b); b.textContent = bien ? "Copiado" : "Cópialo de aquí"; }]]),
     // Con la conexión abierta, se cancela por ella; además, por otra aparte y sin asiento, que se reintenta si no hay red
     botonCancelarVs,
-  ], `${e.texto} Mientras, puedes jugar contra Cintia: si entra, te llevo con tu amigo.`);
+  ], `${e.texto} Mientras, puedes jugar contra ${elRival().n}: si entra, te llevo con tu amigo.`);
   V.aviso = "";
   $("vs-caja").classList.remove("vs-error");
 }
@@ -251,7 +251,7 @@ function pantallaBuscaVs() {
   const pinta = () => {
     const s = Math.floor((performance.now() - V.buscaDesde) / 1000), l = $("vs-lleva"), t = $("vs-busca-nota"); if (V.estado !== "buscando" || !l || !t) return pararBuscaVs();
     l.textContent = ` ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    const nota = s < 25 ? "En cuanto haya alguien, empieza el combate. Quédate en esta página: si cambias de app, dejas de buscar hasta que vuelvas." : "Ahora hay poca gente buscando. Juega contra Cintia mientras: en cuanto salga un rival, te llevo con él y tu combate se queda guardado.";
+    const nota = s < 25 ? "En cuanto haya alguien, empieza el combate. Quédate en esta página: si cambias de app, dejas de buscar hasta que vuelvas." : `Ahora hay poca gente buscando. Juega contra ${elRival().n} mientras: en cuanto salga un rival, te llevo con él y tu combate se queda guardado.`;
     if (t.textContent !== nota) t.textContent = nota;
   };
   pararBuscaVs(); V.reloj = setInterval(pinta, 1000); pinta();
@@ -352,7 +352,7 @@ function errorDelServidorVs(e) {
   if (est === "buscando") return sinServidorVs();
   if (e === "cortado" && (est === "creando" || est === "aceptando" || est === "mirando")) return sinServidorVs();
   if (e === "cortado") { olvidarSalaVs(); if (V.otro) return mirarVs(); return errorVs("El combate se ha cortado. No cuenta para nada"); }
-  if (e === "lleno") return errorVs("Hay demasiados retos abiertos desde tu conexión. Cierra alguno o prueba en un rato.", [botonCintiaVs]);
+  if (e === "lleno") return errorVs("Hay demasiados retos abiertos desde tu conexión. Cierra alguno o prueba en un rato.", [botonCintiaVs()]);
   if (e === "caducado") {
     const s = V.sala; olvidarSalaVs();
     if (V.otro && est !== "mirando" && est !== "aceptando") return mirarVs();      // tu combate de antes ya no existe: al reto del enlace
@@ -516,7 +516,9 @@ async function finalVs(gano, motivo, sinPausa, empateServidor) {
   // Empate: el servidor manda «empate: true» (por KO o porque a los dos se les acaba el tiempo a la vez por 2.ª vez). Si no
   // lo trajera, el de KO se ve igual en la escena: «|tie» o nadie en pie (vs_vista.js deja winner en null).
   const empate = !gano && (empateServidor || (motivo === "ko" && R.b.ended && R.b.winner === null));
-  V.fin = { gano, motivo, empate };
+  V.fin = { gano, motivo, empate }; if (!sinPausa && (gano || motivo === "ko")) V.fin.pb = ganaPB(azarVs() ? "rivales" : "amigos", PB_VS[azarVs() ? "rivales" : "amigos"][gano ? 0 : 1]);      // rendirse no da nada
+  if (!sinPausa) sumaPartida(gano || (empate && !!V.sala && V.sala.lado === 0));      // 30/12: una por combate, la apunta quien gana
+  if (!sinPausa && gano && motivo === "ko") { const n = (+ALMACEN.getItem("reto-cintia-gente") || 0) + 1; ALMACEN.setItem("reto-cintia-gente", String(n)); logrosAparte(n >= 10 ? ["gente1", "gente10"] : ["gente1"]); }
   if (!sinPausa) {
     P.ocupado = true; ponerBolas(); bloquear();
     $("r-texto").textContent = gano ? `¡Has derrotado a ${V.rival}!` : empate ? (motivo === "tiempo" ? "Se os ha acabado el tiempo a los dos." : "Habéis caído los dos a la vez. Qué barbaridad.") : motivo === "rendido" ? "Te has rendido." : `${V.rival} te ha ganado.`;
@@ -536,9 +538,9 @@ function cartelVs() {
   }[motivo] || "";
   const d = $("r-hoja-dentro"); d.className = "vs-final";
   d.innerHTML = `<div class="vs-marcador"><span>${esc(V.yo)}</span>${motivo === "ko" ? `<b aria-label="A ti te ${quedanVs(a)} y a ${riv} le ${quedanVs(b)}">${a}-${b}</b>` : "<b>VS</b>"}<span>${riv}</span></div>
-    <div class="vs-fin-texto"><h2>${titulo}</h2><p>${por}</p>${cartelResumen(gano)}
+    <div class="vs-fin-texto"><h2>${titulo}</h2><p>${por}</p>${lineaPB(V.fin.pb)}${cartelResumen(gano)}
       <p class="vs-rev" id="vs-rev" role="status" hidden></p>
-      <p class="r-cuando" id="${azarVs() ? "rv-cuando" : "vs-cuando"}">${azarVs() ? "" : "Contra amigos no cuenta para el ranking ni para las palizas."}</p></div>
+      <p class="r-cuando" id="${azarVs() ? "rv-cuando" : "vs-cuando"}">${azarVs() ? "" : "Contra amigos no cuenta para el ranking, pero suma en las palizas."}</p></div>
     <div class="r-pie"></div>`;
   const pie = d.querySelector(".r-pie"), pon = (t, clase, f, id) => { const x = document.createElement("button"); x.className = clase; x.textContent = t; x.onclick = () => f(x); if (id) x.id = id; pie.append(x); return x; };
   const otro = azarVs() && pon("Buscar otro rival", "boton oro", () => { contar("vs-azar-otro"); limpiarVs(); cerrarRapido(); VS.buscar(); });
@@ -625,7 +627,7 @@ async function tarjetaVs() {
   });
   // El filo entre los dos lados
   g.save(); g.beginPath(); for (let x = 0; x < W; x += 24) g.rect(x, corte(x) - 12, 24, 24); g.fillStyle = NOCHE; g.fill(); g.beginPath(); for (let x = 0; x < W; x += 24) g.rect(x, corte(x) - 4, 24, 8); g.fillStyle = ORO; g.fill(); g.restore();
-  letra("RETO CINTIA", W / 2, 190, 128, ORO, "center"); letra(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, 256, 44, "#fff", "center");
+  letra("RETO DE RENCLOT", W / 2, 190, 128, ORO, "center"); letra(WEB.replace(/^https?:\/\//, "").replace(/\/$/, ""), W / 2, 256, 44, "#fff", "center");
   letra(V.fin.motivo === "ko" ? `${a}-${b}` : "VS", W / 2, 1022, 224, "#fff", "center");
   letra(V.yo, 40, 996, 64, !empate && gano ? ORO : "#fff", "left", 320); letra(V.rival, W - 40, 962, 64, !empate && !gano ? ORO : "#fff", "right", 320);
   if (texto) g.drawImage(texto, 2, 2, 252, 43, 36, 1570, 1008, 215); else { g.fillStyle = "#f8f8f8"; g.fillRect(36, 1570, 1008, 215); }
@@ -634,7 +636,7 @@ async function tarjetaVs() {
 }
 async function compartirVs(boton) {
   const { gano, empate } = V.fin, a = P.R.b.sides[0].pokemonLeft, b = P.R.b.sides[1].pokemonLeft;
-  const ko = V.fin.motivo === "ko", texto = gano ? `Le he ganado a ${V.rival}${ko ? ` ${a}-${b}` : ""} en el Reto Cintia. ¿Te atreves?` : empate ? `Empate con ${V.rival} en el Reto Cintia. ¿Te atreves?` : `${V.rival} me ha ganado${ko ? ` ${b}-${a}` : ""} en el Reto Cintia. ¿Te atreves?`;
+  const ko = V.fin.motivo === "ko", texto = gano ? `Le he ganado a ${V.rival}${ko ? ` ${a}-${b}` : ""} en la web de Renclot. ¿Te atreves?` : empate ? `Empate con ${V.rival} en la web de Renclot. ¿Te atreves?` : `${V.rival} me ha ganado${ko ? ` ${b}-${a}` : ""} en la web de Renclot. ¿Te atreves?`;
   const blob = await Promise.race([tarjetaVs().catch(() => null), new Promise((ok) => setTimeout(ok, 2500, null))]);
   const f = blob && new File([blob], "reto-cintia-combate.png", { type: "image/png" });
   try {
@@ -650,7 +652,7 @@ function limpiarVs() {
   quitarRemotoVs();
 }
 function quitarRemotoVs() {
-  const j = $("r-juego"); j.classList.remove("remoto", "vs-reloj", "vs-poco"); j.setAttribute("aria-label", "Combate contra Cintia");
+  const j = $("r-juego"); j.classList.remove("remoto", "vs-reloj", "vs-poco"); j.setAttribute("aria-label", "Combate contra " + suRival(P.modo).n);
   $("vs-cara").hidden = true; $("vs-reac").hidden = true;
   document.querySelectorAll(".vs-bocadillo").forEach((x) => x.remove());
 }

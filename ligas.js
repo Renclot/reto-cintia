@@ -34,26 +34,30 @@ async function traerLigas(ya) {                        // quién ha entrado o sa
 }
 
 // ---------- la tabla ----------
-const lunesDe = (f) => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
-function diasTope(quien) {                             // sus días en modo Renclot; lo tuyo, con lo de este navegador, que va por delante
-  const s = new Map(); for (const [f, d] of casillas(FILAS_DE.get(quien) || [])) if (d.tope) s.set(f, d.tope);
-  if (quien === idJugador()) for (const [f, d] of Object.entries(loMio().dias)) if (d.tope) { const a = s.get(f), x = d.tope; s.set(f, a ? { i: Math.max(a.i, x.i), v: a.v || x.v, m: Math.max(a.m, x.m), iv: a.v ? a.iv : x.iv, z: a.z || x.z || 0 } : x); }
+function diasTope(quien, m = conRival("tope")) {                             // sus días en modo Renclot; lo tuyo, con lo de este navegador, que va por delante
+  const s = new Map(); for (const [f, d] of casillas(FILAS_DE.get(quien) || [])) if (d[m]) s.set(f, d[m]);
+  if (quien === idJugador()) for (const [f, d] of Object.entries(loMio().dias)) if (d[m]) { const a = s.get(f), x = d[m]; s.set(f, a ? { i: Math.max(a.i, x.i), v: a.v || x.v, m: Math.max(a.m, x.m), iv: a.v ? a.iv : x.iv, z: a.z || x.z || 0 } : x); }
   return s;
 }
+// 31/12 (Pau): las ligas son de toda la página, no de un rival. Cuenta una victoria al día contra cada uno en modo Renclot: tres como mucho por persona
+const TRES_TOPES = ["tope", "tope2", "tope3"], victorias = (n) => `${miles(n)} ${n === 1 ? "victoria" : "victorias"}`, LOS_RIVALES = "Cintia, Rojo y Máximo";
 function tablaLiga(l, cuando) {
-  const lunes = lunesDe(hoy);
+  const semana = semanaDe(hoy);
   return l.gente.map(([quien, mote]) => {
     const filas = FILAS_DE.get(quien) || [], nombre = quien === idJugador() ? nombreGuardado() || mote : partir((filas.findLast ? filas.findLast((f) => partir(f.jugador)[0]) : filas.filter((f) => partir(f.jugador)[0]).pop() || { jugador: "" })?.jugador || "")[0] || mote;
-    const d = diasTope(quien), r = { quien, nombre, puntos: -1, gano: 0, intentos: 0, vivos: 0, dias: 0 };
-    for (const [f, x] of d) if (cuando === "hoy" ? f === hoy : f >= lunes && f <= hoy) { if (x.m < 0 && !x.v) { r.intentos += x.i; continue; } r.puntos = Math.max(0, r.puntos) + (x.v ? 6 : x.m); r.gano += x.v ? 1 : 0; r.intentos += x.v && x.iv ? x.iv : x.i; if (x.v && (cuando === "hoy" || semanaDe(hoy) >= VIVOS_SEMANA)) r.vivos += x.z || 0; r.dias++; }
-    return r;
-  }).sort((a, b) => b.puntos - a.puntos || b.gano - a.gano || a.intentos - b.intentos || b.vivos - a.vivos);
+    const r = { quien, nombre, jugo: false, gano: 0, tumba: 0, intentos: 0, vivos: 0, caras: [-1, -1, -1] }, dias = new Set();
+    TRES_TOPES.forEach((m, k) => { for (const [f, x] of diasTope(quien, m)) if (cuando === "hoy" ? f === hoy : semanaDe(f) === semana) {
+      if (x.m < 0 && !x.v) { r.intentos += x.i; continue; }
+      r.jugo = true; r.gano += x.v ? 1 : 0; r.tumba += x.v ? 6 : x.m; r.intentos += x.v && x.iv ? x.iv : x.i; r.vivos += x.v && x.z || 0; dias.add(f); r.caras[k] = Math.max(r.caras[k], x.v ? 6 : x.m);
+    } }); r.dias = dias.size; return r;
+  }).sort((a, b) => b.gano - a.gano || b.jugo - a.jugo || b.tumba - a.tumba || a.intentos - b.intentos || b.vivos - a.vivos);
 }
+const comoVa = (r) => (r.gano ? `lleva ${victorias(r.gano)}` : r.tumba ? `ha tumbado a ${r.tumba}` : "no ha tumbado a nadie");
 function filaLiga(r, n, l) {
-  const v = clubDeOtro(r.quien).lleva, yo = r.quien === idJugador(), deHoy = ligaCuando === "hoy", juega = r.puntos >= 0;
-  const que = !juega ? (deHoy ? (r.intentos ? "Con el combate a medias" : "Hoy no ha dado señales") : "Esta semana, ni un combate") : deHoy ? (r.gano ? (r.vivos ? `${r.intentos === 1 ? "A la primera" : cuantos(r.intentos)}, ${r.vivos} en pie` : `Ganó ${r.intentos === 1 ? "a la primera" : `en ${cuantos(r.intentos)}`}`) : `${r.puntos} de 6 en ${cuantos(r.intentos)}`) : `Ha jugado ${r.dias} ${r.dias === 1 ? "día" : "días"}${r.gano ? `, ${r.gano} ${r.gano === 1 ? "victoria" : "victorias"}` : ""}`;
-  return `<li class="fila${yo ? " yo" : ""}"><span class="pos">${juega ? n + 1 : ""}</span><span class="cara">${ent(+v.s, 2)}</span><div><b class="${colorDe(v)}">${coronaDe(r.quien)}${esc(r.nombre)}</b><small>${que}</small></div>${ligaSaca && !yo ? `<button type="button" class="enlace" data-liga="saca" data-quien="${r.quien}" aria-label="Sacar a ${esc(r.nombre)}">Sacar</button>`
-    : !juega ? "" : deHoy ? `<span class="bolas" role="img" aria-label="${r.puntos} de 6">${[1, 2, 3, 4, 5, 6].map((i) => `<img src="img/club/ball_${v.p}.webp" alt=""${i > r.puntos ? ' class="no"' : ""}>`).join("")}</span>` : `<strong>${r.puntos}</strong>`}</li>`;
+  const v = clubDeOtro(r.quien).lleva, yo = r.quien === idJugador(), deHoy = ligaCuando === "hoy";
+  const que = !r.jugo ? (deHoy ? (r.intentos ? "Con el combate a medias" : "Hoy no ha dado señales") : "Esta semana, ni un combate") : deHoy ? `${r.gano === 3 ? "Los tres, a casa" : r.gano ? victorias(r.gano) : r.tumba ? `Ha tumbado a ${r.tumba}` : "No ha tumbado a nadie"}` : `${r.dias} ${r.dias === 1 ? "día" : "días"}, ${miles(r.tumba)} ${r.tumba === 1 ? "tumbado" : "tumbados"}`;
+  return `<li class="fila${yo ? " yo" : ""}"><span class="pos">${r.jugo ? n + 1 : ""}</span><span class="cara">${ent(+v.s, 2)}</span><div><b class="${colorDe(v)}">${coronaDe(r.quien)}${esc(r.nombre)}</b><small>${que}</small></div>${ligaSaca && !yo ? `<button type="button" class="enlace" data-liga="saca" data-quien="${r.quien}" aria-label="Sacar a ${esc(r.nombre)}">Sacar</button>`
+    : deHoy ? `<span class="li-tres" role="img" aria-label="${r.caras.map((x, k) => `${CONTRAS[k + 1].n}: ${x === 6 ? "ganado" : x < 0 ? "sin jugar" : `${x} de 6`}`).join(". ")}">${r.caras.map((x, k) => `<i class="${x === 6 ? "si" : x < 0 ? "no" : "va"}"><img src="img/vs/cara_${k + 1}.png" alt="">${x > 0 && x < 6 ? `<em>${x}</em>` : ""}</i>`).join("")}</span>` : r.jugo ? `<span class="liga-v"><strong>${miles(r.gano)}</strong>${r.gano === 1 ? "victoria" : "victorias"}</span>` : ""}</li>`;
 }
 const opcion = (n, v, t, si) => `<label><input type="radio" name="${n}" value="${v}"${si ? " checked" : ""}><span>${t}</span></label>`;
 function verLigas() {
@@ -61,9 +65,9 @@ function verLigas() {
   const f = $("liga-form"); if (f && ligaPide && f.contains(document.activeElement)) return;      // está rellenándolo
   const todas = misLigas(), l = laLiga();
   miLigaPortada(l); if (l && ligaCerca && VIVO && !PARTES.has("ropa")) traeDias("ropa");      // la ropa de quien hoy no ha jugado
-  if (!l && !ligaPide) { s.innerHTML = `<h2>Monta una liga con tus colegas</h2><p>Un ranking solo vuestro, con el mismo equipo cada día. Gana quien más le tumbe a Cintia. Quien pierda, que invite a algo.</p><button type="button" class="boton oro" data-liga="otra">Montar una liga</button>`; return; }
+  if (!l && !ligaPide) { s.innerHTML = `<h2>Monta una liga con tus colegas</h2><p>Un ranking solo vuestro. Cada día podéis ganar a ${LOS_RIVALES}, y cada victoria en modo Renclot suma. Quien pierda, que invite a algo.</p><button type="button" class="boton oro" data-liga="otra">Montar una liga</button>`; return; }
   if (!l || ligaPide) {
-    s.innerHTML = `<h2>${l ? "Otra liga" : "Monta una liga con tus colegas"}</h2><p>Un ranking solo vuestro, con el mismo equipo cada día. Gana quien más le tumbe a Cintia. Quien pierda, que invite a algo.</p>
+    s.innerHTML = `<h2>${l ? "Otra liga" : "Monta una liga con tus colegas"}</h2><p>Un ranking solo vuestro. Cada día podéis ganar a ${LOS_RIVALES}, y cada victoria en modo Renclot suma. Quien pierda, que invite a algo.</p>
       <form id="liga-form" class="liga-form"><label for="liga-nombre">Nombre de la liga</label><div><input id="liga-nombre" class="campo" maxlength="24" placeholder="Los de clase" value="${esc(ligaBorrador ? ligaBorrador.nombre : "")}" autocomplete="off" enterkeyhint="go"></div>
       <fieldset class="liga-tipo"><legend class="oculto">Quién puede entrar</legend><label><input type="radio" name="liga-tipo" value="0"${ligaBorrador && ligaBorrador.publica ? "" : " checked"}><span><b>Privada</b>Sale en el ranking, pero solo entra quien tenga tu enlace.</span></label><label><input type="radio" name="liga-tipo" value="1"${ligaBorrador && ligaBorrador.publica ? " checked" : ""}><span><b>Pública</b>Entra quien quiera, desde el ranking de ligas.</span></label></fieldset><button class="boton oro">Crear la liga</button>${faltaCuenta() ? `<p class="nota">${PIDE_CUENTA}</p>` : ""}</form>
       <p class="estado mal" id="liga-mal" role="alert"></p>${l ? `<button type="button" class="enlace" data-liga="volver">Volver a mi liga</button>` : ""}`;
@@ -72,8 +76,8 @@ function verLigas() {
   const mia = l.creador === idJugador();
   s.innerHTML = `<div class="rk-cabeza"><h2>${esc(l.nombre)}</h2><fieldset class="rk-cuando"><legend class="oculto">Cuándo</legend>${opcion("liga-cuando", "hoy", "Hoy", ligaCuando === "hoy")}${opcion("liga-cuando", "semana", "Esta semana", ligaCuando !== "hoy")}</fieldset></div>
     ${todas.length > 1 ? `<fieldset class="rk-modos liga-cual"><legend class="oculto">Qué liga</legend>${todas.map((x) => opcion("liga-cual", x.codigo, esc(x.nombre), x === l || x.codigo === l.codigo)).join("")}</fieldset>` : ""}
-    <ol id="liga-filas">${ligaCuando !== "hoy" && !hayDias("liga") ? (traeDias("liga"), `<li class="nadie" role="status">${UN_MOMENTO()}</li>`) : tablaLiga(l, ligaCuando).map((r, n) => filaLiga(r, n, l)).join("")}</ol>
-    <p class="nota">${l.gente.length < 2 ? "Aquí no hay nadie más todavía. Pasa el enlace por el grupo." : ligaCuando === "hoy" ? `En modo Renclot. Se pone a cero con el equipo nuevo, a las ${horaAqui().hora}.` : "En modo Renclot. Los que tumbas en tu mejor combate de cada día, sumados de lunes a domingo."} ${l.publica ? "Liga pública: entra quien quiera." : "Liga privada: solo se entra con vuestro enlace."}</p>
+    <ol id="liga-filas">${!RANKING.length && !VIVO ? `<li class="nadie" role="status">${$("rk-nada").hidden ? "Un momento" : "El ranking no ha cargado. Prueba en un minuto."}</li>` : ligaCuando !== "hoy" && !hayDias("liga") ? (traeDias("liga"), `<li class="nadie" role="status">${UN_MOMENTO()}</li>`) : tablaLiga(l, ligaCuando).map((r, n) => filaLiga(r, n, l)).join("")}</ol>
+    <p class="nota">${l.gente.length < 2 ? "Aquí no hay nadie más todavía. Pasa el enlace por el grupo." : ligaCuando === "hoy" ? `Una victoria al día contra cada uno, en modo Renclot: tres como mucho. Si hay empate, quien más haya tumbado. Se pone a cero a las ${horaAqui().hora}.` : "Vuestras victorias en modo Renclot contra los tres. Cada domingo a las 19:00 se empieza de cero. Si hay empate, quien más haya tumbado."} ${l.publica ? "Liga pública: entra quien quiera." : "Liga privada: solo se entra con vuestro enlace."}</p>
     ${mia && ligaEchados && ligaEchados.codigo === l.codigo && ligaEchados.lista.length ? `<ul class="liga-echados" aria-label="Expulsados">${ligaEchados.lista.map(([j, mote]) => `<li><b>${esc(mote)}</b><button type="button" class="enlace" data-liga="vuelve" data-quien="${j}" aria-label="Readmitir a ${esc(mote)}">Readmitir</button></li>`).join("")}</ul>` : ""}
     <p class="estado mal" id="liga-mal" role="alert"></p>
     <div class="liga-pie"><button type="button" class="boton oro" data-liga="invita">Invitar a mis colegas</button>
@@ -84,15 +88,14 @@ let ligaCerca = false; if (window.IntersectionObserver) { const o = new Intersec
 function miLigaPortada(l) {
   const p = $("mi-liga"); p.hidden = true; if (!l || l.gente.length < 2 || !RANKING.length) return;
   const t = tablaLiga(l, "hoy"), n = t.findIndex((r) => r.quien === idJugador()), yo = t[n]; if (!yo) return; const otro = n ? t[n - 1] : t[1];
-  const lleva = otro.gano ? "ya le ha ganado" : `lleva ${otro.puntos}`;
-  const que = yo.puntos < 0 ? (t[0].puntos < 0 ? "hoy nadie ha jugado todavía. Ve tú primero." : `${esc(t[0].nombre)} ${t[0].gano ? "ya le ha ganado" : `lleva ${t[0].puntos}`}. Tú, nada todavía.`) : n ? `vas ${n + 1}.º de ${t.length}. ${esc(otro.nombre)} ${lleva}.` : "vas en cabeza.";
+  const que = !yo.jugo ? (!t[0].jugo ? "hoy nadie ha jugado todavía. Ve tú primero." : `${esc(t[0].nombre)} ${comoVa(t[0])}. Tú, nada todavía.`) : n ? `vas ${n + 1}.º de ${t.length}. ${esc(otro.nombre)} ${comoVa(otro)}.` : "vas en cabeza.";
   p.innerHTML = `En <a href="#liga">«${esc(l.nombre)}»</a>, ${que}`; p.hidden = false;
 }
 const malLiga = (t) => { const m = $("liga-mal"); if (m) m.textContent = t; };
 async function conLiga(b, f) { if (b.disabled) return; const t = b.textContent; b.disabled = true; malLiga(""); try { await conSesion({ que: "liga", titulo: "Entra y sigue con tu liga" }, f, (e) => malLiga(pega(e))); } finally { b.disabled = false; if (b.textContent === "Un momento") b.textContent = t; } }
 function invitarLiga(l, b) {
-  const yo = tablaLiga(l, "hoy").find((r) => r.quien === idJugador()), van = yo && yo.puntos > 0 ? (yo.gano ? "Yo ya le he ganado hoy. ¿Quién más?" : `Yo hoy llevo ${yo.puntos} de 6. ¿Quién da más?`) : "A ver quién le tumba más hoy.";
-  contar("liga-invitar"); return compartir(`Reto Cintia, liga «${l.nombre}»\nEl mismo equipo para todos. ${van}\n`, enlaceLiga(l), b, "liga-invitada");
+  const yo = tablaLiga(l, "hoy").find((r) => r.quien === idJugador()), van = yo && yo.gano > 2 ? "Yo hoy les he ganado a los tres. A ver quién me iguala." : yo && yo.gano ? `Yo hoy llevo ${victorias(yo.gano)} de 3. ¿Quién da más?` : `A ver quién gana más combates contra ${LOS_RIVALES}.`;
+  contar("liga-invitar"); return compartir(`Liga «${l.nombre}», en la web de Renclot\nEl mismo equipo para todos. ${van}\n`, enlaceLiga(l), b, "liga-invitada");
 }
 async function crearLiga(b) {
   const nombre = $("liga-nombre").value.replace(/\s+/g, " ").trim(); if (nombre.length < 3 || /[^\p{L}\p{N}_ .\-]/u.test(nombre)) { malLiga(PEGAS["liga-nombre"]); return $("liga-nombre").focus(); }
@@ -105,18 +108,20 @@ async function montaLiga(x) {
 
 // ---------- ranking de ligas: todas, públicas y privadas, por los días que los suyos le han ganado en modo Renclot. En las públicas se entra; en las privadas se mira quién hay (Pau, 17/12) ----------
 let ligaFallo = "", ligaMirada = null;                                  // { vista, gente }: la que está desplegada
-const ganadosTope = (quien) => [...diasTope(quien).values()].filter((x) => x.v).length;
+const ganadosTope = (quien) => TRES_TOPES.reduce((n, m) => n + [...diasTope(quien, m).values()].filter((x) => x.v).length, 0);
+// El servidor manda aparte las victorias contra cada rival (4.ª, 6.ª y 7.ª cifra): el ranking de ligas es la suma
+const ligasTodas = () => (LIGAS_PUB || []).map(([v, n, s, w1, c, w2 = 0, w3 = 0]) => [v, n, s, w1 + w2 + w3, c]).sort((a, b) => b[3] - a[3] || b[2] - a[2]);
 function verRankingLigas() {
-  const mias = new Map(misLigas().map((l) => [l.vista, l])), todas = LIGAS_PUB || [], hasta = rkTodos ? 200 : 10;
+  const mias = new Map(misLigas().map((l) => [l.vista, l])), todas = ligasTodas(), hasta = rkTodos ? 200 : 10;
   const gente = () => `<li class="liga-gente" id="liga-mirada">${!ligaMirada.gente ? `<p role="status">${ligaMirada.mal || "Un momento"}</p>` : !hayDias("todo") ? (traeDias("todo"), `<p role="status">${UN_MOMENTO()}</p>`) : `<ul>${ligaMirada.gente.map(([j, mote]) => [mote, ganadosTope(j)]).sort((a, b) => b[1] - a[1]).map(([mote, v]) => `<li><b>${esc(mote)}</b><span>${v} ${v === 1 ? "victoria" : "victorias"}</span></li>`).join("")}</ul>`}</li>`;
   const fila = ([vista, nombre, son, v, codigo], n) => {
-    const mia = mias.get(vista), abierta = !!ligaMirada && ligaMirada.vista === vista, cuantos = `${son} ${son === 1 ? "jugador" : "jugadores"}`, mira = (t, aria) => `<button type="button" class="enlace" data-mira="${vista}" aria-expanded="${abierta}" aria-label="${aria} ${esc(nombre)}">${t}</button>`;
+    const mia = mias.get(vista), abierta = !!ligaMirada && ligaMirada.vista === vista, cuantos = `${son} ${son === 1 ? "persona" : "personas"}`, mira = (t, aria) => `<button type="button" class="enlace" data-mira="${vista}" aria-expanded="${abierta}" aria-label="${aria} ${esc(nombre)}">${t}</button>`;
     return `<li class="fila liga-r${mia ? " mia" : ""}"><span class="pos">${n + 1}</span><div><b>${esc(nombre)}</b><small>${codigo && !mia ? mira(cuantos, `${cuantos}. Ver quién está en`) : cuantos}${codigo ? "" : ", privada"}</small></div><span class="liga-v"><strong>${miles(v)}</strong>${v === 1 ? "victoria" : "victorias"}</span>${mia ? `<button type="button" class="enlace" data-ver="${mia.codigo}" aria-label="Ver mi liga ${esc(nombre)}">Ver</button>` : !codigo ? mira(abierta ? "Cerrar" : "Ver", abierta ? "Cerrar" : "Ver quién está en") : son >= 50 ? "<small>Llena</small>" : `<button type="button" class="enlace" data-entrar="${codigo}" aria-label="Entrar en ${esc(nombre)}">Entrar</button>`}</li>${abierta ? gente() : ""}`;
   };
-  $("ranking-filas").innerHTML = (ligaFallo ? `<li class="nadie mal" role="alert">${esc(ligaFallo)}</li>` : "") + (todas.map((l, n) => [l, n]).filter(([l, n]) => n < hasta || mias.has(l[0])).map(([l, n]) => fila(l, n)).join("") || `<li class="nadie">${LIGAS_PUB ? "Todavía no hay ninguna liga. Monta la primera y vas en cabeza." : "El ranking de ligas no ha cargado. Prueba en un minuto."}</li>`);
+  $("ranking-filas").innerHTML = (ligaFallo ? `<li class="nadie mal" role="alert">${esc(ligaFallo)}</li>` : "") + (todas.map((l, n) => [l, n]).filter(([l, n]) => n < hasta || mias.has(l[0])).map(([l, n]) => fila(l, n)).join("") || `<li class="nadie">${LIGAS_PUB ? (laLiga() ? "Aquí van a salir todas las ligas." : "Todavía no hay ninguna liga. Monta la primera y vas en cabeza.") : "El ranking de ligas no ha cargado. Prueba en un minuto."}</li>`);
   const l = laLiga(), n = l ? todas.findIndex((x) => x[0] === l.vista) : -1;      // la tuya, siempre a la vista
   $("ranking-cuantos").innerHTML = !l ? `<button type="button" class="boton oro" data-monta>Montar una liga</button>` : `<span class="rk-mia"><b>${esc(l.nombre)}</b><span>${n < 0 ? "Tu liga sale aquí en un minuto." : `Tu liga va ${n + 1}.ª de ${todas.length}.`}</span><span class="rk-mia-pie"><button type="button" class="boton" data-ver="${l.codigo}">Ver mi liga</button><button type="button" class="enlace" data-monta>Crear otra</button></span></span>`;
-  $("ranking-nota").textContent = "Suma los días que cada uno de la liga le ha ganado a Cintia en modo Renclot. Caben 50 por liga. En las públicas entra quien quiera; en las privadas, quien tenga el enlace.";
+  $("ranking-nota").textContent = `Suma las victorias de todos los de la liga contra ${LOS_RIVALES} en modo Renclot, una al día por persona y rival. Caben 50 por liga. En las públicas entra quien quiera; en las privadas, quien tenga el enlace.`;
   vestirBoton(); $("ranking-mas").hidden = todas.length <= 10; $("ranking-mas").textContent = rkTodos ? "Ver solo las 10 primeras" : `Ver ${todas.length > 200 ? "las 200 primeras" : `las ${todas.length}`}`;
 }
 async function mirarLiga(vista) {
@@ -137,11 +142,11 @@ if (!CUENTAS) $("rk-ligas").hidden = true;
 
 // ---------- al acabar un combate ----------
 function cartelLiga() {
-  if (!CUENTAS || P.modo !== "tope" || conSuEquipo()) return ""; const l = laLiga();
+  if (!CUENTAS || baseDe(P.modo) !== "tope" || conSuEquipo()) return ""; const l = laLiga();
   if (!l) return `<div class="r-liga"><p><b>¿Cuál de tus colegas aguanta más?</b>Monta una liga y lo veis cada día con el mismo equipo.</p><button type="button" class="boton linea" data-liga="monta">Montar una liga</button></div>`;
   const t = tablaLiga(l, "hoy"), n = t.findIndex((r) => r.quien === idJugador()), yo = t[n]; if (!yo) return "";
-  const lleva = (r) => (r.gano ? "ya le ha ganado" : `lleva ${r.puntos}`), otro = n ? t[n - 1] : t[1];
-  const que = t.length < 2 ? "No hay nadie más todavía. Así es fácil ir en cabeza." : n ? `${esc(otro.nombre)} te saca ventaja: ${lleva(otro)}${otro.puntos === yo.puntos && otro.gano === yo.gano ? " en menos intentos" : ""}.` : otro.puntos < 0 ? "Y los demás, sin dar señales. Pícales un poco." : `Te sigue ${esc(otro.nombre)}, que ${lleva(otro)}.`;
+  const otro = n ? t[n - 1] : t[1], igual = otro && ["gano", "tumba", "intentos", "vivos"].every((k) => otro[k] === yo[k]);
+  const que = t.length < 2 ? "No hay nadie más todavía. Así es fácil ir en cabeza." : n ? igual ? `Empate con ${esc(otro.nombre)}. A ver quién lo rompe.` : `${esc(otro.nombre)} te saca ventaja: ${comoVa(otro)}${otro.gano !== yo.gano ? "" : otro.tumba !== yo.tumba ? (yo.gano ? " y ha tumbado a más" : "") : otro.intentos !== yo.intentos ? " en menos intentos" : " y con más en pie"}.` : !otro.jugo ? "Y los demás, sin dar señales. Pícales un poco." : `Te sigue ${esc(otro.nombre)}, que ${comoVa(otro)}.`;
   return `<div class="r-liga"><p><b>${t.length < 2 ? esc(l.nombre) : `En «${esc(l.nombre)}» vas ${n + 1}.º de ${t.length}`}</b>${que}</p><button type="button" class="boton linea" data-liga="pica">${t.length < 2 ? "Invitar a mis colegas" : "Picar a la liga"}</button></div>`;
 }
 function tocaCartelLiga(e) {
@@ -159,10 +164,10 @@ async function pintarInvita(sigue) {
   const dentro = r.gente.some(([j]) => j === idJugador()), jugar = () => { b.onclick = () => { if (combateGuardado()) seguirCombate(); else empezarRapido(); }; };
   if (dentro) { ligaVista = codigo; apuntaLiga(r); verLigas(); return; }
   const n = r.gente.map((x) => x[1]), quienes = n.length < 3 ? n.join(" y ") : `${n.slice(0, 2).join(", ")} y ${n.length - 2} más`;
-  di(`Te esperan en «${r.nombre}»`, `${quienes || "Nadie"} ya ${n.length > 1 ? "están" : "está"} dentro. Un ranking solo vuestro, con el mismo equipo cada día. A ver quién le tumba más a Cintia.${faltaCuenta() ? ` ${PIDE_CUENTA}` : ""}`, "Entrar en la liga"); $("ir-rapido").className = "boton linea"; document.body.classList.add("con-reto");
+  di(`Te esperan en «${r.nombre}»`, `${quienes || "Nadie"} ya ${n.length > 1 ? "están" : "está"} dentro. Un ranking solo vuestro, con el mismo equipo cada día. A ver quién gana más combates.${faltaCuenta() ? ` ${PIDE_CUENTA}` : ""}`, "Entrar en la liga"); $("ir-rapido").className = "boton linea"; document.body.classList.add("con-reto", "con-liga");
   const entrar = async () => {
     if (b.disabled) return; b.disabled = true; $("liga-aviso").textContent = "";
-    try { await conSesion({ que: "enlace", titulo: `Crea tu cuenta y entra en «${r.nombre}»` }, async () => { const x = await pideLiga("liga-unir", { codigo }); apuntaLiga(x); ligaVista = codigo; contar("liga-unido"); verLigas(); history.replaceState(history.state, "", location.pathname + location.hash); di(`Ya estás en «${x.nombre}»`, "Ahora, a tumbarle Pokémon a Cintia. Tu liga está aquí abajo, encima del ranking.", "Jugar ya"); $("ir-rapido").hidden = true; jugar(); }, (e) => { $("liga-aviso").textContent = pega(e); }); } finally { b.disabled = false; }
+    try { await conSesion({ que: "enlace", titulo: `Crea tu cuenta y entra en «${r.nombre}»` }, async () => { const x = await pideLiga("liga-unir", { codigo }); apuntaLiga(x); ligaVista = codigo; contar("liga-unido"); verLigas(); history.replaceState(history.state, "", location.pathname + location.hash); di(`Ya estás en «${x.nombre}»`, `Ahora, a ganar combates: valen contra ${LOS_RIVALES}. Tu liga la tienes en la pestaña Ranking.`, "Jugar ya"); $("ir-rapido").hidden = true; jugar(); }, (e) => { $("liga-aviso").textContent = pega(e); }); } finally { b.disabled = false; }
   };
   b.onclick = entrar; if (sigue) entrar();
 }

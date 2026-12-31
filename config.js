@@ -15,7 +15,14 @@ const CONFIG = {
   // Servidor de los combates en directo contra un amigo (_claude/cintia/servidor_vs, en Fly.io). Con ?vs-local en tu ordenador, el de pruebas.
   vs: "wss://reto-cintia-vs.fly.dev",
   vs_local: "ws://127.0.0.1:8796",
-  // El vídeo de la portada, fijo hasta esa hora (Pau, 29/12). Después, o si se borra, vuelve a salir solo el de cada día.
-  video_fijo: { id: "kfGOR8w6yV0", titulo: "Lo habéis despertado", texto: "El 31 a las 19:00, hora española", hasta: "2026-12-31T19:00:00+01:00" },
+  rival2_desde: "2026-12-31",      // AAAA-MM-DD del primer día del segundo rival: su muro empieza ahí. Vacío: solo hoy
+  primera_meta: 2000000,      // la primera meta de palizas desde que se abre (Pau, 30/12). Se cuadra justo antes de publicar; después NO tocarla
+  // Eventos de legendarios: [día, cuál]. PENDIENTE: las fechas las decide Pau. El equipo (eventos/<cuál>.json) se sube ese mismo día
+  eventos: [],      // por ejemplo: [["2027-01-09", "darkrai"]]
+  // Vídeos fijos de la portada, cada uno entre «desde» y «hasta» (Pau, 29/12). El que no tenga id no sale; sin ninguno, vuelve el de cada día. «rival»: a quién se enfrenta (sin él, vale para todos). «largo: true» si no es un short.
+  video_fijo: [
+    { id: "kfGOR8w6yV0", titulo: "Lo habéis despertado", texto: "El 31 a las 19:00, hora española", hasta: "2026-12-31T19:00:00+01:00" },
+    { id: "", rival: 2, titulo: "Mira cómo me fue a mí", texto: "Mi primer combate contra Rojo, en YouTube", desde: "2026-12-31T19:00:00+01:00", hasta: "2027-01-01T19:00:00+01:00" },      // PENDIENTE: el id, cuando Pau lo suba
+  ],
   marcador_csv: "https://reto-cintia-cuentas.renclot.workers.dev/hoja.csv?v=1",      // solo para el lanzador
 };

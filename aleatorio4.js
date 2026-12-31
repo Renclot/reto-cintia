@@ -7,11 +7,11 @@ const OBJ4_NOMBRE = { choiceband: "Cinta Elección", choicescarf: "Pañuelo Elec
   custapberry: "Baya Chiri", blackglasses: "Gafas de Sol", souldew: "Rocío Bondad", lustrousorb: "Lustresfera", griseousorb: "Griseosfera", insectplate: "Tabla Bicho", dreadplate: "Tabla Oscura",
   dracoplate: "Tabla Draco", zapplate: "Tabla Trueno", fistplate: "Tabla Fuerte", flameplate: "Tabla Llama", skyplate: "Tabla Cielo", spookyplate: "Tabla Terror", meadowplate: "Tabla Pradal",
   earthplate: "Tabla Terrax", icicleplate: "Tabla Helada", toxicplate: "Tabla Tóxica", mindplate: "Tabla Mental", stoneplate: "Tabla Pétrea", ironplate: "Tabla Acero", splashplate: "Tabla Linfa" };
-const OBJ4_HACE = { choiceband: "Pega un 50 % más fuerte con ataques físicos, pero solo puede usar el primer ataque que elija.", choicescarf: "Es un 50 % más rápido, pero solo puede usar el primer ataque que elija.",
-  choicespecs: "Pega un 50 % más fuerte con ataques especiales, pero solo puede usar el primer ataque que elija.", silkscarf: "Sus ataques normales pegan un 20 % más.",
+const OBJ4_HACE = { choiceband: "Pega un 50 % más fuerte con ataques físicos, pero solo puede usar el primer ataque que elija.", choicescarf: "Es un 50 % más rápido, pero solo puede usar el primer ataque que elija.",
+  choicespecs: "Pega un 50 % más fuerte con ataques especiales, pero solo puede usar el primer ataque que elija.", silkscarf: "Sus ataques normales pegan un 20 % más.",
   chestoberry: "Le despierta si se duerme. Un solo uso.", quickpowder: "Dobla la Velocidad de Ditto.", custapberry: "Con pocos PS, ataca primero una vez. Un solo uso.",
-  blackglasses: "Sus ataques siniestros pegan un 20 % más.", souldew: "Más Ataque Especial y Defensa Especial para Latios y Latias.", lustrousorb: "Potencia los ataques de agua y dragón de Palkia.",
-  griseousorb: "Potencia los ataques de fantasma y dragón de Giratina.", plate: "Sus ataques de ese tipo pegan un 20 % más y cambia el tipo de Arceus." };
+  blackglasses: "Sus ataques siniestros pegan un 20 % más.", souldew: "Más Ataque Especial y Defensa Especial para Latios y Latias.", lustrousorb: "Potencia los ataques de agua y dragón de Palkia.",
+  griseousorb: "Potencia los ataques de fantasma y dragón de Giratina.", plate: "Sus ataques de ese tipo pegan un 20 % más y cambia el tipo de Arceus." };
 // 28/12: si rapido_nombres.js no ha bajado, se apuntan cuando llegue (piezasListas)
 function ponObjetos4() {
   if (typeof NOMBRES_ES === "undefined" || typeof OBJ_ES === "undefined") return;

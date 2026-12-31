@@ -143,7 +143,7 @@ const ANIM = (() => {
   }
 
   // ---------- el dibujo (WebGL) ----------
-  const VER = "?v=1243g";                               // sube a la vez para guiones, partículas, fondos y dibujos: así nadie mezcla versiones
+  const VER = "?v=1227r";                               // sube a la vez para guiones, partículas, fondos y dibujos: así nadie mezcla versiones
   let gl = null, lienzo = null, prog, buf, perdidas = 0, roto = !(window.CSS && CSS.supports && CSS.supports("translate", "1px"));      // sin translate suelto (Android de antes de 2022) saldría doble: sin animación
   function abrirGL() {
     if (gl || roto) return !!gl;
@@ -286,6 +286,10 @@ const ANIM = (() => {
         const V2 = [pone(100, 106, { tras: true }), pone(180, 91)]; yield 2;
         for (const z of [1, -1, 1, 1, 1]) { const P0 = V2.map((d) => [d.x, d.y]); yield 1; for (let t = 1; t <= 10; t++) { V2.forEach((d, n) => { const A0 = P0[n], B0 = P0[1 - n], m = t / 10; d.x = A0[0] + (B0[0] - A0[0]) * m; d.y = A0[1] + (B0[1] - A0[1]) * m - 40 * z * (n ? -1 : 1) * S(Math.PI * m); d.tras = d.y >= 80 && d.x <= 128; }); yield 1; } yield 1; }
         for (let t = 7; t >= 0; t--) { V2[0].a = V2[1].a = t / 8; yield 1; } quita(...V2); yield 2; })());
+      else if (cual === "FRENZY_PLANT") e.hacer((function* () {      // 27/12: ocho raíces del atacante al rival, una cada 4 tiques
+        const q = yo === "yo" ? 2 : 4, R = [...Array(8)].map((_, i) => { const m = (q + 2 * i) / 20; return pone(cx(yo) + (cx(otro) - cx(yo)) * m, cy(yo) + (cy(otro) - cy(yo)) * m, { flip: i % 2 === 1, cada: 0, tras: yo === "yo" ? i > 3 : i < 4 }); });
+        for (let t = 0; t < 160; t++) { R.forEach((d, i) => { if (t === 4 * i) d.cada = 1; if (t === 128 + 4 * i) d.v = false; }); yield 1; }
+        quita(...R); })());
       else if (cual === "METAL_CLAW") e.hacer((function* () {
         const X = cx(otro), Y = cy(otro), G4 = [[-32, 0, 1], [-32, 32, 1], [32, 0, 0], [32, 32, 0]].map(([x, y, fl]) => pone(X + x, Y + y, { flip: !!fl, cada: fl ? 1 : 0 }));
         yield 10; G4[2].cada = G4[3].cada = 1; yield 30; quita(...G4); yield 1; })());
@@ -355,6 +359,9 @@ const ANIM = (() => {
         case "FakeOut": e.sacudeJ([otro], 2, 0, 1, 2); e.hacer((function* () { const s = st[otro], B = e.baja(otro); yield 1; yield* escala(s, 1, 0.7, 1, 3, 4, B); yield 1; yield* escala(s, 0.7, 1, 3, 1, 3, B); s.sx = s.sy = 1; s.oy = 0; yield 1; })()); break;
         case "Grito": case "SetExtraParams": break;
         case "SetCameraProjection": e.persp(a, !b); break;
+        case "RevolveEmitter": { const m = em[o[1]]; if (!m) break; const [, , x1, x2, y1, y2, rx, ry, n, w] = o, B = SITIO[w ? otro : yo].normal, u = 172 / F, gr = Math.PI / 180;      // 27/12: Anillo Ígneo, el fuego da vueltas alrededor
+          const pon = (i) => m.poner(B[0] + Math.floor(Math.sin((x1 + (x2 - x1) * i / n) * gr) * rx) * u, B[1] + Math.floor(Math.cos((y1 + (y2 - y1) * i / n) * gr) * ry) * u);
+          pon(1); e.hacer((function* () { for (let i = 2; i <= n; i++) { yield 1; pon(i); } while (!m.llego) yield 1; m.quitado = true; })()); break; }
         case "WaitForPartialBgSwitch": yield e.fondoMedio; break;
         case "ScrollSwitchedBg": e.hacer(e.onda(a), true); break;
         // Forcejeo y Azote: se bambolea cada vez menos; con a distinto de 0, tiembla el rival
