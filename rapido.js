@@ -55,6 +55,8 @@ function leerPK4(d, o) {
   return { especie: w(8), objeto: w(10), pid, nat: pid % 25, hab: p[0x15], sexo: p[0x40] & 4 ? 2 : p[0x40] & 2 ? 1 : 0, nivel: p[0x8C],
     iv: [v(0), v(1), v(2), v(4), v(5), v(3)], ataques: [0x28, 0x2A, 0x2C, 0x2E].map(w).filter((x) => x) };
 }
+// 31/12: una página guardada de antes de haber tres rivales, con este archivo nuevo, no puede empezar combates: se recarga sola, una vez
+if (typeof document !== "undefined" && typeof baseDe === "undefined") { try { if (!sessionStorage.getItem("recargada-rivales")) { sessionStorage.setItem("recargada-rivales", "1"); location.reload(); } } catch (e) { /* sin memoria: se queda como estaba */ } }
 const leerEquipo = (sav) => Array.from({ length: sav[OFF_N] }, (_, k) => leerPK4(sav, OFF_EQ + k * TAM));
 
 // ---------- pasar esos datos al motor ----------

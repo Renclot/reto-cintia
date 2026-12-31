@@ -100,7 +100,8 @@ if (typeof importScripts === "function") {             // dentro del hilo
   self.onmessage = async ({ data: x }) => {
     const mio = ++turno; if (!x) return;               // sin nada: para de pensar
     try {
-      if (!listo) listo = (async () => { importScripts(...x.guiones); SIM = await import(x.motor); })();
+      if (!listo) listo = (async () => { if (!x.guiones.some((g) => /contrincantes\.js/.test(g))) { const r = x.guiones.find((g) => /\/rapido\.js/.test(g)) || ""; x.guiones = ["contrincantes.js", "rival2_equipo.js", "rival3_equipo.js"].map((f) => r.replace("rapido.js", f)).concat(x.guiones); }      // 31/12: páginas abiertas desde antes de haber tres rivales
+        importScripts(...x.guiones); SIM = await import(x.motor); })();
       await listo; if (mio !== turno) return;
       if (x.ev) { CONTRAS.ruta = { n: x.ev.n, equipo: () => ({ ruta: x.ev.eq }), estrella: x.ev.estrella }; DIFICULTAD.ruta = { ...DIFICULTAD.tope, cintia: "ruta", restaurar: x.ev.res || 0 }; }      // los eventos (eventos.js)
       const R = rehacerCombate(x.g);
