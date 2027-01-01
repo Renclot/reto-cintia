@@ -733,6 +733,15 @@ function respaldoYT(img, id) {
 }
 // El vídeo fijo que toca ahora, si hay (config.js)
 const videoFijo = (t = Date.now()) => [].concat(CONFIG.video_fijo || []).find((x) => x.id && (!x.desde || t >= Date.parse(x.desde)) && (!x.hasta || t < Date.parse(x.hasta))) || null;
+// 01/01 (Pau): el vídeo de cada día contra Rojo o Máximo sale solo. Vale el primero que nombre a un rival y que haya aparecido desde las 18:30 de hoy («visto» lo pone web_sync.py):
+// así, otro short que lo nombre de paso al día siguiente no le quita el sitio
+const rivalEn = (t) => (/\brojo\b(?!\s*fuego)/i.test(t) ? 2 : /\bm[aá]ximo\b/i.test(t.replace(/\bal m[aá]ximo\b/gi, "")) ? 3 : 0);
+function videoSolo(v) {
+  if (!hoy) return null; const d = new Date(hoy + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); const a = hoy + "T18:30", b = d.toISOString().slice(0, 10) + "T18:30";
+  const x = [...(v.shorts || []), ...(v.videos || []).map((q) => ({ ...q, largo: true }))].filter((q) => q.visto >= a && q.visto < b && rivalEn(q.titulo)).sort((p, q) => (p.visto < q.visto ? -1 : p.visto > q.visto ? 1 : 0))[0];
+  return x ? { id: x.id, largo: x.largo, rival: rivalEn(x.titulo), titulo: "Mira cómo me fue a mí", texto: `Mi combate de hoy contra ${CONTRAS[rivalEn(x.titulo)].n}, en YouTube` } : null;
+}
+let SHORT_HOY = null;
 // ¿El vídeo de la portada vale para enseñarlo al acabar contra este rival?
 const videoVale = (rival) => !$("mi-short").hidden && [0, rival].includes(+$("mi-short").dataset.contra);
 // Últimos vídeos del canal de YouTube (videos.json lo escribe web_sync.py cada día)
@@ -750,9 +759,9 @@ async function verVideos() {
     const diaRe = new RegExp(`D[ií]a\\s*${DIA.dia}(?!\\d)`, "i");
     // 28/12: el de un día especial puede no llevar el número: vale el que nombre a Cintia y a quien le presta el equipo (DIA.nota)
     const lista = [...(v.shorts || []), ...(v.videos || [])].filter((x) => /cintia/i.test(x.titulo)), de = (/\bcon el equipo de (.+?)\.?$/.exec(DIA.nota || "") || [])[1];
-    const fijo = videoFijo(), rotulo = $("mi-short").querySelector("b");
+    const delDia = lista.find((x) => diaRe.test(x.titulo)), fijo = SHORT_HOY = videoFijo() || (delDia ? null : videoSolo(v)), rotulo = $("mi-short").querySelector("b");
     rotulo.textContent = fijo ? fijo.titulo : "Mira cómo me fue a mí"; $("mi-short").dataset.fijo = fijo ? "1" : ""; $("mi-short").dataset.contra = fijo ? fijo.rival || 0 : 1;
-    const corto = fijo || lista.find((x) => diaRe.test(x.titulo)) || (de && lista.find((x) => !/d[ií]a\s*\d/i.test(x.titulo) && x.titulo.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(de.toLowerCase())));
+    const corto = fijo || delDia || (de && lista.find((x) => !/d[ií]a\s*\d/i.test(x.titulo) && x.titulo.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(de.toLowerCase())));
     if (corto) {
       const esShort = fijo ? !fijo.largo : (v.shorts || []).includes(corto);
       $("mi-short").href = `https://www.youtube.com/${esShort ? "shorts/" : "watch?v="}${corto.id}`;
@@ -785,7 +794,7 @@ function ponRival(n, tocado = true) {
   if (ULTIMAS) { if (tocado && document.body.dataset.ve === "jugar") ponRival.t = setTimeout(luego, 450); else luego(); } else if (DIA) { verRanking(); verDias(); if (typeof verClub === "function") verClub(); if (typeof verLigas === "function") verLigas(); }
   if (typeof pintarIntentos === "function" && DIA) pintarIntentos();
 }
-const tituloShort = () => { const fijo = videoFijo(); if (DIA) $("mi-short-titulo").textContent = fijo ? fijo.texto : `El Día ${DIA.dia}${RIVAL_ES > 1 ? " contra Cintia" : ""}, en YouTube`; };      // el vídeo del día es contra Cintia
+const tituloShort = () => { const fijo = SHORT_HOY; if (DIA) $("mi-short-titulo").textContent = fijo ? fijo.texto : `El Día ${DIA.dia}${RIVAL_ES > 1 ? " contra Cintia" : ""}, en YouTube`; };      // el vídeo del día es contra Cintia
 function pintarRival() {
   const r = elRival(), dos = RIVAL_ES > 1; tituloShort();
   document.documentElement.classList.toggle("con-rojo", RIVAL_ES === 2); document.documentElement.classList.toggle("con-maximo", RIVAL_ES === 3);
