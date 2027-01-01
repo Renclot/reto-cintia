@@ -23,6 +23,7 @@ const CONFIG = {
   video_fijo: [
     { id: "kfGOR8w6yV0", titulo: "Lo habéis despertado", texto: "El 31 a las 19:00, hora española", hasta: "2026-12-31T19:00:00+01:00" },
     { id: "WlKBUTSd7rE", rival: 2, titulo: "Mira cómo me fue a mí", texto: "Mi primer combate contra Rojo, en YouTube", desde: "2026-12-31T19:00:00+01:00", hasta: "2027-01-01T19:00:00+01:00" },
+    { id: "wKDriZPmOu8", rival: 2, titulo: "Mira cómo me fue a mí", texto: "Mi segundo combate contra Rojo, en YouTube", desde: "2027-01-01T19:00:00+01:00", hasta: "2027-01-02T19:00:00+01:00" },
   ],
   marcador_csv: "https://reto-cintia-cuentas.renclot.workers.dev/hoja.csv?v=1",      // solo para el lanzador
 };
