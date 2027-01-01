@@ -14,7 +14,7 @@ const COMUN = (() => {
     mira, envia, cuando(f) { avisa = f; }, apunta(x) { const l = lee(COLA); l.push(x); ALMACEN.setItem(COLA, JSON.stringify(l.slice(-40))); (manda || Promise.resolve()).then(envia); },
     lider: (r, k) => { const x = de(r); return x ? { caidos: x.l[k][0], vengados: x.l[k][1], pasan: x.l[k][2], luchas: x.l[k][3], u: x.u[k].filter((q) => q[3] !== nombreGuardado()) } : null; },
     total: (r) => { const x = de(r); return x ? x.l.reduce((n, l) => n + l[0], 0) : 0; }, peor: (r) => { const x = de(r); if (!x) return -1; const m = Math.max(...x.l.map((l) => l[0])); return m ? x.l.findIndex((l) => l[0] === m) : -1; },
-    top: (r) => (de(r) || { top: [] }).top, mio: (r) => (M && M.r[r]) || null,
+    top: (r, dura) => { const x = de(r) || {}; return (dura ? x.topd : x.top) || []; }, mio: (r, dura) => (M && M.r[r + (dura ? "-r" : "")]) || null,
     vengados: () => { const v = lee(VISTAS); return M ? M.v.filter((x) => !v.includes(x[0])) : []; }, vistos(l) { ALMACEN.setItem(VISTAS, JSON.stringify([...lee(VISTAS), ...l].slice(-60))); },
   };
 })();

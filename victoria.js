@@ -15,7 +15,7 @@ const huellaCorta = (R) => { let h = 2166136261; for (const c of huella(R)) h = 
 function empaquetar(R, eq, sorteo) {
   if (sorteo) return ["4", String(R.semilla).replace(/,/g, "_"), R.hechos.map(letraDe).join(""), [R.reglas, ...sorteo.ids.map((i, k) => i.toString(36) + "." + sorteo.variantes[k].toString(36))].join("_"), huellaCorta(R)].join("~");
   const poke = (p) => [p.objeto || 0, p.especie, p.nat, p.hab, p.sexo, ...p.iv, ...p.ataques].map((n) => n.toString(36)).join(".");
-  return [R.reglas > 3 ? "3" : "2", String(R.semilla).replace(/,/g, "_"), R.hechos.map(letraDe).join(""), eq.map(poke).join("_"), huellaCorta(R)].join("~");
+  return [R.reglas > 6 ? "5" : R.reglas > 3 ? "3" : "2", String(R.semilla).replace(/,/g, "_"), R.hechos.map(letraDe).join(""), eq.map(poke).join("_"), huellaCorta(R)].join("~");
 }
 const aTexto = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 async function cerrarConLlave(texto) {

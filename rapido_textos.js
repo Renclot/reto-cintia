@@ -2,6 +2,7 @@
 "use strict";
 // Qué hace cada objeto que puede llevar tu equipo (16/12)
 const OBJ_ES = {
+  lightclay: "Su Reflejo y su Pantalla de Luz duran 8 turnos en vez de 5.", bigroot: "Recupera un 30 % más con los ataques que chupan vida.", whiteherb: "Si le bajan una característica, se la devuelve. Un solo uso.", chestoberry: "Le despierta si se duerme. Un solo uso.",
   leftovers: "Cada turno recupera unos pocos PS.", blacksludge: "Cada turno recupera unos pocos PS.", lifeorb: "Pega un 30 % más, pero pierde PS al atacar.", sitrusberry: "Recupera PS al bajar de la mitad. Un solo uso.",
   lumberry: "Le quita un problema de estado o la confusión. Un solo uso.", focussash: "Con la vida llena, aguanta con 1 PS un golpe que le tumbaría. Un solo uso.", expertbelt: "Sus ataques supereficaces pegan un 20 % más.",
   damprock: "La lluvia que invoca dura 8 turnos en vez de 5.", heatrock: "El sol que invoca dura 8 turnos en vez de 5.", smoothrock: "La tormenta de arena que invoca dura 8 turnos en vez de 5.", icyrock: "El granizo que invoca dura 8 turnos en vez de 5.",

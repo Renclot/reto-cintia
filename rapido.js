@@ -64,7 +64,8 @@ const NATURALEZAS = ["Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "
   "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful", "Rash", "Calm", "Gentle", "Sassy", "Careful", "Quirky"];
 const OBJETO = { 234: "leftovers", 281: "blacksludge", 270: "lifeorb", 158: "sitrusberry", 157: "lumberry", 275: "focussash", 268: "expertbelt", 285: "damprock", 284: "heatrock",
   283: "smoothrock", 282: "icyrock", 272: "toxicorb", 273: "flameorb", 236: "lightball", 258: "thickclub", 259: "stick", 257: "metalpowder",
-  217: "quickclaw", 232: "scopelens", 266: "muscleband", 267: "wiseglasses", 265: "widelens", 253: "shellbell", 155: "oranberry", 156: "persimberry", 222: "silverpowder", 233: "metalcoat", 237: "softsand", 238: "hardstone", 239: "miracleseed", 240: "blackglasses", 241: "blackbelt", 242: "magnet", 243: "mysticwater", 244: "sharpbeak", 245: "poisonbarb", 246: "nevermeltice", 247: "spelltag", 248: "twistedspoon", 249: "charcoal", 250: "dragonfang", 251: "silkscarf" };
+  217: "quickclaw", 232: "scopelens", 266: "muscleband", 267: "wiseglasses", 265: "widelens", 253: "shellbell", 155: "oranberry", 156: "persimberry", 222: "silverpowder", 233: "metalcoat", 237: "softsand", 238: "hardstone", 239: "miracleseed", 240: "blackglasses", 241: "blackbelt", 242: "magnet", 243: "mysticwater", 244: "sharpbeak", 245: "poisonbarb", 246: "nevermeltice", 247: "spelltag", 248: "twistedspoon", 249: "charcoal", 250: "dragonfang", 251: "silkscarf", 150: "chestoberry", 214: "whiteherb", 269: "lightclay", 296: "bigroot" };
+const OBJETO_7 = [150, 214, 269, 296];      // 31/12: faltaban y esos Pokémon salían sin objeto. Solo desde las reglas 7: lo guardado antes se rehace igual
 let MAPA = null;
 function mapas(dex) {
   if (MAPA) return MAPA;
@@ -72,11 +73,11 @@ function mapas(dex) {
   return (MAPA = { ataque: por(dex.moves, (x) => x.id !== "hiddenpower" + x.type.toLowerCase()), habilidad: por(dex.abilities),
     especie: por(dex.species, (x) => x.baseSpecies === x.name) });
 }
-function aSet(p, dex) {
+function aSet(p, dex, reglas = 7) {
   if (p.set) return p.set;                           // Aleatorio y Llorón desde el 18/12: el set de Showdown, ya hecho
   const m = mapas(dex), [hp, atk, def, spa, spd, spe] = p.iv;
   return { name: p.mote || NOMBRES_ES.pokemon[p.especie], species: m.especie.get(p.especie).name, level: p.nivel, gender: "MFN"[p.sexo],
-    ability: m.habilidad.get(p.hab).name, nature: NATURALEZAS[p.nat], item: OBJETO[p.objeto] || "",
+    ability: m.habilidad.get(p.hab).name, nature: NATURALEZAS[p.nat], item: (reglas > 6 || !OBJETO_7.includes(p.objeto)) && OBJETO[p.objeto] || "",
     moves: p.ataques.map((a) => m.ataque.get(a).id), ivs: { hp, atk, def, spa, spd, spe }, evs: { hp: p.ev || 0, atk: p.ev || 0, def: p.ev || 0, spa: p.ev || 0, spd: p.ev || 0, spe: p.ev || 0 }, happiness: 255 };
 }
 function conRestaurar(b) {
@@ -137,14 +138,16 @@ const DIFICULTAD = {
 // 5 = desde el 25/12 en modo Renclot: lo mismo y Cintia juega mejor (calcula bien tus objetos y habilidades, se cura a tiempo y saca al que mejor deja el resto del combate)
 const suEquipo = (modoC) => suRival(modoC).equipo()[DIFICULTAD[modoC].cintia].map((p) => ({ ...p }));
 // 6 = 29/12, en todos menos Llorón: mira varios turnos por delante (decideMesa). «hondo» = cuántos; «ruido» = cuánto se equivoca. Renclot además lo ensaya con el motor (piensa_cintia.js)
-const reglasDe = (modoC) => (baseDe(modoC) === "lloron" ? 3 : 6);
+// 7 = 01/01: los objetos que faltaban (OBJETO_7). Lo demás, igual que la 6
+// 8 = 01/01, solo Renclot: Milotic ya no regala turnos con Manto Espejo a quien se está preparando (sinCebo)
+const reglasDe = (modoC) => (baseDe(modoC) === "lloron" ? 3 : baseDe(modoC) === "tope" ? 8 : 7);
 function crearCombate(equipo, modoC, semilla, reglas = reglasDe(modoC)) {
   const b = new SIM.Battle({ formatid: "gen4customgame", seed: semilla });
-  b.setPlayer("p1", { name: "Tú", team: equipo.map((p) => aSet(p, b.dex)) });
+  b.setPlayer("p1", { name: "Tú", team: equipo.map((p) => aSet(p, b.dex, reglas)) });
   const { n: suNom, climaDuro, estrella } = suRival(modoC), clima = suRival(modoC).clima || (baseDe(modoC) !== "normal" && climaDuro) || "";      // climaDuro: solo en Renclot y Aleatorio
   if (estrella && baseDe(modoC) !== "normal") b.estrella = estrella;
   if (clima) { b.field.weather = clima; b.field.weatherState = b.initEffectState({ id: clima }); b.nieve = clima === "hail"; }      // el de la cima: ya está al empezar y no se acaba. Otro clima lo quita, como en el juego
-  b.setPlayer("p2", { name: suNom, team: suEquipo(modoC).map((p) => aSet(p, b.dex)) });
+  b.setPlayer("p2", { name: suNom, team: suEquipo(modoC).map((p) => aSet(p, b.dex, reglas)) });
   if (b.requestState === "teampreview") b.makeChoices("default", "default");
   for (const p of b.getAllPokemon()) for (const s of new Set([...p.baseMoveSlots, ...p.moveSlots])) s.pp = s.maxpp = b.dex.moves.get(s.id).pp;   // sin Más PP, como en la partida
   if (clima && b.field.weather === clima) b.add("-weather", b.dex.conditions.get(clima).name, "[upkeep]");      // 28/12: «[upkeep]»: allí graniza siempre, no «ha empezado a granizar»
@@ -336,7 +339,7 @@ function cabeEstado(b, p, est, mv) {      // ¿le entra ese problema de estado?
   if (est === "slp") return !h(["insomnia", "vitalspirit"]); if (est === "par") return !h("limber") && !(mv.id === "thunderwave" && !b.dex.getImmunity("Electric", p.getTypes())); if (est === "brn") return !t("Fire") && !h("waterveil"); return !t(["Poison", "Steel"]) && !h(["immunity", "poisonheal", "magicguard"]);
 }
 function montaMesa(R) {
-  const b = R.b, L = [b.sides[1], b.sides[0]], M = { R, b, L, estrella: b.estrella ? L[0].pokemon.findIndex((p) => p.species.name === b.estrella) : -1 };
+  const b = R.b, L = [b.sides[1], b.sides[0]], M = { R, b, L, lee: R.reglas > 7, estrella: b.estrella ? L[0].pokemon.findIndex((p) => p.species.name === b.estrella) : -1 };
   M.max = L.map((s) => s.pokemon.map((p) => p.maxhp)); M.vel = L.map((s) => s.pokemon.map(veloz)); M.resto = L.map((s) => s.pokemon.map((p) => restoTurno(b, p)));
   // jug[lado][quién][contra quién] = sus jugadas: d = daño medio, pr = acierto, pri = prioridad
   M.jug = L.map((s, l) => s.pokemon.map((p) => L[1 - l].pokemon.map((q) => {
@@ -432,7 +435,12 @@ function miraMesa(M, s, hondo) {      // lo mejor que puede sacar desde aquí mi
   const T = tusJugadas(M, s); let L = misJugadas(M, s, false).map((x) => { const q = turnoMesa(M, s, x, T[0][0]); return [valeMesa(M, q), x, q]; }).sort((a, b) => b[0] - a[0]).slice(0, 4); let m = -1e9;
   for (const [, x, q] of L) { const v = juntaMesa(M, s, x, T, hondo - 1, q); if (v > m) m = v; } return L.length ? m : valeMesa(M, s);
 }
-function juntaMesa(M, s, x, T, hondo, q0) { let v = 0, p = 0, peor = 1e9; T.forEach(([y, w], i) => { const n = miraMesa(M, i || !q0 ? turnoMesa(M, s, x, y) : q0, hondo); v += n * w; p += w; if (w > 0.2 && n < peor) peor = n; }); return (1 - IA6.peor) * v / p + IA6.peor * peor; }
+// Manto Espejo y Contraataque solo valen si le pegas, y quien se conoce al rival no le pega: se prepara, cambia o va por el otro lado
+function sinCebo(M, s, T) {
+  const p = M.L[1].pokemon[s.i[1]], ult = p && p.isActive && p.lastMove, pica = ult ? (ult.category === "Status" ? 0.1 : 0.6) : 0.35;
+  return [[T[0][0], pica], ...T.slice(1), [{ nada: 1, d: 0, pr: 1, pri: 0, n: -1 }, 1 - pica]];
+}
+function juntaMesa(M, s, x, T, hondo, q0) { if (M.lee && x.devuelve) { T = sinCebo(M, s, T); q0 = null; } let v = 0, p = 0, peor = 1e9; T.forEach(([y, w], i) => { const n = miraMesa(M, i || !q0 ? turnoMesa(M, s, x, y) : q0, hondo); v += n * w; p += w; if (w > 0.2 && n < peor) peor = n; }); return (1 - IA6.peor) * v / p + IA6.peor * peor; }
 function notasMesa(R, hondo) {      // [jugada como la escribe el motor, nota], de mejor a peor
   const b = R.b, ella = b.sides[1], M = montaMesa(R), s = mesaDe(M), p = ella.active[0], out = [];
   if (ella.requestState === "switch") {

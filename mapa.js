@@ -371,12 +371,12 @@ function hitos() {
   mundo.querySelectorAll(".parada, .salida").forEach((e) => e.remove()); sendas(); if (!camRuta) return; const va = camRuta.k, g = camRuta.reg;
   { const [r, x, y] = RUTA_CASA[g], [a, b] = pon(r, x, y), s = document.createElement("i"); s.className = "salida"; s.style.cssText = `left:${a}px;top:${b}px`; mundo.append(s); }
   paradasRuta(g).forEach((p, i) => { if (i > 7 && i !== Math.max(8, Math.min(RUTA_FIN, va))) return; const [n, x, y] = PARADA(i), [a, b] = pon(regRuta(), x, y), e = document.createElement("button"); e.type = "button"; e.dataset.parada = i; e.className = `parada ${i < va ? "ya" : i === va ? "toca" : "luego"}${i > 7 ? " liga" : ""}`; e.style.cssText = `left:${a}px;top:${b}px`;
-    e.innerHTML = i === va || i > 7 ? `<i style="--cara:url(${caraRuta(i === va ? i : RUTA_FIN, g)});--sala:url(${salaRuta(i === va ? i : RUTA_FIN, g)})"></i><b>${i === va ? p.n : "Liga"}</b>` : `<i><img src="${dibRuta("medalla", i, g)}" alt=""></i>`; e.setAttribute("aria-label", `${n}: ${p.n}${i < va ? ", ya pasada" : i === va ? ", tu siguiente parada" : ""}`); mundo.append(e); }); almas();
+    const q = i === va && camRuta.x ? i + .5 : i; e.innerHTML = i === va || i > 7 ? `<i style="--cara:url(${caraRuta(i === va ? q : RUTA_FIN, g)});--sala:url(${salaRuta(i === va ? q : RUTA_FIN, g)})"></i><b>${i === va ? paradasRuta(g)[q].n : "Liga"}</b>` : `<i><img src="${dibRuta("medalla", i, g)}" alt=""></i>`; e.setAttribute("aria-label", `${n}: ${p.n}${i < va ? ", ya pasada" : i === va ? ", tu siguiente parada" : ""}`); mundo.append(e); }); almas();
 }
 // Los que han caído hoy ahí, de quien sea: uno por ciudad, y tres donde estás tú
 const cierraCaidos = () => { document.querySelectorAll(".caidos-ver").forEach((e) => e.remove()); mundo.querySelectorAll(".alma[aria-expanded=true]").forEach((e) => e.setAttribute("aria-expanded", "false")); };
 function almas() {
-  cierraCaidos(); mundo.querySelectorAll(".alma").forEach((e) => e.remove()); if (!camRuta || camRuta.k > RUTA_FIN) return;
+  cierraCaidos(); mundo.querySelectorAll(".alma").forEach((e) => e.remove()); if (!camRuta || camRuta.x || camRuta.k > RUTA_FIN) return;
   // En el mapa, solo cuántos han caído donde estás tú; lo de los demás líderes sale al tocarlos
   const i = camRuta.k, l = COMUN.lider(camRuta.reg, i); if (!l || !l.u.length) return; const [, x, y] = PARADA(i), [a, b] = pon(regRuta(), x, y), e = document.createElement("button"); e.type = "button"; e.className = "alma aqui"; e.style.cssText = `left:${a}px;top:${b}px`; e.setAttribute("aria-expanded", "false"); e.setAttribute("aria-label", `Hoy han caído aquí ${miles(l.caidos)}. Ver los últimos`); e.innerHTML = `<b>${miles(l.caidos)} ${l.caidos === 1 ? "caído" : "caídos"} hoy</b>`;
   e.onclick = (ev) => { ev.stopPropagation(); quienCayo(i, e); }; mundo.append(e);
