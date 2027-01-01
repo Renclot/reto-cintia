@@ -270,3 +270,11 @@ dialog:is(.cuenta, .r-pide) { clip-path: var(--b8); } #mi-cuenta-cerrar, .ve-cie
 @media (max-height: 500px) and (min-width: 560px) { .du b { font-size: 28px; line-height: 24px; min-height: 24px; } .du small { font-size: 13px; line-height: 14px; } #du-cara { width: 48px; height: 48px; margin: 0 -4px -8px 2px; } .du-yo { width: 44px; margin-left: -4px; } .du-yo .ent { --z: 1 !important; margin: 6px 0 0 -18px; } #sitio .duelo .dia-num { font-size: 24px; padding: 4px 9px 6px; margin: 0 -8px; } .du-ella { padding-right: 10px; } .du-tu { padding-left: 10px; } }
 /* 31/12: las skins de pareja son anchas y en móviles estrechos tapaban el final de la línea; el texto va por delante */
 :is(#ranking-filas, .mu-top) .banda .t { position: relative; z-index: 1; } :is(#ranking-filas, .mu-top) .banda .t small { text-shadow: 0 1px 0 var(--noche), 1px 0 0 var(--noche), -1px 0 0 var(--noche), 0 -1px 0 var(--noche); }
+
+/* 01/01 (Pau): la banda del Discord, solo en el móvil y con el mapa en grande; pegada a la ficha, a mano del pulgar */
+.dc-mapa { display: none; }
+@media (max-width: 799px) and (min-height: 501px), (max-width: 559px) {
+  body.mini[data-ve=jugar]:not(.en-ruta):not(.con-reto):not(.reto-vs) .dc-mapa { display: flex; align-items: center; gap: 10px; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); height: 50px; padding: 0 12px; color: #fff; text-decoration: none; background: #4752c4 linear-gradient(90deg, #5865f2 0 34%, transparent 34%); box-shadow: 0 -4px 0 var(--tinta-m); touch-action: manipulation; }
+  .dc-mapa svg { width: 32px; height: 32px; flex: none; } .dc-mapa span { flex: 1; min-width: 0; display: grid; } .dc-mapa b, .dc-mapa small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 0 #14102a; } .dc-mapa b { font: 850 17px/20px var(--leer); } .dc-mapa small { font: 700 14px/17px var(--leer); }
+  .dc-mapa i { flex: none; font: 850 16px/1 var(--leer); color: var(--tinta-m); background: var(--amar); padding: 9px 14px 11px; clip-path: var(--muesca); } .dc-mapa:active { filter: brightness(.9); } .dc-mapa:focus-visible { outline: 3px solid var(--amar); outline-offset: -5px; }
+}

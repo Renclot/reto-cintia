@@ -1025,9 +1025,10 @@ document.addEventListener("click", (e) => {
   else if (a.id === "bajar") contar("descargar-partida-" + modo());
   else if (a.id === "tarjeta-compartir") contar("tarjeta-compartir");
   else if (a.id === "mi-short") contar("short-del-dia");
+  else if (a.id === "dc-mapa") contar("discord-mapa-" + a.dataset.frase);
   else if (a.dataset.yt) contar("youtube-" + a.dataset.yt);      // desde dónde van al canal
   else if (a.classList.contains("video")) contar("video-youtube");
-  else for (const red of ["tiktok", "instagram", "twitch"]) if (a.classList.contains(red)) { contar("red-" + red); break; }
+  else for (const red of ["tiktok", "instagram", "twitch", "discord"]) if (a.classList.contains(red)) { contar("red-" + red); break; }
 }, true);
 
 // 29/12: la franja de arriba solo sale mientras Renclot está en directo en Twitch. Si el servidor no contesta, no sale.

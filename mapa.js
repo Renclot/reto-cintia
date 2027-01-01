@@ -196,7 +196,13 @@ async function escena(seguida) {
 }
 
 // ---------- la ficha y las pestañas ----------
-const encoge = (si) => { if (si && !sel.r) { sel = PTS[RIVAL_ES - 1]; pinta(); } if (movil()) { B.classList.toggle("mini", si); B.classList.remove("alta"); } };
+// 01/01 (Pau): con el mapa en grande en el móvil, una banda lleva al Discord. La frase, según cómo te haya ido hoy; cada vez que lo agrandas, la siguiente
+let dcVa = -1; const fraseDc = () => {
+  const a = $("dc-mapa"), m = conRival("tope"), n = elRival().n, gano = ALMACEN.getItem(`reto-cintia-gano-${hoy}-rapido-${m}`) === "1", juega = intentosHoy("rapido-" + m) > 0;
+  const L = [gano ? ["presume", `¿Ya has ganado a ${n}?`, "Ven al Discord a presumir"] : juega ? ["consejo", `¿Se te resiste ${n}?`, "Pide consejo en el Discord"] : ["consejo", `¿Cómo se le gana a ${n}?`, "Pregunta en el Discord"], ["rival", "¿Buscas rival?", "Queda en el Discord"], ["opinion", "¿Qué le falta a la web?", "Dímelo en el Discord"]];
+  const [k, t, s] = L[dcVa = (dcVa + 1) % L.length]; a.dataset.frase = k; a.querySelector("b").textContent = t; a.querySelector("small").textContent = s; if (!fraseDc.ya) { fraseDc.ya = true; contar("mapa-grande"); }
+};
+const encoge = (si) => { if (si && movil() && !B.classList.contains("mini")) fraseDc(); if (si && !sel.r) { sel = PTS[RIVAL_ES - 1]; pinta(); } if (movil()) { B.classList.toggle("mini", si); B.classList.remove("alta"); } };
 function marca() {
   mundo.querySelectorAll(".punto[data-punto]").forEach((b, i) => { const p = PTS[i]; b.classList.toggle("si", p === sel); if (p.ruta) { b.setAttribute("aria-label", `La Ruta${p.n ? ` de ${p.n}` : ""}: sal de ${p.s} y llega hasta la Liga`); return; } if (!p.r) { b.setAttribute("aria-label", `Rival por descubrir, ${p.s}`); return; }
     const n = hoyGanan[p.r - 1], ya = yaCaido[p.r - 1], u = b.querySelector("u"), e = b.querySelector("em"); u.hidden = !ya; e.hidden = !n; e.innerHTML = `${miles(n)} ${n === 1 ? "victoria" : "victorias"}<span> hoy</span>`;
