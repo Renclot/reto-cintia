@@ -205,7 +205,9 @@ let dcVa = -1; const fraseDc = () => { quitaDc();
 // La X la quita hasta el equipo del día siguiente
 const quitaDc = () => B.classList.toggle("sin-dc", ALMACEN.getItem("reto-cintia-sin-dc") === hoy);
 $("dc-cierra").onclick = () => { ALMACEN.setItem("reto-cintia-sin-dc", hoy); quitaDc(); contar("discord-mapa-cerrar"); };
-const encoge = (si) => { if (si && movil() && !B.classList.contains("mini")) fraseDc(); if (si && !sel.r) { sel = PTS[RIVAL_ES - 1]; pinta(); } if (movil()) { B.classList.toggle("mini", si); B.classList.remove("alta"); } };
+// El mapa se pone en grande arrastrándolo o bajando la ficha por la rayita: se mira la clase, no quién la pone (01/01: por la rayita salía sin frase y sin hacer caso a la X)
+let eraMini = false; new MutationObserver(() => { const m = B.classList.contains("mini"), entra = m && !eraMini; eraMini = m; if (entra && movil()) fraseDc(); }).observe(B, { attributes: true, attributeFilter: ["class"] });
+const encoge = (si) => { if (si && !sel.r) { sel = PTS[RIVAL_ES - 1]; pinta(); } if (movil()) { B.classList.toggle("mini", si); B.classList.remove("alta"); } };
 function marca() {
   mundo.querySelectorAll(".punto[data-punto]").forEach((b, i) => { const p = PTS[i]; b.classList.toggle("si", p === sel); if (p.ruta) { b.setAttribute("aria-label", `La Ruta${p.n ? ` de ${p.n}` : ""}: sal de ${p.s} y llega hasta la Liga`); return; } if (!p.r) { b.setAttribute("aria-label", `Rival por descubrir, ${p.s}`); return; }
     const n = hoyGanan[p.r - 1], ya = yaCaido[p.r - 1], u = b.querySelector("u"), e = b.querySelector("em"); u.hidden = !ya; e.hidden = !n; e.innerHTML = `${miles(n)} ${n === 1 ? "victoria" : "victorias"}<span> hoy</span>`;
