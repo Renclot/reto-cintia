@@ -1,111 +1,112 @@
 {
- "fecha": "2026-12-31",
- "dia": 21,
+ "fecha": "2027-01-01",
+ "dia": 22,
  "cambia": 19,
  "equipo": [
   {
-   "n": "Raikou",
-   "especie": 243,
-   "pid": 1732063643,
+   "n": "Ninetales",
+   "especie": 38,
+   "pid": 462455969,
    "t": [
-    "Eléctrico"
+    "Fuego"
    ],
    "ataques": [
-    "Onda Voltio",
-    "Paranormal",
-    "Bola Sombra",
-    "Paz Mental"
+    "Lanzallamas",
+    "Pulso Umbrío",
+    "Cola Férrea",
+    "Maquinación"
    ]
   },
   {
-   "n": "Manectric",
-   "especie": 310,
-   "pid": 3679945081,
+   "n": "Dodrio",
+   "especie": 85,
+   "pid": 1718616524,
    "t": [
-    "Eléctrico"
+    "Normal",
+    "Volador"
    ],
    "ataques": [
-    "Chispazo",
-    "Sofoco",
-    "Rayo",
+    "Pico Taladro",
+    "Ala de Acero",
+    "Imagen",
+    "Ataque Rápido"
+   ]
+  },
+  {
+   "n": "Toxicroak",
+   "especie": 454,
+   "pid": 3989106046,
+   "t": [
+    "Veneno",
+    "Lucha"
+   ],
+   "ataques": [
+    "Demolición",
+    "Pulso Umbrío",
+    "Avalancha",
+    "Mofa"
+   ]
+  },
+  {
+   "n": "Wigglytuff",
+   "especie": 40,
+   "pid": 2882451549,
+   "t": [
+    "Normal"
+   ],
+   "ataques": [
+    "Imagen",
+    "Demolición",
+    "Ventisca",
     "Sustituto"
    ]
   },
   {
-   "n": "Vaporeon",
-   "especie": 134,
-   "pid": 2847776489,
+   "n": "Hippowdon",
+   "especie": 450,
+   "pid": 3849490608,
    "t": [
-    "Agua"
-   ],
-   "ataques": [
-    "Agua Lodosa",
-    "Bola Sombra",
-    "Ventisca",
-    "Rayo Hielo"
-   ]
-  },
-  {
-   "n": "Mr. Mime",
-   "especie": 122,
-   "pid": 653226315,
-   "t": [
-    "Psíquico"
-   ],
-   "ataques": [
-    "Psíquico",
-    "Rayo",
-    "Onda Certera",
-    "Reflejo"
-   ]
-  },
-  {
-   "n": "Golem",
-   "especie": 76,
-   "pid": 3755662654,
-   "t": [
-    "Roca",
     "Tierra"
    ],
    "ataques": [
-    "Roca Afilada",
     "Terremoto",
+    "Doble Filo",
     "Trampa Rocas",
-    "Tóxico"
+    "Bostezo"
    ]
   },
   {
-   "n": "Qwilfish",
-   "especie": 211,
-   "pid": 2762813912,
+   "n": "Tropius",
+   "especie": 357,
+   "pid": 571573021,
    "t": [
-    "Agua",
-    "Veneno"
+    "Planta",
+    "Volador"
    ],
    "ataques": [
-    "Puya Nociva",
-    "Cascada",
-    "Derribo",
-    "Desquite"
+    "Lluevehojas",
+    "Ala de Acero",
+    "Tajo Aéreo",
+    "Día Soleado"
    ]
   }
  ],
  "pk": {
   "tope": [
-   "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"
+   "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"
   ],
   "normal": [
-   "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"
+   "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"
   ]
  }
 }
