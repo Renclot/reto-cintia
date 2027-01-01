@@ -271,10 +271,13 @@ dialog:is(.cuenta, .r-pide) { clip-path: var(--b8); } #mi-cuenta-cerrar, .ve-cie
 /* 31/12: las skins de pareja son anchas y en móviles estrechos tapaban el final de la línea; el texto va por delante */
 :is(#ranking-filas, .mu-top) .banda .t { position: relative; z-index: 1; } :is(#ranking-filas, .mu-top) .banda .t small { text-shadow: 0 1px 0 var(--noche), 1px 0 0 var(--noche), -1px 0 0 var(--noche), 0 -1px 0 var(--noche); }
 
-/* 01/01 (Pau): la banda del Discord, solo en el móvil y con el mapa en grande; pegada a la ficha, a mano del pulgar */
+/* 01/01 (Pau): la banda del Discord, solo en el móvil y con el mapa en grande; pegada a la ficha, a mano del pulgar. La X la cierra hasta el día siguiente */
 .dc-mapa { display: none; }
 @media (max-width: 799px) and (min-height: 501px), (max-width: 559px) {
-  body.mini[data-ve=jugar]:not(.en-ruta):not(.con-reto):not(.reto-vs) .dc-mapa { display: flex; align-items: center; gap: 10px; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); height: 50px; padding: 0 12px; color: #fff; text-decoration: none; background: #4752c4 linear-gradient(90deg, #5865f2 0 34%, transparent 34%); box-shadow: 0 -4px 0 var(--tinta-m); touch-action: manipulation; }
-  .dc-mapa svg { width: 32px; height: 32px; flex: none; } .dc-mapa span { flex: 1; min-width: 0; display: grid; } .dc-mapa b, .dc-mapa small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 0 #14102a; } .dc-mapa b { font: 850 17px/20px var(--leer); } .dc-mapa small { font: 700 14px/17px var(--leer); }
-  .dc-mapa i { flex: none; font: 850 16px/1 var(--leer); color: var(--tinta-m); background: var(--amar); padding: 9px 14px 11px; clip-path: var(--muesca); } .dc-mapa:active { filter: brightness(.9); } .dc-mapa:focus-visible { outline: 3px solid var(--amar); outline-offset: -5px; }
+  body.mini[data-ve=jugar]:not(.en-ruta):not(.con-reto):not(.reto-vs):not(.sin-dc) .dc-mapa { display: flex; position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); height: 50px; color: #fff; background: #4752c4 linear-gradient(90deg, #5865f2 0 34%, transparent 34%); box-shadow: 0 -4px 0 var(--tinta-m); touch-action: manipulation; }
+  .dc-mapa a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding-left: 10px; color: #fff; text-decoration: none; } .dc-mapa svg { width: 30px; height: 30px; flex: none; } .dc-mapa span { flex: 1; min-width: 0; display: grid; } .dc-mapa b, .dc-mapa small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 2px 0 #14102a; } .dc-mapa b { font: 850 17px/20px var(--leer); } .dc-mapa small { font: 700 14px/17px var(--leer); }
+  .dc-mapa i { flex: none; font: 850 16px/1 var(--leer); color: var(--tinta-m); background: var(--amar); padding: 9px 13px 11px; clip-path: var(--muesca); } .dc-mapa a:active { filter: brightness(.9); } .dc-mapa :is(a, button):focus-visible { outline: 3px solid var(--amar); outline-offset: -4px; }
+  .dc-mapa button { flex: none; width: 46px; height: 50px; padding: 0 0 3px; border: 0; background: none; box-shadow: none; clip-path: none; color: #fff; font: 700 28px/1 var(--leer); cursor: pointer; }
 }
+@media (max-width: 379px) { .dc-mapa b { font-size: 16px; font-stretch: 75%; } .dc-mapa a { gap: 7px; padding-left: 8px; } .dc-mapa button { width: 44px; } }
+@media (max-width: 349px) { .dc-mapa i { display: none; } }
