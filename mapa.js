@@ -206,7 +206,9 @@ let dcVa = -1; const fraseDc = () => { quitaDc();
 const quitaDc = () => B.classList.toggle("sin-dc", ALMACEN.getItem("reto-cintia-sin-dc") === hoy);
 $("dc-cierra").onclick = () => { ALMACEN.setItem("reto-cintia-sin-dc", hoy); quitaDc(); contar("discord-mapa-cerrar"); };
 // El mapa se pone en grande arrastrándolo o bajando la ficha por la rayita: se mira la clase, no quién la pone (01/01: por la rayita salía sin frase y sin hacer caso a la X)
-let eraMini = false; new MutationObserver(() => { const m = B.classList.contains("mini"), entra = m && !eraMini; eraMini = m; if (entra && movil()) fraseDc(); }).observe(B, { attributes: true, attributeFilter: ["class"] });
+// 02/01: en La Ruta, al bajar o subir la ficha el mapa se vuelve a encuadrar en cuanto la sueltas
+function reencuadra() { clearTimeout(reencuadra.t); reencuadra.t = setTimeout(() => { if (B.classList.contains("tirando")) return reencuadra(); if (camRuta && camRuta.k <= RUTA_FIN && !andando && vista() === "jugar") RUTA_MAPA.mira(camRuta.k); }, 260); }
+let eraMini = false; new MutationObserver(() => { const m = B.classList.contains("mini"), entra = m && !eraMini; if (m !== eraMini && camRuta && movil()) reencuadra(); eraMini = m; if (entra && movil()) fraseDc(); }).observe(B, { attributes: true, attributeFilter: ["class"] });
 const encoge = (si) => { if (si && !sel.r) { sel = PTS[RIVAL_ES - 1]; pinta(); } if (movil()) { B.classList.toggle("mini", si); B.classList.remove("alta"); } };
 function marca() {
   mundo.querySelectorAll(".punto[data-punto]").forEach((b, i) => { const p = PTS[i]; b.classList.toggle("si", p === sel); if (p.ruta) { b.setAttribute("aria-label", `La Ruta${p.n ? ` de ${p.n}` : ""}: sal de ${p.s} y llega hasta la Liga`); return; } if (!p.r) { b.setAttribute("aria-label", `Rival por descubrir, ${p.s}`); return; }
@@ -418,11 +420,11 @@ const RUTA_MAPA = {
   mira(i) { i = Math.min(i, RUTA_FIN); suelto = true;
     // 31/12: si el viaje entero cabe casi igual de grande, se ve entero: tu casa, los líderes y la Liga
     const l = [RUTA_CASA[camRuta.reg].slice(1), ...paradasRuta(camRuta.reg).slice(0, 9).map((_, j) => PARADA(j).slice(1))], xs = l.map((q) => q[0]), ys = l.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys, i < 0 ? 1e9 : PARADA(i)[2] - SUBE), y1 = Math.max(...ys), zt = Math.min(3.2, (ancho() - (movil() ? 60 : 150)) / (x1 - x0), (alto() - 92) / (y1 - y0));
-    if (alto() > 170 && zt > Math.min(3.2, cabe() * 2.6) * .7) return centra(...pon(regRuta(), (x0 + x1) / 2, (y0 + y1) / 2 - 24 / zt), zt);
+    if (alto() > 170 && zt > Math.max(1.25, Math.min(3.2, cabe() * 2.6) * .7)) return centra(...pon(regRuta(), (x0 + x1) / 2, (y0 + y1) / 2 - 24 / zt), zt);
     if (i < 0) {      // al elegir región: tu casa y el primer líder, los dos a la vista y sin que los botones tapen a nadie
       const [, a, b] = RUTA_CASA[camRuta.reg], [, x, yy] = PARADA(0), y = yy - SUBE, z = Math.max(cabe() * 1.2, Math.min(3.2, cabe() * 2.6, (alto() - 96) / (Math.abs(y - b) + 1))); centra(...pon(regRuta(), (a + x) / 2, (y + b) / 2 - 26 / z), z); return; }
     // tú y el cartel, juntos y centrados; con la ficha alta queda una franja y ahí va la cara del líder, entre los botones
-    const [, x, y] = PARADA(i), poco = movil() && alto() < 110, z = poco ? 2 : Math.min(3.2, cabe() * 2.6, Math.max(1.6, (alto() - 120) / 29)), [a, b] = pon(regRuta(), x, y); centra(a - (poco ? (innerWidth > 385 ? 81 : 36) / z : 0), b - (poco ? SUBE + 2 / z : (SUBE - 14 + 100 / z) / 2), z); },
+    const [, x, y] = PARADA(i), poco = movil() && alto() < 110, z = poco ? 2 : Math.min(3.2, Math.max(1.6, Math.min(cabe() * 2.6, (alto() - 120) / 29))), [a, b] = pon(regRuta(), x, y); centra(a - (poco ? (innerWidth > 385 ? 81 : 36) / z : 0), b - (poco ? SUBE + 2 / z : (SUBE - 14 + 100 / z) / 2), z); },
 
   anda(i, luego) { suelto = true; const [, x, y] = PARADA(i); if (yo[0] !== regRuta()) { yo = i ? [regRuta(), PARADA(i - 1)[1], PARADA(i - 1)[2] + 14] : [...RUTA_CASA[camRuta.reg]]; ponYo(); }      // si mientras has paseado por otra región, sale de su última parada
     camina(regRuta(), x, y + 14, true, () => { luego && luego(); }); },
