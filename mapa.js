@@ -90,7 +90,7 @@ const DONDE = "reto-mapa-yo"; let yo = null, andando = null, va = null, entrando
 try { const v = JSON.parse(ALMACEN.getItem(DONDE)); if (v && REG[v[0]] && CIU[v[0]] && v[1] >= 0 && v[1] < REG[v[0]].w && v[2] >= 0 && v[2] < REG[v[0]].h) yo = v; } catch (e) {}
 yo = yo || ["sinnoh", 51, 199];                                    // Hojaverde, donde empieza Platino
 const elYo = () => mundo.querySelector(".yo-mapa");
-function ponYo(p = pon(...yo), dir = 1, paso = 0, mar = false) { const e = elYo(); if (!e) return; e.style.left = p[0] + "px"; e.style.top = p[1] + "px"; e.classList.toggle("nada", mar); e.lastChild.style.backgroundPosition = `${-32 * paso}px ${-32 * dir}px`; if (mar) e.firstChild.style.backgroundPosition = `${-64 * ({ 0: 4, 1: 4, 2: 0, 3: 2 }[dir] + (paso & 1))}px -320px`; }
+function ponYo(p = pon(...yo), dir = 1, paso = 0, mar = false) { const e = elYo(); if (!e) return; e.style.left = p[0] + "px"; e.style.top = p[1] + "px"; e.classList.toggle("nada", mar); e.lastChild.style.backgroundPosition = `${-32 * paso}px ${-32 * dir}px`; if (mar) e.firstChild.style.backgroundPosition = `${-64 * ({ 0: 4, 1: 4, 2: 0, 3: 2 }[dir] + (paso & 1))}px -320px`; aqui(); }
 function viste() { const e = elYo(); if (!e) return; let s = 0; try { s = +miClub().lleva.s || 0; } catch (x) {} s = SIN.has(s) || s > 164 ? OTRA[s] || 0 : s; e.lastChild.style.backgroundImage = document.querySelector(".ic-perfil").style.backgroundImage = `url(img/mapa/anda/${s}.png)`; }
 // Los caminos salen del propio dibujo: casillas de 4 px y lo que cuesta cruzar cada una
 let RED = null; const C = 4;
@@ -352,29 +352,46 @@ for (const id of ["reto-caja", "liga-caja", "vs-caja"]) { const c = $(id), mira 
 sitio.addEventListener("scroll", () => { sitio.scrollLeft = sitio.scrollTop = 0; });
 mundo.addEventListener("focusin", (e) => { const b = e.target; if (!b.matches(":focus-visible")) return; const r = b.getBoundingClientRect(); if (r.left < izq() || r.right > izq() + ancho() || r.top < arriba() || r.bottom > arriba() + alto()) { const l = parseFloat(b.style.left), a = parseFloat(b.style.top); suelto = true; centra(l, a, cam.z); } });
 // ---------- La Ruta: sus paradas en el mapa ----------
-const SUBE = 42;      // 02/01 (Pau): lo que sube el cartel de a quién te toca, para que no tape a tu muñeco
+const SUBE = 15;      // 02/01 (Pau): el cartel de a quién te toca va en su ciudad y, cuando llegas, se aparta lo justo para quedar encima de tu cabeza (ruta.css: .aqui)
 const RUTA_CASA = { sinnoh: ["sinnoh", 51, 199], johto: ["johto", 196, 130], kanto: ["johto", 285, 122], hoenn: ["hoenn", 53, 115] }, regRuta = () => RUTA_CASA[camRuta.reg][0], PARADA = (i) => paradasRuta(camRuta.reg).map((p) => CIU[regRuta()].find((c) => c[0] === p.ciu))[i];
-// 30/12 (Pau: «cómo se ve la ruta en el mapa no me convence»): el camino pintado de verdad, por las carreteras, de tu casa a la Liga. En oro lo andado, en marcha lo que toca y a puntos lo que queda
-const PASOS = {}, ORDEN = "qht";
-// El buscador de caminos va a casillas de 4 px: aquí cada punto se lleva al centro de la carretera y se alisa
-function encarrila(r) {
-  const c = r.map(([x, y], n) => { if (!n || n === r.length - 1) return [x, y]; for (const k in CIU) { const [x0, y0] = caja(k), t = tierra[k], u = Math.round(x - x0), v = Math.round(y - y0); if (u < 4 || v < 4 || u >= t.width - 4 || v >= t.height - 4) continue; let a = 0, b = 0, q = 0; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const o = ((v + j) * t.width + u + i) * 4, D = t.data; if (D[o] > 200 && D[o + 1] > 180 && D[o + 2] < 160) { a += i; b += j; q++; } } if (q > 12) return [x0 + u + a / q + .5, y0 + v + b / q + .5]; } return [x, y]; });
-  return c.map((p, i) => { if (!i || i === c.length - 1) return p; const v = c.slice(i - 1, i + 2); return [v.reduce((n, q) => n + q[0], 0) / v.length, v.reduce((n, q) => n + q[1], 0) / v.length]; });
+// 02/01 (Pau: «las líneas son muy poco Pokémon y cantan mucho a IA»): no se pinta ninguna línea. Se encienden los píxeles de la propia carretera del mapa, como el Mapa del juego: en rojo lo andado, y lo que toca, con luces que corren hacia el líder
+const SUELO = { f6ee83: 1, decd10: 2, b4deff: 3, "8bc5ff": 4, 626262: 5, ff73bd: 6, d51873: 6, ee398b: 6, f6529c: 6, "206ab4": 6, "4a94de": 6, "73b4ff": 6, f6f6f6: 6, ee39ac: 6, "7bc5ff": 4 };
+// De una parada a otra por dentro de la carretera: sus píxeles, a qué distancia quedan y por dónde se va
+function carretera(D, puntos) {
+  const w = D.width, h = D.height, N = w * h, q = new Uint8Array(N), co = new Uint8Array(N).fill(40), hex = (n) => n.toString(16).padStart(2, "0");
+  for (let i = 0, o = 0; i < N; i++, o += 4) if (D.data[o + 3] > 200) q[i] = SUELO[hex(D.data[o]) + hex(D.data[o + 1]) + hex(D.data[o + 2])] || 0;
+  const pasa = (i) => q[i] && q[i] !== 5; for (let i = 2 * w + 2; i < N - 2 * w - 2; i++) if (pasa(i)) co[i] = pasa(i - 2) && pasa(i + 2) && pasa(i - 2 * w) && pasa(i + 2 * w) ? 2 : 5;
+  return puntos.slice(1).map((b, n) => {
+    const a = puntos[n], A = Math.round(a[1]) * w + Math.round(a[0]), Z = Math.round(b[1]) * w + Math.round(b[0]), d = new Int32Array(N).fill(1e9), de = new Int32Array(N).fill(-1), cubos = [[A]]; d[A] = 0;
+    for (let k = 0; k < cubos.length && d[Z] >= k; k++) for (const i of cubos[k] || []) { if (d[i] !== k) continue; const x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) { if (j < 0 || j >= N) continue; const v = k + co[j]; if (v < d[j]) { d[j] = v; de[j] = i; (cubos[v] = cubos[v] || []).push(j); } } }
+    const va = []; for (let i = Z; i >= 0; i = de[i]) va.push(i); va.reverse(); const cerca = new Map();
+    va.forEach((i, t) => { const x = i % w, y = (i - x) / w; for (let v = -5; v <= 5; v++) for (let u = -5; u <= 5; u++) { const X = x + u, Y = y + v, j = Y * w + X; if (X < 0 || Y < 0 || X >= w || Y >= h || !q[j] || q[j] > 5) continue; const l = Math.max(Math.abs(u), Math.abs(v)); if (l > (q[j] === 5 ? 5 : 3)) continue; const e = cerca.get(j); if (!e || l < e[0]) cerca.set(j, [l, t]); } });
+    return { va: va.map((i) => [i % w, Math.floor(i / w)]), px: [...cerca].map(([j, [, t]]) => [j % w, Math.floor(j / w), q[j], t]), campo: va.filter((i) => !pasa(i)).length };
+  });
 }
+// El color de cada píxel: las rayas de la carretera siguen ahí, cambiadas de tono
+const TINTE = { hecha: ["", "#ff8b62", "#e5482f", "#ff9f8a", "#ea5a4c", "#6e1d1d"], luz: ["", "#ffffff", "#ffe9a8", "#ffffff", "#ffe9a8", "#6e1d1d"] };
+const enciende = (g, px, f, x0 = 0, y0 = 0) => { for (const [x, y, q, t] of px) { const c = f(q, t); if (c) { g.fillStyle = c; g.fillRect(x - x0, y - y0, 1, 1); } } };
+const corre = (f) => (q, t) => TINTE[q < 5 && (t - f * 3 + 1200) % 12 < 5 ? "luz" : "hecha"][q];      // cuatro dibujos: la luz avanza 3 px en cada uno
+const PASOS = {};
 function pasosRuta(reg) {
-  const k = forma + reg; if (PASOS[k]) return PASOS[k]; if (!red()) return null; const [r, x, y] = RUTA_CASA[reg], l = [[x, y], ...paradasRuta(reg).slice(0, 9).map((p) => CIU[r].find((c) => c[0] === p.ciu).slice(1))].map(([a, b]) => pon(r, a, b));
-  return PASOS[k] = l.slice(1).map((b, i) => encarrila(ruta(l[i], b)).map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
+  if (PASOS[reg]) return PASOS[reg]; const [r, x, y] = RUTA_CASA[reg]; if (!tierra[r]) return null;
+  return PASOS[reg] = carretera(tierra[r], [[x, y], ...paradasRuta(reg).slice(0, 9).map((p) => CIU[r].find((c) => c[0] === p.ciu).slice(1))]);
 }
 function sendas() {
-  const era = mundo.querySelector(".sendas"); if (era) era.remove(); if (!forma || !camRuta || !pasosRuta(camRuta.reg)) return; const [W, H] = MED[forma], va = camRuta.k;
-  const linea = (p, c) => `<polyline class="${c}" points="${p}"${/recien/.test(c) ? ' pathLength="1"' : ""}/>`, nuevo = sendas.de === camRuta.reg && va > sendas.k ? va - 1 : -1, s = document.createElement("div"); s.className = "sendas";
-  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${["borde ", ""].map((z) => pasosRuta(camRuta.reg).map((p, i) => { const c = i < va || va > 8 ? "hecha" + (i === nuevo && z === "" ? " recien" : "") : i === va ? "toca" : "queda"; return [c, linea(p, z + c)]; }).sort((a, b) => ORDEN.indexOf(a[0][0]) - ORDEN.indexOf(b[0][0])).map((q) => q[1]).join("")).join("")}</svg>`; sendas.de = camRuta.reg; sendas.k = va; mundo.querySelector(".luz").before(s);
+  const era = mundo.querySelector(".sendas"); if (era) era.remove(); cancelAnimationFrame(sendas.f); const l = forma && camRuta && pasosRuta(camRuta.reg); if (!l) return; const va = camRuta.k, k = regRuta(), [X, Y, w, h] = caja(k), nuevo = sendas.de === camRuta.reg && va > sendas.k ? va - 1 : -1, s = document.createElement("div"); s.className = "sendas"; s.style.cssText = `left:${X}px;top:${Y}px;width:${w}px;height:${h}px`;
+  const lienzo = (a, b) => { const c = document.createElement("canvas"); c.width = a; c.height = b; return c; }, base = lienzo(w, h), g = base.getContext("2d"); l.forEach((p, i) => { if (i < va && i !== nuevo) enciende(g, p.px, (q) => TINTE.hecha[q]); }); s.append(base);
+  if (nuevo >= 0 && l[nuevo]) { const p = l[nuevo], T = p.va.length, t0 = performance.now() + 250; let ya = -1; const paso = (t) => { const f = quieto ? T : Math.floor(T * Math.min(1, Math.max(0, (t - t0) / 1100)) / 4) * 4, n = f >= T - 4 ? T : f; if (n > ya) { enciende(g, p.px, (q, d) => (d >= ya && d < n ? TINTE.hecha[q] : "")); ya = n; } if (n < T) sendas.f = requestAnimationFrame(paso); }; paso(t0 - 250); }
+  if (l[va]) { const px = l[va].px, xs = px.map((p) => p[0]), ys = px.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), a = Math.max(...xs) - x0 + 1, b = Math.max(...ys) - y0 + 1, c = lienzo(a * 4, b), z = c.getContext("2d"), v = document.createElement("div"); for (let f = 0; f < 4; f++) enciende(z, px, corre(f), x0 - a * f, y0); v.className = "corre"; v.style.cssText = `left:${x0}px;top:${y0}px;width:${a}px;height:${b}px`; v.append(c); s.append(v); }
+  sendas.de = camRuta.reg; sendas.k = va; mundo.querySelector(".luz").before(s);
 }
+// El cartel baja a su ciudad mientras no estás, y se aparta cuando llegas
+function aqui() { const e = mundo.querySelector(".parada.toca"); if (!e || !camRuta) return; const [, x, y] = PARADA(+e.dataset.parada); e.classList.toggle("aqui", !andando && yo[0] === regRuta() && Math.hypot(yo[1] - x, yo[2] - y - 14) < 12); }
 function hitos() {
   mundo.querySelectorAll(".parada, .salida").forEach((e) => e.remove()); sendas(); if (!camRuta) return; const va = camRuta.k, g = camRuta.reg;
   { const [r, x, y] = RUTA_CASA[g], [a, b] = pon(r, x, y), s = document.createElement("i"); s.className = "salida"; s.style.cssText = `left:${a}px;top:${b}px`; mundo.append(s); }
-  paradasRuta(g).forEach((p, i) => { if (i > 7 && i !== Math.max(8, Math.min(RUTA_FIN, va))) return; const [n, x, y] = PARADA(i), [a, b] = pon(regRuta(), x, y), e = document.createElement("button"); e.type = "button"; e.dataset.parada = i; e.className = `parada ${i < va ? "ya" : i === va ? "toca" : "luego"}${i > 7 ? " liga" : ""}`; e.style.cssText = `left:${a}px;top:${i === va ? b - SUBE : b}px`;      // el que toca va más alto: debajo estás tú
-    const q = i === va && camRuta.x ? i + .5 : i; e.innerHTML = i === va || i > 7 ? `<i style="--cara:url(${caraRuta(i === va ? q : RUTA_FIN, g)});--sala:url(${salaRuta(i === va ? q : RUTA_FIN, g)})"></i><b>${i === va ? paradasRuta(g)[q].n : "Liga"}</b>` : `<i><img src="${dibRuta("medalla", i, g)}" alt=""></i>`; e.setAttribute("aria-label", `${n}: ${p.n}${i < va ? ", ya pasada" : i === va ? ", tu siguiente parada" : ""}`); mundo.append(e); }); almas();
+  paradasRuta(g).forEach((p, i) => { if (i > 7 && i !== Math.max(8, Math.min(RUTA_FIN, va))) return; const [n, x, y] = PARADA(i), [a, b] = pon(regRuta(), x, y), e = document.createElement("button"); e.type = "button"; e.dataset.parada = i; e.className = `parada ${i < va ? "ya" : i === va ? "toca" : "luego"}${i > 7 ? " liga" : ""}`; e.style.cssText = `left:${a}px;top:${b}px`;
+    const q = i === va && camRuta.x ? i + .5 : i; e.innerHTML = i === va || i > 7 ? `<i style="--cara:url(${caraRuta(i === va ? q : RUTA_FIN, g)});--sala:url(${salaRuta(i === va ? q : RUTA_FIN, g)})"></i><b>${i === va ? paradasRuta(g)[q].n : "Liga"}</b>` : `<i><img src="${dibRuta("medalla", i, g)}" alt=""></i>`; e.setAttribute("aria-label", `${n}: ${p.n}${i < va ? ", ya pasada" : i === va ? ", tu siguiente parada" : ""}`); mundo.append(e); }); aqui(); almas();
 }
 // Los que han caído hoy ahí, de quien sea: uno por ciudad, y tres donde estás tú
 const cierraCaidos = () => { document.querySelectorAll(".caidos-ver").forEach((e) => e.remove()); mundo.querySelectorAll(".alma[aria-expanded=true]").forEach((e) => e.setAttribute("aria-expanded", "false")); };
@@ -404,14 +421,15 @@ const RUTA_MAPA = {
     if (alto() > 170 && zt > Math.min(3.2, cabe() * 2.6) * .7) return centra(...pon(regRuta(), (x0 + x1) / 2, (y0 + y1) / 2 - 24 / zt), zt);
     if (i < 0) {      // al elegir región: tu casa y el primer líder, los dos a la vista y sin que los botones tapen a nadie
       const [, a, b] = RUTA_CASA[camRuta.reg], [, x, yy] = PARADA(0), y = yy - SUBE, z = Math.max(cabe() * 1.2, Math.min(3.2, cabe() * 2.6, (alto() - 96) / (Math.abs(y - b) + 1))); centra(...pon(regRuta(), (a + x) / 2, (y + b) / 2 - 26 / z), z); return; }
-    const [, x, y] = PARADA(i), poco = movil() && alto() < 110, z = poco ? 2 : Math.min(3.2, cabe() * 2.6, Math.max(1.6, (alto() - 96) / SUBE)), [a, b] = pon(regRuta(), x, y - (poco ? SUBE : SUBE / 2 + 34 / z)); centra(a - (poco ? (innerWidth > 385 ? 81 : 36) / z : 0), b - (poco ? 4 / z : 0), z); },      // con la ficha alta queda una franja: ahí, la cara del líder entre los botones
+    // tú y el cartel, juntos y centrados; con la ficha alta queda una franja y ahí va la cara del líder, entre los botones
+    const [, x, y] = PARADA(i), poco = movil() && alto() < 110, z = poco ? 2 : Math.min(3.2, cabe() * 2.6, Math.max(1.6, (alto() - 120) / 29)), [a, b] = pon(regRuta(), x, y); centra(a - (poco ? (innerWidth > 385 ? 81 : 36) / z : 0), b - (poco ? SUBE + 2 / z : (SUBE - 14 + 100 / z) / 2), z); },
 
   anda(i, luego) { suelto = true; const [, x, y] = PARADA(i); if (yo[0] !== regRuta()) { yo = i ? [regRuta(), PARADA(i - 1)[1], PARADA(i - 1)[2] + 14] : [...RUTA_CASA[camRuta.reg]]; ponYo(); }      // si mientras has paseado por otra región, sale de su última parada
     camina(regRuta(), x, y + 14, true, () => { luego && luego(); }); },
   salta() { if (andando) { andando(true); para(); return true; } return false; },
 };
 return { evento: ponEvento, ve: ponVista,
-  ruta: RUTA_MAPA,
+  ruta: RUTA_MAPA, luces: { pasos: pasosRuta, enciende, corre, hecha: (q) => TINTE.hecha[q] },
   rival() { hoyVan(); $("du-cara").src = `img/vs/cara_${RIVAL_ES}.png`; if (sel.r !== RIVAL_ES) { const era = dentro; sel = PTS[RIVAL_ES - 1]; if (era && !entrando) { dentro = true; escena.k = ""; } } pinta(); },
   hoyVan, viste,
   marcas() { hoyVan(); const g = LOS_TRES.map(() => new Set()); for (const f of RANKING) if (f.fecha === hoy && f.evento === "victoria" && baseDe(f.modo) === "tope") g[numRival(f.modo) - 1].add(f.quien); hoyGanan = g.map((x) => x.size); try { const c = miClub(); yaCaido = [c.ganados, c.ganados2, c.ganados3].map((q) => q.tope >= 1); } catch (e) {} marca(); viste(); gente(); sube(); if (!ancla.ya && location.hash) { ancla.ya = 1; setTimeout(ancla, 60); } },

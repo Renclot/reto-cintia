@@ -13,7 +13,7 @@ const RUTA_FIN = 12, enAlto = (k) => k > 7 && k < RUTA_FIN; for (const r in RUTA
 // 01/01 (Pau): el rival y el jefe de los malos, antes del líder k. Son las paradas k + .5: mismas funciones que los líderes, sin medalla ni MT
 for (const r in RUTAS) { RUTAS[r].nivel = [...RUTA_NIVEL]; for (const k in RUTA_APARTE[r]) { RUTAS_DATOS[r][+k + .5] = RUTA_APARTE[r][k]; RUTAS[r].nivel[+k + .5] = RUTA_NIVEL[k]; } }
 const esAparte = (k) => k % 1 > 0;
-const RUTAS_ORDEN = ["sinnoh", "johto", "kanto", "hoenn"], varios = (p, uno, dos) => (/ y /.test(p.n) ? dos : uno);      // Vito y Leti son dos
+const RUTAS_ORDEN = ["kanto", "johto", "hoenn", "sinnoh"], varios = (p, uno, dos) => (/ y /.test(p.n) ? dos : uno);      // Vito y Leti son dos
 // La región y el inicial del viaje que se está jugando (de él depende el equipo de Azul)
 let RG = "sinnoh", RINI = 0, RDUR = 0, RVIA = ""; const ponRegionRuta = (r, ini = 0, dura = 0, via = "") => { RG = RUTAS[r] ? r : "sinnoh"; RINI = ini; RDUR = dura ? 1 : 0; RVIA = via; }, paradasRuta = (r = RG) => RUTAS_DATOS[r], nivelRuta = (k) => RUTAS[RG].nivel[k], dibRuta = (n, k, r = RG) => `img/ruta/${r === "sinnoh" ? "" : r + "/"}${n}_${k + 1}.png`, caraRuta = (k, r = RG) => (r === "sinnoh" && k === RUTA_FIN ? "img/vs/cara_1.png" : dibRuta("cara", k, r));
 const sitioRuta = (k, r = RG) => { const c = paradasRuta(r)[k].ciu; if (esAparte(k)) return paradasRuta(r)[k].sitio; return k > 7 ? "la Liga Pokémon" : /^(Isla Canela|Arrecípolis)$/.test(c) ? c : `${/^(Azalea|Caoba|Azuliza|Lavacalda)$/.test(c) ? "Pueblo" : "Ciudad"} ${c}`; };
@@ -309,15 +309,17 @@ function listo() {
 }
 // Uno de los tuyos: qué sabe, qué lleva y qué puedes cambiarle
 function prepara(b) {
-  if (!b || b.ko) return ""; const v = vivos(), otros = [...E.bolsa.map((o, i) => [o, `b${i}`, "en la mochila"]), ...v.filter((x) => x !== b && x.o).map((x) => [x.o, x.u, `lo lleva ${x.mote}`])];
+  if (!b || b.ko) return ""; const otros = montones().filter((x) => x.b || x.q.some((q) => q !== b)).sort((p, q) => !p.b - !q.b).map((x) => { const q = x.q.find((z) => z !== b); return x.b ? [x.o, `b${E.bolsa.indexOf(x.o)}`, x.b > 1 ? `${x.b} en la mochila` : "en la mochila"] : [x.o, q.u, `lo lleva ${q.mote}`]; });      // los iguales, una sola vez: primero el de la mochila
   return `<div class="ru-prepara"><p><b>${esc(b.mote)}</b>, ${nombreDe(b.e)} <span class="tipos">${tiposDe(b.e)}</span><small class="ru-como">${habDe(b)}. ${naturaDe(b)}</small></p><p class="ru-ata">${ataquesDe(b, nivelRuta(E.k)).map((a) => `<span>${NOMBRES_ES.ataques[a]}</span>`).join("")}</p>
     <button type="button" class="ru-cambia" data-ataques="${b.u}">Cambiar ataques</button><div class="ru-haz"><button type="button" data-mote="${b.u}">Cambiarle el mote</button>${puedeCrecer(b) ? `<button type="button" data-crece="${b.u}" aria-pressed="${!!b.no}">${b.no ? (tocaCrecer(b, nivelRuta(E.k)) ? "Que evolucione ya" : "Dejar que evolucione") : "Que no evolucione"}</button>` : ""}</div>
     <label>Objeto <select data-objeto><option value="">${b.o ? cosa(b.o) : "Nada"}</option>${otros.map(([o, q, d]) => `<option value="${q}">${cosa(o)} (${esc(d)})</option>`).join("")}${b.o ? '<option value="nada">Quitárselo</option>' : ""}</select></label>${b.o ? `<p class="ru-hace">${icoObj(b.o)}<span>${queHace(b.o)}</span></p>` : ""}</div>`;
 }
-// 02/01 (Pau): todo lo que tienes y para qué sirve. Los de la mochila, primero
+// 02/01 (Pau): todo lo que tienes y para qué sirve. Cada objeto sale una vez, con cuántos tienes y quién los lleva
+function montones() { const l = new Map(), m = (o) => l.get(o) || l.set(o, { o, n: 0, b: 0, q: [] }).get(o); for (const o of E.bolsa) { const x = m(o); x.n++; x.b++; } for (const b of vivos()) if (b.o) { const x = m(b.o); x.n++; x.q.push(b); } return [...l.values()]; }
 function mochila() {
-  const l = []; for (const [o, d, b] of [...E.bolsa.map((o) => [o, "", 0]), ...vivos().filter((x) => x.o).map((x) => [x.o, `Lo lleva ${x.mote}`, 1])]) { const x = !b && l.find((q) => q.o === o && !q.b); if (x) x.n++; else l.push({ o, d, b, n: 1 }); }
-  return `<section class="ru-mochila"><h3>Tus objetos</h3>${l.length ? `<ul>${l.map((x) => `<li>${icoObj(x.o)}<b>${cosa(x.o)}${x.n > 1 ? ` x${x.n}` : ""}</b><small>${x.b ? esc(x.d) : "En la mochila"}</small><p>${queHace(x.o)}</p></li>`).join("")}</ul>` : `<p class="ru-nota">Todavía no tienes ninguno. Los traen los Pokémon que te salen por el camino.</p>`}</section>`;
+  const l = montones().sort((a, b) => !a.b - !b.b || cosa(a.o).localeCompare(cosa(b.o), "es")), y = (q) => q.map((b) => esc(b.mote)).join(", ").replace(/, ([^,]*)$/, " y $1");
+  const donde = (x) => [x.b ? (x.q.length ? `${x.b} en la mochila` : "En la mochila") : "", x.q.length ? `${x.b ? "lo" : "Lo"} ${x.q.length > 1 ? "llevan" : "lleva"} ${y(x.q)}` : ""].filter(Boolean).join(", ");
+  return `<section class="ru-mochila"><h3>Tus objetos</h3>${l.length ? `<ul>${l.map((x) => `<li><span class="ru-monton">${icoObj(x.o)}${x.n > 1 ? `<em>x${x.n}</em>` : ""}</span><b>${cosa(x.o)}</b><small>${donde(x)}</small><p>${queHace(x.o)}</p></li>`).join("")}</ul>` : `<p class="ru-nota">Todavía no tienes ninguno. Los traen los Pokémon que te salen por el camino.</p>`}</section>`;
 }
 const siguiente = () => { const i = RUTAS_ORDEN.indexOf(RG), l = [1, 2, 3].map((n) => RUTAS_ORDEN[(i + n) % 4]); return l.find((r) => (!RDUR || abierta(r)) && mejor(r).m <= RUTA_FIN) || null; };
 // Al pasarte una región se abre su Ruta Renclot: se dice ahí mismo
