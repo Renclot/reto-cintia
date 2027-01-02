@@ -352,6 +352,7 @@ for (const id of ["reto-caja", "liga-caja", "vs-caja"]) { const c = $(id), mira 
 sitio.addEventListener("scroll", () => { sitio.scrollLeft = sitio.scrollTop = 0; });
 mundo.addEventListener("focusin", (e) => { const b = e.target; if (!b.matches(":focus-visible")) return; const r = b.getBoundingClientRect(); if (r.left < izq() || r.right > izq() + ancho() || r.top < arriba() || r.bottom > arriba() + alto()) { const l = parseFloat(b.style.left), a = parseFloat(b.style.top); suelto = true; centra(l, a, cam.z); } });
 // ---------- La Ruta: sus paradas en el mapa ----------
+const SUBE = 42;      // 02/01 (Pau): lo que sube el cartel de a quién te toca, para que no tape a tu muñeco
 const RUTA_CASA = { sinnoh: ["sinnoh", 51, 199], johto: ["johto", 196, 130], kanto: ["johto", 285, 122], hoenn: ["hoenn", 53, 115] }, regRuta = () => RUTA_CASA[camRuta.reg][0], PARADA = (i) => paradasRuta(camRuta.reg).map((p) => CIU[regRuta()].find((c) => c[0] === p.ciu))[i];
 // 30/12 (Pau: «cómo se ve la ruta en el mapa no me convence»): el camino pintado de verdad, por las carreteras, de tu casa a la Liga. En oro lo andado, en marcha lo que toca y a puntos lo que queda
 const PASOS = {}, ORDEN = "qht";
@@ -372,7 +373,7 @@ function sendas() {
 function hitos() {
   mundo.querySelectorAll(".parada, .salida").forEach((e) => e.remove()); sendas(); if (!camRuta) return; const va = camRuta.k, g = camRuta.reg;
   { const [r, x, y] = RUTA_CASA[g], [a, b] = pon(r, x, y), s = document.createElement("i"); s.className = "salida"; s.style.cssText = `left:${a}px;top:${b}px`; mundo.append(s); }
-  paradasRuta(g).forEach((p, i) => { if (i > 7 && i !== Math.max(8, Math.min(RUTA_FIN, va))) return; const [n, x, y] = PARADA(i), [a, b] = pon(regRuta(), x, y), e = document.createElement("button"); e.type = "button"; e.dataset.parada = i; e.className = `parada ${i < va ? "ya" : i === va ? "toca" : "luego"}${i > 7 ? " liga" : ""}`; e.style.cssText = `left:${a}px;top:${b}px`;
+  paradasRuta(g).forEach((p, i) => { if (i > 7 && i !== Math.max(8, Math.min(RUTA_FIN, va))) return; const [n, x, y] = PARADA(i), [a, b] = pon(regRuta(), x, y), e = document.createElement("button"); e.type = "button"; e.dataset.parada = i; e.className = `parada ${i < va ? "ya" : i === va ? "toca" : "luego"}${i > 7 ? " liga" : ""}`; e.style.cssText = `left:${a}px;top:${i === va ? b - SUBE : b}px`;      // el que toca va más alto: debajo estás tú
     const q = i === va && camRuta.x ? i + .5 : i; e.innerHTML = i === va || i > 7 ? `<i style="--cara:url(${caraRuta(i === va ? q : RUTA_FIN, g)});--sala:url(${salaRuta(i === va ? q : RUTA_FIN, g)})"></i><b>${i === va ? paradasRuta(g)[q].n : "Liga"}</b>` : `<i><img src="${dibRuta("medalla", i, g)}" alt=""></i>`; e.setAttribute("aria-label", `${n}: ${p.n}${i < va ? ", ya pasada" : i === va ? ", tu siguiente parada" : ""}`); mundo.append(e); }); almas();
 }
 // Los que han caído hoy ahí, de quien sea: uno por ciudad, y tres donde estás tú
@@ -399,11 +400,11 @@ const RUTA_MAPA = {
   casa() { cancela(); yo = [...RUTA_CASA[camRuta.reg]]; ALMACEN.setItem(DONDE, JSON.stringify(yo)); ponYo(); },
   mira(i) { i = Math.min(i, RUTA_FIN); suelto = true;
     // 31/12: si el viaje entero cabe casi igual de grande, se ve entero: tu casa, los líderes y la Liga
-    const l = [RUTA_CASA[camRuta.reg].slice(1), ...paradasRuta(camRuta.reg).slice(0, 9).map((_, j) => PARADA(j).slice(1))], xs = l.map((q) => q[0]), ys = l.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), zt = Math.min(3.2, (ancho() - (movil() ? 60 : 150)) / (x1 - x0), (alto() - 92) / (y1 - y0));
+    const l = [RUTA_CASA[camRuta.reg].slice(1), ...paradasRuta(camRuta.reg).slice(0, 9).map((_, j) => PARADA(j).slice(1))], xs = l.map((q) => q[0]), ys = l.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys, i < 0 ? 1e9 : PARADA(i)[2] - SUBE), y1 = Math.max(...ys), zt = Math.min(3.2, (ancho() - (movil() ? 60 : 150)) / (x1 - x0), (alto() - 92) / (y1 - y0));
     if (alto() > 170 && zt > Math.min(3.2, cabe() * 2.6) * .7) return centra(...pon(regRuta(), (x0 + x1) / 2, (y0 + y1) / 2 - 24 / zt), zt);
     if (i < 0) {      // al elegir región: tu casa y el primer líder, los dos a la vista y sin que los botones tapen a nadie
-      const [, a, b] = RUTA_CASA[camRuta.reg], [, x, y] = PARADA(0), z = Math.max(cabe() * 1.2, Math.min(3.2, cabe() * 2.6, (alto() - 96) / (Math.abs(y - b) + 1))); centra(...pon(regRuta(), (a + x) / 2, (y + b) / 2 - 26 / z), z); return; }
-    const [, x, y] = PARADA(i), poco = movil() && alto() < 110, z = poco ? 2 : Math.min(3.2, cabe() * 2.6), [a, b] = pon(regRuta(), x, y - (poco ? 0 : 8 / z)); centra(a - (poco ? (innerWidth > 385 ? 81 : 36) / z : 0), b - (poco ? 4 / z : 0), z); },      // con la ficha alta queda una franja: ahí, la cara del líder entre los botones
+      const [, a, b] = RUTA_CASA[camRuta.reg], [, x, yy] = PARADA(0), y = yy - SUBE, z = Math.max(cabe() * 1.2, Math.min(3.2, cabe() * 2.6, (alto() - 96) / (Math.abs(y - b) + 1))); centra(...pon(regRuta(), (a + x) / 2, (y + b) / 2 - 26 / z), z); return; }
+    const [, x, y] = PARADA(i), poco = movil() && alto() < 110, z = poco ? 2 : Math.min(3.2, cabe() * 2.6, Math.max(1.6, (alto() - 96) / SUBE)), [a, b] = pon(regRuta(), x, y - (poco ? SUBE : SUBE / 2 + 34 / z)); centra(a - (poco ? (innerWidth > 385 ? 81 : 36) / z : 0), b - (poco ? 4 / z : 0), z); },      // con la ficha alta queda una franja: ahí, la cara del líder entre los botones
 
   anda(i, luego) { suelto = true; const [, x, y] = PARADA(i); if (yo[0] !== regRuta()) { yo = i ? [regRuta(), PARADA(i - 1)[1], PARADA(i - 1)[2] + 14] : [...RUTA_CASA[camRuta.reg]]; ponYo(); }      // si mientras has paseado por otra región, sale de su última parada
     camina(regRuta(), x, y + 14, true, () => { luego && luego(); }); },

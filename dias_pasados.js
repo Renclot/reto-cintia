@@ -17,7 +17,7 @@ function apuntaAntes(n) { const k = claveAntes(P.reto.dia, P.modo); const m = P.
 const sigueDia = (g) => !!(g && g.reto && g.reto.pasado && g.reto.dia === diaElegido() && g.modo === conRival("tope"));
 // La tira: hoy a la derecha y, hacia la izquierda, los demás (el orden lo da premios.css con rtl). Con uno elegido se ve su equipo y el botón de siempre lo juega
 function verAntes() {
-  const l = diasDeAntes(), t = $("tira-dias"), o = $("otro-dia"), tope = RK("rmodo") === "tope", n = diaElegido(); t.hidden = !tope || !l.length; $("modo-que").hidden = !t.hidden; if (typeof MUNDI !== "undefined") MUNDI.hoyVan(); o.hidden = !n; document.body.classList.toggle("otro-dia-si", !!n); if (t.hidden) return;
+  const l = diasDeAntes(), t = $("tira-dias"), o = $("otro-dia"), tope = RK("rmodo") === "tope", n = diaElegido(); t.hidden = !tope || !l.length; $("modo-que").hidden = !t.hidden; try { if (typeof MUNDI !== "undefined") MUNDI.hoyVan(); } catch (e) { /* el mapa aún se está montando: lo pinta él al acabar */ } o.hidden = !n; document.body.classList.toggle("otro-dia-si", !!n); if (t.hidden) return;
   const h = `<button type="button" data-dia="0" aria-pressed="${!n}">Hoy</button>` + l.map((x) => { const m = mejorDeAntes(x); return `<button type="button" data-dia="${x.dia}" aria-pressed="${x.dia === n}">Día ${x.dia}${m === 6 ? '<img src="img/platino/ball.png" alt=", ganado" width="16" height="16">' : ""}</button>`; }).join("");
   if (t.h !== h) { const x = t.scrollLeft; t.innerHTML = t.h = h; t.scrollLeft = x; }
   if (!n) return; const d = l.find((x) => x.dia === n), hizo = mejorDeAntes(d);
