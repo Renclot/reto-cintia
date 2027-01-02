@@ -417,3 +417,10 @@ return { evento: ponEvento, ve: ponVista,
 };
 })();
 document.addEventListener("DOMContentLoaded", () => MUNDI.rival());
+// 02/01 (Pau): pantalla completa, solo en PC, junto a los botones de acercar y alejar. Toda la página, para poder jugar sin salir
+{ const b = document.getElementById("a-pantalla"), R = document.documentElement;
+  if (b && document.fullscreenEnabled && R.requestFullscreen && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const mira = () => { const si = !!document.fullscreenElement, t = si ? "Salir de pantalla completa" : "Pantalla completa"; b.classList.toggle("si", si); b.title = t; b.setAttribute("aria-label", t); };
+    b.hidden = false; document.addEventListener("fullscreenchange", mira);
+    b.addEventListener("click", (e) => { e.stopPropagation(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else R.requestFullscreen().then(() => contar("pantalla-completa"), () => {}); });
+  } }

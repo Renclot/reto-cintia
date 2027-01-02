@@ -276,6 +276,9 @@ function cambioDeCintia(b, entra, fino) {                  // quien mejor lo ten
   });
   return entra ? { que: "switch " + mejor, nota } : "switch " + mejor;
 }
+// 02/01 (Pau): un entrenador no puede usar un objeto cuando su Pokémon tiene el turno comprometido (descansa de un Hidrocañón, va por la mitad de un Enfado o de un ataque
+// de dos turnos) ni con Embargo. Se mira al decidir y al jugar; las repeticiones viejas no pasan por aquí, así que se siguen viendo igual
+const puedeCurar = (p) => !!p && !p.fainted && !p.getLockedMove() && !p.volatiles.embargo;
 function decideCintia(R) {
   if (R.reglas > 5 && !R.ensayo) { let q = null; try { q = decideMesa(R); } catch (e) { R.b.falloMesa = String(e && e.stack); } if (q) return q; }
   const b = R.b, ella = b.sides[1], p = ella.active[0], yo = b.sides[0].active[0], pet = ella.activeRequest, D = DIFICULTAD[R.modo], fino = R.reglas > 4;
@@ -288,7 +291,7 @@ function decideCintia(R) {
   const remata = maximo * 0.92 >= yo.hp && (!lenta || ops.some((m) => m.d * 0.92 >= yo.hp && b.dex.moves.get(m.id).priority > 0));
   // Restaurar Todo: con menos de 1/4 de PS, y los guarda para el final como el juego. Si tira a matar (lista), no lo gasta cuando
   // ya te va a tumbar antes, ni cuando de un golpe la tumbarías igual con la vida llena.
-  const usados = R.reglas > 3 ? R.curados.length : D.restaurar - R.restaurar, cura = R.restaurar > 0 && !(R.reglas > 3 && R.curados.includes(p));
+  const usados = R.reglas > 3 ? R.curados.length : D.restaurar - R.restaurar, cura = R.restaurar > 0 && !(R.reglas > 3 && R.curados.includes(p)) && puedeCurar(p);
   // Reglas 5: se cura cuando el siguiente golpe la tumba, si llena aguanta y no te va a rematar antes
   if (fino && cura && !remata && !duerme && p.hp < p.maxhp * 0.55 && dan * 1.08 >= p.hp && dan * 1.35 < p.maxhp && maximo * 3 >= yo.hp) return "restaurar";
   if (cura && p.hp < p.maxhp / 4 && (usados <= 0 || ella.pokemonLeft <= R.restaurar + 1) && !(D.lista && (remata || dan * 0.95 >= p.maxhp))) return "restaurar";
@@ -365,9 +368,11 @@ function montaMesa(R) {
 // Una situación: PS, quién está, y lo que le pasa a cada uno (dor = turnos dormido, lio = confuso, fu = [físico, especial, aguante, velocidad] de quien está fuera, q = lo que pierde por turno)
 function mesaDe(M) {
   const { R, L } = M, nada = () => [1, 1, 1, 1], dor = L.map((s) => s.pokemon.map((p) => (p.status === "slp" ? Math.max(1, Math.min(3, (p.statusState.time || 2) * 0.6 + 0.4)) : p.status === "frz" ? 3 : p.volatiles.mustrecharge ? 1 : 0)));
-  return { h: L.map((s) => s.pokemon.map((p) => (p.fainted ? 0 : p.hp))), i: L.map((s) => s.pokemon.findIndex((p) => p.isActive)), dor, lio: L.map((s) => s.pokemon.map((p) => (p.volatiles.confusion ? 2 : 0))), fu: [nada(), nada()], par: L.map((s) => s.pokemon.map((p) => (p.status === "par" ? 1 : 0))), q: M.resto.map((x) => x.slice()), curas: R.restaurar, ya: L[0].pokemon.map((p) => R.reglas > 3 && R.curados.includes(p)), muro: [[0, 0], [0, 0]], extra: 0 };
+  return { h: L.map((s) => s.pokemon.map((p) => (p.fainted ? 0 : p.hp))), i: L.map((s) => s.pokemon.findIndex((p) => p.isActive)), dor, lio: L.map((s) => s.pokemon.map((p) => (p.volatiles.confusion ? 2 : 0))), fu: [nada(), nada()], par: L.map((s) => s.pokemon.map((p) => (p.status === "par" ? 1 : 0))), q: M.resto.map((x) => x.slice()), curas: R.restaurar, ya: L[0].pokemon.map((p) => R.reglas > 3 && R.curados.includes(p)), muro: [[0, 0], [0, 0]], extra: 0, tieso: L.map((s) => s.pokemon.findIndex((p) => p.isActive && p.volatiles.mustrecharge)) };
 }
 const copiaMesa = (s) => ({ h: [s.h[0].slice(), s.h[1].slice()], i: [s.i[0], s.i[1]], dor: [s.dor[0].slice(), s.dor[1].slice()], lio: [s.lio[0].slice(), s.lio[1].slice()], fu: [s.fu[0].slice(), s.fu[1].slice()], par: [s.par[0].slice(), s.par[1].slice()], q: [s.q[0].slice(), s.q[1].slice()], curas: s.curas, ya: s.ya.slice(), muro: [s.muro[0].slice(), s.muro[1].slice()], extra: s.extra });
+// «tieso» = quién descansa el turno que viene. No se copia a propósito: solo vale para el turno siguiente
+const descansa = (s, l) => !!s.tieso && s.tieso[l] >= 0 && s.tieso[l] === s.i[l] && s.h[l][s.i[l]] > 0, NADA = { nada: 1, d: 0, pr: 1, pri: 0, n: -1 };
 const quedaAlguien = (s, l) => s.h[l].some((x) => x > 0);
 function fuerza(s, l, j) { return (j.fis ? s.fu[l][0] : s.fu[l][1]) / s.fu[1 - l][2] * (s.muro[1 - l][j.fis ? 0 : 1] > 0 ? 0.5 : 1); }
 function valeDuelo(M, s, l, k, r) {      // cómo le va a k contra r, quedándose los dos
@@ -390,7 +395,7 @@ function pegaMesa(M, s, l, j, recibido) {
   let d = 0; if (j.devuelve) d = recibido && recibido.fis === (j.devuelve === 1) && s.h[l][k] > 0 ? recibido.d * 2 * sale : 0;
   else if (j.d) { d = j.d * fuerza(s, l, j) * (j.carga ? 0.5 : 1); if (d * 0.92 >= s.h[otro][r] && j.pr * sale >= 0.8) { s.extra -= (l ? -1 : 1) * (1 - j.pr * sale) * 0.7; d = s.h[otro][r]; } else d = Math.min(d, s.h[otro][r] * 1.1) * j.pr * sale; }
   d = Math.min(d, s.h[otro][r]); s.h[otro][r] -= d; if (s.h[otro][r] < 1) s.h[otro][r] = 0;
-  if (j.chupa) s.h[l][k] = Math.min(M.max[l][k], s.h[l][k] + d * j.chupa); if (j.daña) s.h[l][k] = Math.max(0, s.h[l][k] - d * j.daña); if (j.boom) s.h[l][k] = 0; if (j.tras && s.h[otro][r] >= 0) s.dor[l][k] = Math.max(s.dor[l][k], 1);
+  if (j.chupa) s.h[l][k] = Math.min(M.max[l][k], s.h[l][k] + d * j.chupa); if (j.daña) s.h[l][k] = Math.max(0, s.h[l][k] - d * j.daña); if (j.boom) s.h[l][k] = 0; if (j.tras && s.h[otro][r] >= 0) { s.dor[l][k] = Math.max(s.dor[l][k], 1); (s.tieso = s.tieso || [-1, -1])[l] = k; }
   if (j.afloja) j.afloja.forEach((v, z) => (s.fu[l][z] *= 1 - (1 - v) * j.pr * sale));
   const p = j.pr * sale * (j.prob || 1);
   if (s.h[otro][r] > 0) { if (j.est === "slp" && !(s.dor[otro][r] > 0)) s.dor[otro][r] = 2.2 * p; else if (j.est === "par" && !s.par[otro][r]) { if (p > 0.6) s.par[otro][r] = 1; s.extra += (l ? -1 : 1) * 0.12 * p; } else if (j.est === "brn") { s.fu[otro][0] *= 1 - 0.5 * p; s.q[otro][r] += M.max[otro][r] / 8 * p; } else if (j.est) s.q[otro][r] += M.max[otro][r] * (j.est === "tox" ? 0.17 : 0.125) * p; if (j.lia) s.lio[otro][r] = p > 0.6 ? 2 : 1; if (j.dren) { s.q[otro][r] += M.max[otro][r] / 8 * p; s.q[l][k] -= M.max[otro][r] / 8 * p; } }
@@ -415,18 +420,18 @@ function acabaMesa(M, s0) {
   for (let t = 0; t < 30; t++) {
     if (!(a[s.i[0]] > 0)) { sacaMesa(M, s, 0); if (s.i[0] < 0) break; d0 = s0.dor[0][s.i[0]] || 0; f0 = rap = 1; f1 = 1; } if (!(z[s.i[1]] > 0)) { sacaMesa(M, s, 1); if (s.i[1] < 0) break; d1 = s0.dor[1][s.i[1]] || 0; f1 = 1; }
     const i = s.i[0], j = s.i[1], da = 1 - Math.min(1, d0), db = 1 - Math.min(1, d1), doy = G[0][i][j] * f0 * da + Math.max(0, s0.q[1][j]) + 0.5, dan = G[1][j][i] * f1 * db + Math.max(0, s0.q[0][i]) + 0.5; d0 = Math.max(0, d0 - 1); d1 = Math.max(0, d1 - 1);
-    if (curas > 0 && !ya[i] && a[i] <= dan * 1.05 && dan * 1.6 < M.max[0][i] && doy < z[j]) { curas--; ya[i] = true; a[i] = M.max[0][i] - dan; continue; }
+    if (curas > 0 && !ya[i] && !(t === 0 && descansa(s0, 0)) && a[i] <= dan * 1.05 && dan * 1.6 < M.max[0][i] && doy < z[j]) { curas--; ya[i] = true; a[i] = M.max[0][i] - dan; continue; }
     if (M.vel[0][i] * rap > M.vel[1][j]) { z[j] -= doy; if (z[j] > 0) a[i] -= dan; } else { a[i] -= dan; if (a[i] > 0) z[j] -= doy; }
   }
   return pesa(M, a, 0) - pesa(M, z, 1);
 }
 const pesa = (M, h, l) => { let v = 0, n = 0; for (let i = 0; i < h.length; i++) if (h[i] > 0) { n++; v += 0.45 + 0.55 * h[i] / M.max[l][i]; } return v + (n ? 1 : 0); };
 const valeMesa = (M, s) => { const a = quedaAlguien(s, 0), z = quedaAlguien(s, 1), aqui = pesa(M, s.h[0], 0) - pesa(M, s.h[1], 1) + s.extra; return !a || !z ? aqui + (a ? 2 : z ? -2 : 0) : IA6.aqui * aqui + (1 - IA6.aqui) * (acabaMesa(M, s) + s.extra); };
-function misJugadas(M, s, raiz) {
+function misJugadas(M, s, raiz) { if (!raiz && descansa(s, 0)) return [NADA];
   const k = s.i[0], r = s.i[1], o = M.jug[0][k][r].slice(); if (s.curas > 0 && !s.ya[k] && s.h[0][k] < M.max[0][k] * 0.6) o.push({ restaura: 1 });
   const solo = s.h[0].filter((x) => x > 0).length; if (solo > 1) { const c = []; for (let i = 0; i < s.h[0].length; i++) if (i !== k && s.h[0][i] > 0 && i !== M.estrella) c.push([valeDuelo(M, s, 0, i, r), i]); c.sort((a, b) => b[0] - a[0]); for (const [, i] of c.slice(0, raiz ? 5 : 2)) o.push({ cambia: i }); } return o;
 }
-function tusJugadas(M, s) {      // lo que harías tú: casi siempre pegar; si lo tienes perdido, a veces cambiar
+function tusJugadas(M, s) { if (descansa(s, 1)) return [[NADA, 1]];      // lo que harías tú: casi siempre pegar; si lo tienes perdido, a veces cambiar
   const g = ataqueSuyo(M, s, 1), k = s.i[1], r = s.i[0], v = valeDuelo(M, s, 1, k, r); let m = -1, n = -1e9; for (let i = 0; i < s.h[1].length; i++) if (i !== k && s.h[1][i] > 0) { const q = valeDuelo(M, s, 1, i, r); if (q > n) { n = q; m = i; } }
   const cura = M.jug[1][k][r].find((j) => j.cura), l = [[g || { nada: 1, d: 0, pr: 1, pri: 0, n: -1 }, 1]]; if (m >= 0 && n - v > IA6.veo) l.push([{ cambia: m }, g && g.d * 0.92 >= s.h[0][r] ? 0.1 : IA6.tuya]); if (cura && s.h[1][k] < M.max[1][k] * 0.5) l.push([cura, 0.4]); return l;
 }
@@ -450,7 +455,7 @@ function notasMesa(R, hondo) {      // [jugada como la escribe el motor, nota], 
   const act = ella.activeRequest.active[0], T = tusJugadas(M, s), k = s.i[0], vale = (j) => { const m = act.moves[j.n - 1]; return m && m.id === j.id && !m.disabled && m.pp !== 0; };
   const manda = b.dex.moves, quieto = !act.trapped && p.activeTurns > 1;
   for (const x of misJugadas(M, s, true)) {
-    if (x.n && !vale(x)) continue; if (x.cambia !== undefined && (act.trapped || !(quieto || !M.golpe[0][k][s.i[1]]))) continue;
+    if (x.n && !vale(x)) continue; if (x.restaura && !puedeCurar(p)) continue; if (x.cambia !== undefined && (act.trapped || !(quieto || !M.golpe[0][k][s.i[1]]))) continue;
     if (x.n && x.d && manda.get(x.id).category !== "Status" && x.d < 1) continue;
     out.push([x.restaura ? "restaurar" : x.cambia !== undefined ? "switch " + (x.cambia + 1) : "move " + x.n, juntaMesa(M, s, x, T, hondo - 1) - (x.cambia !== undefined ? IA6.cam : x.restaura ? 0.05 : 0)]);
   }
@@ -467,7 +472,7 @@ function turnoDeCintia(R) {
   if (b.ended || !ella.requestState || ella.isChoiceDone()) return;
   const p = R.pensado, que = p && p.n === R.hechos.length && ella.requestState === "move" ? p.que : decideCintia(R);      // lo que ha pensado aparte (piensa_cintia.js) o lo de siempre
   // siempre elige antes que el jugador, así el turno no arranca a medias
-  if (que === "restaurar" && !b.sides[0].isChoiceDone() && restaurarTodo(R)) return R.hechos.push(["p2", que]);
+  if (que === "restaurar" && puedeCurar(ella.active[0]) && !b.sides[0].isChoiceDone() && restaurarTodo(R)) return R.hechos.push(["p2", que]);
   if (b.choose("p2", que)) return R.hechos.push(["p2", que]);
   if (R.reglas > 5 && ella.requestState === "move" && !/^move/.test(que)) for (const [q] of notasMesa(R, 1)) if (/^move/.test(q) && b.choose("p2", q)) return R.hechos.push(["p2", q]);      // no la dejan cambiar: su mejor ataque
   if (b.choose("p2", "default")) R.hechos.push(["p2", "default"]);

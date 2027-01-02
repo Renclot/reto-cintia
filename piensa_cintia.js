@@ -61,7 +61,7 @@ function opcionesDeCintia(R) {
   const tonto = (i) => { if (!da) return false; const mv = b.dex.moves.get(act.moves[i].id); return mv.category !== "Status" && (da[i] <= 0 || (da[i] < mx * 0.5 && da[i] < yo.hp && !(mv.priority > 0))); };
   const o = act.moves.map((m, i) => (m.disabled || m.pp === 0 || tonto(i) ? 0 : "move " + (i + 1))).filter(Boolean);
   if (act.moves.length < 2) return o.length ? o : ["move 1"];
-  if (R.restaurar > 0 && !R.curados.includes(p) && p.hp < p.maxhp * 0.6) o.push("restaurar");
+  if (R.restaurar > 0 && !R.curados.includes(p) && p.hp < p.maxhp * 0.6 && puedeCurar(p)) o.push("restaurar");
   if (!act.trapped && p.activeTurns > 1) o.push(...rel(2));
   return o;
 }
