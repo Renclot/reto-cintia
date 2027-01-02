@@ -138,3 +138,9 @@
 #ruta .ru-tres .mana { position: absolute; top: 20px; width: 44px !important; height: auto; z-index: 0; filter: brightness(.72); } #ruta .ru-tres .mana.uno { left: 0; } #ruta .ru-tres .mana.dos { right: 0; } #ruta .ru-tres .brote > img:not(.mana) { position: relative; z-index: 1; }
 .ru-llevas .tipos { flex-direction: column; align-items: center; } .ru-llevas .tipos img { flex: none; width: 32px !important; height: 14px !important; max-width: none !important; image-rendering: pixelated; }
 .ru-llevas button { align-content: start; } #ruta .ru-hay + .ru-que { margin-top: 4px; }
+/* 02/01: los que te salen entran de uno en uno, y el shiny suelta sus estrellas, como al aparecer en el juego */
+#ruta.llega .ru-tres [data-coge] { animation: ru-asoma .34s cubic-bezier(.3, 1.5, .6, 1) backwards; } #ruta.llega .ru-tres [data-coge]:nth-child(2) { animation-delay: .1s; } #ruta.llega .ru-tres [data-coge]:nth-child(3) { animation-delay: .2s; } #ruta.llega .ru-tres [data-coge]:nth-child(4) { animation-delay: .3s; } #ruta.llega .ru-tres [data-coge]:nth-child(5) { animation-delay: .4s; }
+@keyframes ru-asoma { from { opacity: 0; transform: translateY(18px) scale(.86); } }
+.ru-tres .brilla::after { content: ""; position: absolute; left: 50%; top: 66px; width: 4px; height: 4px; z-index: 3; pointer-events: none; animation: ru-estrellas 2.2s steps(9) infinite; }
+@keyframes ru-estrellas { 0% { box-shadow: 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff, 0 0 #fff; opacity: 1; } 45% { box-shadow: 0 -40px #fff, 35px -20px #ffd93d, 35px 20px #fff, 0 40px #ffd93d, -35px 20px #fff, -35px -20px #ffd93d; opacity: 1; } 46%, 100% { box-shadow: 0 -40px #fff, 35px -20px #ffd93d, 35px 20px #fff, 0 40px #ffd93d, -35px 20px #fff, -35px -20px #ffd93d; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #ruta.llega .ru-tres [data-coge], .ru-tres .brilla::after { animation: none; } .ru-tres .brilla::after { display: none; } }

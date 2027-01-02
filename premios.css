@@ -281,25 +281,14 @@ dialog:is(.cuenta, .r-pide) { clip-path: var(--b8); } #mi-cuenta-cerrar, .ve-cie
 }
 @media (max-width: 379px) { .dc-mapa b { font-size: 16px; font-stretch: 75%; } .dc-mapa a { gap: 7px; padding-left: 8px; } .dc-mapa button { width: 44px; } }
 @media (max-width: 349px) { .dc-mapa i { display: none; } }
-/* 02/01: el tutorial de la primera visita (novedades.js) */
-dialog.nv { width: min(440px, calc(100vw - 24px)); max-width: none; padding: 0; border: 0; background: #fff; color: var(--tinta-m); overflow: hidden; }
+/* 02/01: el tutorial de la primera visita (novedades.js). La escena, 256 x 168: en PC, justo al doble */
+dialog.nv { width: min(512px, calc(100vw - 24px)); max-width: none; padding: 0; border: 0; background: #fff; color: var(--tinta-m); overflow: hidden; }
 .nv-tira { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; outline: 0; } .nv-tira::-webkit-scrollbar { display: none; }
 .nv-tira section { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; min-width: 0; }
-.nv-sala { height: min(216px, 32vh); background: center bottom / cover no-repeat; image-rendering: pixelated; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
-.nv-sala img { display: block; flex: none; } .nv-poke, .nv-gente { width: 120px; height: 120px; object-fit: contain; image-rendering: pixelated; margin: 0 -8px; } .nv-sala .nv-gente { width: 128px; height: 128px; margin: 0 -18px; }
-.nv-sala.tres { align-items: flex-end; } .nv-rival { width: 47%; margin: 0 -7%; image-rendering: auto; } .nv-rival:nth-child(2) { z-index: 1; width: 50%; }
-.nv-sombra { filter: brightness(0) opacity(.82); } .nv-sombra.gran { width: 160px; height: 160px; }
-.nv-vs { align-self: center; font: 32px/1 var(--pix); color: #fff; background: var(--tinta-m); padding: 8px 12px 10px; clip-path: var(--muesca); z-index: 1; }
-.nv-bandas { align-self: center; display: grid; gap: 10px; width: 82%; } .nv-sala .nv-bandas img { width: 100%; height: auto; clip-path: var(--muesca); }
-.nv h2 { font: 850 25px/1.1 var(--leer); font-stretch: 84%; margin: 18px 20px 8px; color: var(--tinta-m); } .nv section p { margin: 0 20px; font: 500 17px/1.42 var(--leer); color: var(--tinta-m); min-height: 7.1em; }
-.nv-pie { padding: 10px 20px 20px; display: grid; gap: 8px; } .nv-pie .boton { width: 100%; }
+.nv-sala { display: block; width: 100%; aspect-ratio: 256 / 168; image-rendering: pixelated; background: var(--tinta-m); }
+.nv h2 { font: 850 25px/1.1 var(--leer); font-stretch: 84%; margin: 16px 20px 8px; color: var(--tinta-m); } .nv section p { margin: 0 20px; font: 500 17px/1.4 var(--leer); color: var(--tinta-m); min-height: 7em; }
+.nv-pie { padding: 6px 20px 20px; display: grid; gap: 6px; } .nv-pie .boton { width: 100%; }
 .nv-puntos { display: flex; justify-content: center; } .nv-puntos button { width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; } .nv-puntos button::before { content: ""; width: 10px; height: 10px; background: #bfd2e4; } .nv-puntos [aria-current=true]::before { background: var(--tinta-m); width: 18px; }
 .nv-x { position: absolute; right: 8px; top: 8px; z-index: 2; width: 44px; height: 44px; border: 0; background: var(--tinta-m); color: #fff; font: 700 26px/1 var(--leer); cursor: pointer; clip-path: var(--muesca); }
-@media (max-height: 500px) and (orientation: landscape) { dialog.nv { width: min(680px, calc(100vw - 24px)); } .nv-tira section { display: grid; grid-template-columns: 46% 1fr; grid-template-rows: auto 1fr; } .nv-sala { grid-row: 1 / 3; height: 210px; } .nv section p { min-height: 0; font-size: 16px; } .nv h2 { margin-right: 60px; } .nv-pie { grid-template-columns: auto 1fr; align-items: center; padding-block: 8px 12px; } }
-.nv-uno { position: relative; width: 44%; height: 100%; } .nv-uno .nv-suelo { position: absolute; left: 50%; bottom: 10px; width: 190px; transform: translateX(-50%); image-rendering: pixelated; } .nv-sala .nv-uno .nv-gente { position: absolute; left: 50%; bottom: 26px; margin: 0; transform: translateX(-50%); } .nv-uno:last-child .nv-gente { transform: translateX(-50%) scaleX(1); }
-.nv-sala.mapa { position: relative; background-position: 42% 58%; background-size: 560px auto; background-color: #62cdde; }
-.nv-anda { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -26px 0 0 -16px; transform: scale(3); transform-origin: 50% 60%; background: url(img/mapa/anda/1.png) 0 -32px no-repeat; image-rendering: pixelated; animation: nv-pasos .8s steps(4) infinite; } @keyframes nv-pasos { to { background-position-x: -128px; } }
-.nv-medallas { position: absolute; inset: auto 0 0; display: flex; justify-content: center; gap: 6px; padding: 8px; background: rgba(36, 48, 79, .86); } .nv-medallas img { width: 30px; height: 30px; object-fit: contain; }
-.nv-sala .nv-bandas { gap: 14px; } .nv-banda { position: relative; display: block; } .nv-banda > :not(img) { position: absolute !important; left: 4px; bottom: 0; }
-.nv section p { min-height: 8.5em; } @media (prefers-reduced-motion: reduce) { .nv-anda { animation: none; } }
-@media (max-height: 500px) and (orientation: landscape) { .nv section p { min-height: 0; } }
+@media (max-width: 359px) { .nv section p { font-size: 16px; min-height: 8.4em; } .nv h2 { font-size: 22px; margin-top: 12px; } }
+@media (max-height: 500px) and (orientation: landscape) { dialog.nv { width: min(720px, calc(100vw - 24px)); } .nv-tira section { display: grid; grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto 1fr; } .nv-sala { grid-row: 1 / 3; } .nv section p { min-height: 0; font-size: 16px; } .nv h2 { margin-right: 60px; } .nv-pie { grid-template-columns: auto 1fr; align-items: center; padding-block: 8px 12px; } }
